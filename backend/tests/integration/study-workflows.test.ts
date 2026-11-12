@@ -390,6 +390,7 @@ test('guided workflow plans, resumes, stages and atomically saves complete priva
     await tick();
     managed=(await inject('contributor','/'+managedId)).json();
     assert.equal(managed.state,'drafts_saved',JSON.stringify(managed.orchestration));
+    assert.deepEqual(managed.managerLedger.synthesis,{status:'completed',completed:['calendar','first','second'],failed:[],canceled:[],pending:[],artifactCount:3});
     assert.match(managed.messages.at(-1).text,/Moved 2 saved studies to 2035-02-02, 2035-02-04/);
     const conflictDate=managed.mapping[2].date,firstStayed=managed.mapping[0].date;
     const partialMove=await inject('contributor',`/${managedId}/discuss`,{version:managed.version,task:`Move the first saved study to ${conflictDate} and reschedule the second saved study to 2035-03-04.`});
@@ -401,6 +402,7 @@ test('guided workflow plans, resumes, stages and atomically saves complete priva
     assert.equal(managed.managerLedger.completed.includes('second'),true);
     await tick();managed=(await inject('contributor','/'+managedId)).json();
     assert.equal(managed.state,'partially_completed');
+    assert.deepEqual(managed.managerLedger.synthesis,{status:'partially_completed',completed:['calendar','second'],failed:['first'],canceled:[],pending:[],artifactCount:2});
     assert.match(managed.messages.at(-1).text,/1 move needs attention/);
     await admin.query('DELETE FROM cowriter_daily_allowance');
     const prepareReview=await inject('contributor',`/${managedId}/discuss`,{version:managed.version,task:'Prepare the first saved study for pastoral review.'});
@@ -501,6 +503,7 @@ test('guided workflow plans, resumes, stages and atomically saves complete priva
     const canceled=await inject('contributor',`/${managedId}/cancel`,{version:managedVersion});assert.equal(canceled.statusCode,200,canceled.body);
     assert.equal((await admin.query('SELECT state FROM study_image_tasks WHERE id=$1',[cancelCandidate.taskId])).rows[0].state,'canceled');
     assert.equal(canceled.json().managerLedger.canceled.includes('image_two'),true);
+    assert.deepEqual(canceled.json().managerLedger.synthesis,{status:'canceled',completed:[],failed:[],canceled:['image_two'],pending:[],artifactCount:1});
     const reviewPlan={intent:'prepare_publication' as const,desiredEndState:'Request pastoral review',assumptions:[],tasks:[{id:'request_one',action:'request_review' as const,dependsOn:[],targetId:moveTarget.contentId,date:null}]};
     await admin.query('UPDATE study_workflows SET manager_plan=$2::jsonb WHERE id=$1',[managedId,JSON.stringify(reviewPlan)]);
     const reviewKey=randomUUID();

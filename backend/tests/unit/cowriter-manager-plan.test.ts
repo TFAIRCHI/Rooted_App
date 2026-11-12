@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { CowriterManagerPlanner, simpleManagerFallback, validateManagerPlan, type ManagerScope } from '../../src/modules/cowriter-manager-plan.js';
+import { CowriterManagerPlanner, simpleManagerFallback, synthesizeManagerLedger, validateManagerPlan, type ManagerScope } from '../../src/modules/cowriter-manager-plan.js';
 
 const study='11111111-1111-4111-8111-111111111111';
 const source='22222222-2222-4222-8222-222222222222';
@@ -40,6 +40,18 @@ test('manager rejects provider usage above its reserved input ceiling',async()=>
     usage:{input_tokens:12001,output_tokens:100},
   }),{status:200})});
   await assert.rejects(planner.plan({request:'Show readiness',history:[],scope}),/usage is missing or exceeds/);
+});
+
+test('manager synthesis separates terminal failures and cancellations from pending work',()=>{
+  const plan=validateManagerPlan({intent:'add_visual',desiredEndState:'Prepare and attach one visual',assumptions:[],tasks:[
+    task('study','read_study',[],study),task('image','generate_image',['study'],study),task('attach','attach_image',['image'],study),
+  ]},scope);
+  assert.deepEqual(synthesizeManagerLedger(plan,{rounds:1,stalls:0,completed:['study'],failed:[{taskId:'image',code:'image_task_failed'}],canceled:['attach'],artifacts:[{taskId:'study',artifactId:'revision-1'}]}),{
+    status:'partially_completed',completed:['study'],failed:['image'],canceled:['attach'],pending:[],artifactCount:1,
+  });
+  assert.deepEqual(synthesizeManagerLedger(plan,{rounds:1,stalls:0,completed:['study']}),{
+    status:'pending',completed:['study'],failed:[],canceled:[],pending:['image','attach'],artifactCount:0,
+  });
 });
 
 test('manager planner bounds context and validates a structured provider response',async()=>{

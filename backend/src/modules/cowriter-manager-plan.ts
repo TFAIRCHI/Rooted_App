@@ -32,9 +32,28 @@ export const managerLedgerSchema=z.object({
   canceled:z.array(z.string().regex(/^[a-z][a-z0-9_]{0,39}$/)).max(24).optional(),
   failed:z.array(z.object({taskId:z.string().regex(/^[a-z][a-z0-9_]{0,39}$/),code:z.string().regex(/^[a-z0-9_]{1,80}$/)}).strict()).max(24).optional(),
   artifacts:z.array(z.object({taskId:z.string(),artifactId:z.string()}).strict()).max(50).optional(),
+  synthesis:z.object({
+    status:z.enum(['pending','completed','partially_completed','canceled']),
+    completed:z.array(z.string().regex(/^[a-z][a-z0-9_]{0,39}$/)).max(24),
+    failed:z.array(z.string().regex(/^[a-z][a-z0-9_]{0,39}$/)).max(24),
+    canceled:z.array(z.string().regex(/^[a-z][a-z0-9_]{0,39}$/)).max(24),
+    pending:z.array(z.string().regex(/^[a-z][a-z0-9_]{0,39}$/)).max(24),
+    artifactCount:z.number().int().min(0).max(50),
+  }).strict().optional(),
 }).strict();
 export type ManagerLedger=z.infer<typeof managerLedgerSchema>;
 export interface ManagerScope { selectedStudyId:string|null; seriesId:string|null; allowedStudyIds:string[]; allowedSourceIds:string[]; allowedDates:string[]; explicitPublishIntent:boolean }
+
+export function synthesizeManagerLedger(plan:ProposedManagerPlan,ledger:ManagerLedger):NonNullable<ManagerLedger['synthesis']>{
+  const taskIds=new Set(plan.tasks.map(task=>task.id));
+  const completed=[...new Set(ledger.completed)].filter(id=>taskIds.has(id));
+  const failed=[...new Set((ledger.failed??[]).map(item=>item.taskId))].filter(id=>taskIds.has(id)&&!completed.includes(id));
+  const canceled=[...new Set(ledger.canceled??[])].filter(id=>taskIds.has(id)&&!completed.includes(id)&&!failed.includes(id));
+  const terminal=new Set([...completed,...failed,...canceled]);
+  const pending=plan.tasks.map(task=>task.id).filter(id=>!terminal.has(id));
+  const status=pending.length?'pending':failed.length?'partially_completed':canceled.length?'canceled':'completed';
+  return {status,completed,failed,canceled,pending,artifactCount:ledger.artifacts?.filter(item=>taskIds.has(item.taskId)).length??0};
+}
 
 const roleForAction:Record<ManagerAction,OrchestrationTask['role']>={
   read_source:'research',read_study:'research',search_approved_studies:'research',read_calendar:'calendar',plan_series:'curriculum',

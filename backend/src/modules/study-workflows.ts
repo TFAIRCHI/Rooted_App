@@ -13,7 +13,7 @@ import type { OpenAIConfig } from '../integrations/ai.js';
 import { resolveCivilTime } from '../integrations/time.js';
 import { resolveKjv } from '../integrations/kjv.js';
 import { extendGraph, initialGraph, markOpenTasks, orchestrationGraph, plannedGraph, readyToRun, requeueFailedTasks, saveGraph, updateTask, type OrchestrationGraph } from './cowriter-orchestration.js';
-import { CowriterManagerPlanner, managerLedgerSchema, validateManagerPlan, type ManagerPlannerInput, type ManagerPlannerResult } from './cowriter-manager-plan.js';
+import { CowriterManagerPlanner, managerLedgerSchema, synthesizeManagerLedger, validateManagerPlan, type ManagerPlannerInput, type ManagerPlannerResult } from './cowriter-manager-plan.js';
 import { executeManagerImage, executeManagerMove, executeManagerRead, executeManagerRevision, executeManagerScriptureCheck, executeManagerTheologyReview } from './cowriter-manager-tools.js';
 import { slotEtag } from './study-lifecycle.js';
 
@@ -270,7 +270,10 @@ export async function cancelWorkflow(client:PoolClient,member:Membership,run:Wor
         }
       }
     }
-    if(canceled.size!==(ledger.canceled??[]).length)await client.query('UPDATE study_workflows SET manager_ledger=$3::jsonb WHERE church_id=$1 AND id=$2',[run.church_id,run.id,JSON.stringify(managerLedgerSchema.parse({...ledger,canceled:[...canceled]}))]);
+    if(canceled.size!==(ledger.canceled??[]).length){
+      const next=managerLedgerSchema.parse({...ledger,canceled:[...canceled]});
+      await client.query('UPDATE study_workflows SET manager_ledger=$3::jsonb WHERE church_id=$1 AND id=$2',[run.church_id,run.id,JSON.stringify(managerLedgerSchema.parse({...next,synthesis:synthesizeManagerLedger(run.manager_plan,next)}))]);
+    }
   }
   if(['drafts_saved','partially_completed'].includes(run.state))return;
   await releasePending(client,run);
@@ -376,6 +379,12 @@ async function commitDrafts(client:PoolClient,member:Membership,run:WorkflowRow)
         }
       }
     }
+  }
+  if(run.manager_plan){
+    const current=managerLedgerSchema.parse((await client.query('SELECT manager_ledger FROM study_workflows WHERE church_id=$1 AND id=$2',[run.church_id,run.id])).rows[0].manager_ledger);
+    const synthesis=synthesizeManagerLedger(run.manager_plan,current);
+    managerPending=synthesis.pending.length;
+    await client.query('UPDATE study_workflows SET manager_ledger=$3::jsonb WHERE church_id=$1 AND id=$2',[run.church_id,run.id,JSON.stringify(managerLedgerSchema.parse({...current,synthesis}))]);
   }
   const needsFollowup=managerPending>0||run.orchestration.some(task=>task.errorCode==='capability_unavailable'||task.id==='publish'&&task.state==='waiting_for_approval');
   const finalState=done?(needsFollowup?'partially_completed':'drafts_saved'):'direction_review';
@@ -543,7 +552,8 @@ export async function runStudyWorkflows(database:Database,runtime:WorkflowRuntim
 
           if((currentJob.prepared as WorkflowModelRequest).input.conversationOnly){
             const ledger=managerLedgerSchema.parse(run.manager_ledger);
-            const managerPending=run.manager_plan?.tasks.some(task=>!ledger.completed.includes(task.id))??false;
+            const synthesis=run.manager_plan?synthesizeManagerLedger(run.manager_plan,ledger):undefined;
+            const managerPending=!!synthesis?.pending.length;
             const imageQueued=run.manager_plan?.tasks.some(task=>task.action==='generate_image'&&ledger.artifacts?.some(item=>item.taskId===task.id)&&!ledger.completed.includes(task.id));
             const imageReady=run.manager_plan?.tasks.some(task=>task.action==='generate_image'&&ledger.completed.includes(task.id));
             const moves=run.manager_plan?.tasks.filter(task=>task.action==='move_study'&&ledger.completed.includes(task.id))??[];
@@ -558,7 +568,8 @@ export async function runStudyWorkflows(database:Database,runtime:WorkflowRuntim
               graph=assetId?updateTask(graph,'visual','completed',assetId):ledger.failed?.some(item=>item.taskId===visual.id)?updateTask(graph,'visual','failed',undefined,'image_task_failed'):imageQueued?updateTask(graph,'visual','running'):graph;
             }
             await saveGraph(client,run.church_id,run.id,graph);
-            await client.query("UPDATE study_workflows SET state=$4,version=version+1,messages=messages||$3::jsonb,error=NULL,updated_at=now() WHERE church_id=$1 AND id=$2",[run.church_id,run.id,JSON.stringify([{role:'assistant',text:reply}]),managerPending||graph.some(task=>task.errorCode==='capability_unavailable'||task.id==='publish')?'partially_completed':'drafts_saved']);return;
+            const hasProblems=!!synthesis&&(synthesis.failed.length>0||synthesis.canceled.length>0);
+            await client.query("UPDATE study_workflows SET state=$4,version=version+1,messages=messages||$3::jsonb,manager_ledger=$5::jsonb,error=NULL,updated_at=now() WHERE church_id=$1 AND id=$2",[run.church_id,run.id,JSON.stringify([{role:'assistant',text:reply}]),managerPending||hasProblems||graph.some(task=>task.errorCode==='capability_unavailable'||task.id==='publish')?'partially_completed':'drafts_saved',JSON.stringify(managerLedgerSchema.parse({...ledger,...(synthesis?{synthesis}: {})}))]);return;
           }
 
           let plan=result.value as WorkflowPlan;
