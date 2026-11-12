@@ -1,0 +1,43 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { CowriterManagerPlanner, simpleManagerFallback, validateManagerPlan, type ManagerScope } from '../../src/modules/cowriter-manager-plan.js';
+
+const study='11111111-1111-4111-8111-111111111111';
+const source='22222222-2222-4222-8222-222222222222';
+const foreign='33333333-3333-4333-8333-333333333333';
+const scope:ManagerScope={selectedStudyId:study,seriesId:null,allowedStudyIds:[study],allowedSourceIds:[source],allowedDates:['2026-11-18'],explicitPublishIntent:false};
+const task=(id:string,action:string,dependsOn:string[]=[],targetId:string|null=null)=>({id,action,dependsOn,targetId,date:null});
+
+test('manager plan selects narrow or broad specialists without granting authority',()=>{
+  const simple=simpleManagerFallback('Show study readiness',scope);
+  assert.deepEqual(simple?.tasks.map(item=>item.action),['check_readiness']);
+  assert.equal(simpleManagerFallback('Rewrite Wednesday and publish',scope),null);
+  const broad=validateManagerPlan({intent:'revise_study',desiredEndState:'Revised draft with a review activity and image candidate',assumptions:[],tasks:[
+    task('source','read_source',[],source),task('study','read_study',[],study),task('scripture','verify_scripture',['source']),
+    task('theology','review_theology',['source']),task('rewrite','revise_study',['study','scripture','theology'],study),
+    task('activity','create_activity',['rewrite'],study),task('image','generate_image',['rewrite'],study),task('attach','attach_image',['image','rewrite'],study),
+  ]},scope);
+  assert.equal(broad.tasks.length,8);
+  assert.deepEqual(broad.tasks.filter(item=>item.action==='publish_study'),[]);
+});
+
+test('manager rejects invented targets, dangling dependencies and unauthorized publication',()=>{
+  const base={intent:'revise_study',desiredEndState:'Update selected study',assumptions:[]};
+  assert.throws(()=>validateManagerPlan({...base,tasks:[task('edit','revise_study',[],foreign)]},scope));
+  assert.throws(()=>validateManagerPlan({...base,tasks:[task('edit','revise_study',['missing'],study)]},scope));
+  assert.throws(()=>validateManagerPlan({...base,tasks:[task('a','read_study',['b'],study),task('b','read_study',['a'],study)]},scope));
+  assert.throws(()=>validateManagerPlan({...base,tasks:[task('publish','publish_study',[],study)]},scope));
+  assert.throws(()=>validateManagerPlan({intent:'publish',desiredEndState:'Publish',assumptions:[],tasks:[task('ready','check_readiness',[],study),task('publish','publish_study',['ready'],study)]},scope));
+  assert.throws(()=>validateManagerPlan({...base,tasks:[task('attach','attach_image',[],study)]},scope));
+});
+
+test('manager planner bounds context and validates a structured provider response',async()=>{
+  let called=0;
+  const planner=new CowriterManagerPlanner({provider:'azure',baseUrl:'https://example.test/openai/v1',apiKey:'fixture',model:'routine',fetch:async()=>{
+    called++;
+    return new Response(JSON.stringify({id:'response-1',status:'completed',output:[{type:'message',role:'assistant',content:[{type:'output_text',text:JSON.stringify({intent:'answer',desiredEndState:'Show readiness',assumptions:[],tasks:[task('readiness','check_readiness',[],study)]})}]}],usage:{input_tokens:100,output_tokens:30}}),{status:200,headers:{'content-type':'application/json'}});
+  }});
+  const result=await planner.plan({request:'Show readiness',history:[],scope});
+  assert.equal(result.plan.tasks[0]?.action,'check_readiness');assert.equal(result.usage.outputTokens,30);assert.equal(called,1);
+  await assert.rejects(planner.plan({request:'x'.repeat(2001),history:[],scope}),/Shorten/);assert.equal(called,1);
+});

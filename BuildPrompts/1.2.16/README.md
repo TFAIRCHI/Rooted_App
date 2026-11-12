@@ -4,4 +4,4 @@ Source request: `PromptDoc/Study_CoWriter_MultiAgent_Codex_Master_Prompt.txt`. A
 
 The increment extends the existing durable study workflow with a persisted specialist task graph, a three-week planning horizon, confirmed batch draft creation, configurable routine model deployment, and explicit partial results for unsupported requested capabilities. Existing selected-study Co-Writer editing, move, and publication guards remain in their original services.
 
-See [current status after the image pilot](CURRENT_STATUS_20261112.md), [phase tracker](PHASE_TRACKER.md), [local evidence](evidence/execution.md), and [deployment handoff](DEPLOYMENT_HANDOFF.md) for actual coverage, gates, and limits.
+See the [11-step completion plan](COMPLETION_PLAN_20261112.md) and [12-journey acceptance matrix](ACCEPTANCE_MATRIX_20261112.md), plus [current status after the image pilot](CURRENT_STATUS_20261112.md), [phase tracker](PHASE_TRACKER.md), [local evidence](evidence/execution.md), and [deployment handoff](DEPLOYMENT_HANDOFF.md) for actual coverage, gates, and limits.

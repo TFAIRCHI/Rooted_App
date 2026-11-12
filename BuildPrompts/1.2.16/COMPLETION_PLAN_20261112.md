@@ -1,0 +1,41 @@
+# Study Co-Writer completion plan — 2026-11-12
+
+## End state and counting rule
+
+The target is the master prompt's success definition: one broad request in the existing Study Co-Writer dynamically selects and coordinates specialist work, performs authorized study operations, verifies persisted results, survives recoverable failure, and returns one coherent status without asking users to choose agents. The standalone image editor is an available tool, not completion of this target.
+
+**11 numbered steps remained at plan creation; 10 remain after Step 1.** A step counts as complete only when its implementation and its evidence gate below pass. A partial implementation does not lower the count. Update this file and `12_execution_tracker.md` after each completed step. The four outcome groups are **dynamic manager (steps 1–4)**, **real specialist actions (steps 5–8)**, **one interface (step 9)**, and **end-to-end acceptance (steps 10–11)**.
+
+| # | Status | Work | Completion evidence |
+|---|---|---|---|
+| 1 | Complete | Lock the actual end-to-end contract: map the master prompt's 12 journeys to existing services, identity/approval boundaries, deployed resources, source evidence, and rollback conditions. Record baseline checks. | [Acceptance matrix](ACCEPTANCE_MATRIX_20261112.md) maps all 12 journeys and authority tiers. `npm run typecheck`, `npm run lint`, and `npm run test:unit` passed on 2026-11-12 (58 frontend, 51 backend, 4 operations). |
+| 2 | In progress | Add a typed manager plan and progress ledger. Parse intent, scope and requested end state using the configured routine model, validate against an allowlisted schema, and permit a safe deterministic fallback only for explicitly supported simple actions. | Tests show different specialist sets for broad versus simple requests, rejected invalid plans, bounded context, and no model-selected authorization. The planner also has to run through a budgeted, persisted worker job before this gate passes. |
+| 3 | Pending | Build a typed domain-tool registry over current authorized services. Reads and mutations derive tenant/actor server-side; every write has version/idempotency, audit, and a verified result ID. | Integration tests prove permitted writes, foreign-tenant denial, revoked permission denial, stale revision conflict, and replay safety. |
+| 4 | Pending | Implement the durable manager executor on existing PostgreSQL/worker state: dependency dispatch, safe parallel independent reads, serial same-study writes, bounded rounds/stalls/replans, cancellation, retries, checkpoints, usage limits, and verified final synthesis. | Restart, concurrent edit, partial failure, rate/usage cap, and replan tests match persisted task state. |
+| 5 | Pending | Connect research, theology, and memory-verse specialists to allowed sermon/KJV/approved-study readers, source spans, current church teaching profile, and explicit human-review flags. | Claimed references trace to permitted revisions; conflicting interpretation and unverified answers stay flagged for pastoral review. |
+| 6 | Pending | Connect Co-Writer visual tasks to the deployed private image task/asset services. Generate/edit a candidate, show status and preview, then attach by authorized revision action; update task artifacts after DB read-back. | A broad Co-Writer request yields a real image asset and new draft revision; failed/canceled/foreign-tenant paths remain safe. |
+| 7 | Pending | Connect curriculum, selected-study edit, supported activity, and calendar specialists through typed tools. Reuse current quiz/matching schemas and date-conflict logic. | Six-study, three-week, selected-study rewrite, activity, and two-date reschedule journeys persist and read back exact IDs. |
+| 8 | Pending | Connect readiness, review-request, and guarded publish operations. A general “prepare” request creates or reports pending approval; publication requires current authorized human approval and the exact revision. | No approval bypass or implicit member notification; authorized publish returns persisted publication ID and audit evidence. |
+| 9 | Pending | Unify guided planning and selected-study editing into one Co-Writer surface. Show concise plan, live task status, proposed versus saved assets, deep links, preview/diff, approvals, retry/cancel, and refresh-resume. | Accessible browser journeys make the new workflow visible and coherent without an agent selector. |
+| 10 | Pending | Run the master prompt's full local acceptance corpus, including adversarial tenancy/permissions, prompt injection, browser refresh, worker restart, quota, image failure, schedule conflict, cost/latency and security checks. | Relevant unit, isolated PostgreSQL integration, browser E2E, lint, typecheck, and production builds pass; evidence includes actual commands/results. |
+| 11 | Pending | Prepare and execute a controlled production rollout with owner-managed Portal changes, feature flag, one worker consumer, quality review, usage/cost observation and rollback drill. | Owner verifies broad live Co-Writer request end to end, pastoral review and guarded publication; release record includes limits and rollback outcome. |
+
+## Implementation guardrails
+
+- Keep the TypeScript/Fastify/PostgreSQL/Container Apps path unless an evidence gate demonstrates it cannot meet the workflow needs. Magentic is the coordination pattern, not a requirement to add a .NET or Python service.
+- The manager proposes plans and typed tool arguments; server code enforces authorization and performs writes. No model gets arbitrary SQL, HTTP, shell, credential access, or publication authority.
+- Use `gpt-image-2` only through the existing feature-gated image task path. User review and existing approval rules govern attachment and publication. Do not make live billable calls as part of local tests.
+- Keep existing study/Co-Writer routes functional while migrating the UI. Additive schema and explicit rollout flags protect the current production experience.
+- Record actual completion evidence in this file and the research execution tracker. Do not count a unit fixture as a live provider or production pass.
+
+## Current Step 2 work and next implementation order
+
+The local `cowriter-manager-plan.ts` now defines the allowed manager intents/actions, validates target IDs against the server-supplied scope, checks dependencies and limits, and contains a bounded structured planner for the routine model. Its simple readiness fallback and a broad eight-task example are covered by unit tests. On 2026-11-12 backend typecheck, lint and all 54 unit/adapter tests passed. This is **partial Step 2 evidence**; no Co-Writer request invokes the planner yet, and no provider inference was submitted.
+
+1. Add a manager-planning job kind and persisted plan/ledger fields to the existing tenant-scoped workflow tables. Reserve the routine-model allowance before dispatch, record response/usage once, and treat an unknown submission as review-required rather than an automatic retry.
+2. Have the worker load current actor membership, source and selected resource scope; call the planner outside the transaction; then validate the result again inside a fresh transaction against current permissions, revisions, quotas and request version. A stale or unauthorized result must be discarded.
+3. Render the validated plan as task graph plus a human-readable proposed end state. Preserve user corrections in the conversation, checkpoint each state transition, and require the existing creation/approval confirmations for writes.
+4. Implement the domain-tool registry (Step 3) before allowing plan actions to execute. Each action maps to one server-owned operation with current actor/tenant, version and verified result. A model action name alone never performs a write.
+5. Then add manager dispatch/replanning (Step 4), specialist implementations (Steps 5–8), one UI (Step 9), the full acceptance corpus (Step 10), and owner-operated production rollout (Step 11) in that order. Re-run the specific gate and update the remaining count after each completed step.
+
+**External dependency for Step 11:** the owner applies any required Azure Portal settings and performs the live pilot. Local implementation and fixture checks can proceed without new cloud resources or billable model requests.
