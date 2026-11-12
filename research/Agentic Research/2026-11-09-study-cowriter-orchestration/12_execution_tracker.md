@@ -14,6 +14,7 @@
 | 2026-11-12 | Completion plan Step 2 in progress | `backend/src/modules/cowriter-manager-plan.ts` and unit tests | Bounded structured manager proposal, allowlisted actions/targets/dependencies, simple fallback and fake provider response pass backend typecheck/lint/54 unit tests. Worker persistence, quota reservation and live workflow integration remain; **10 steps still remain**. |
 | 2026-11-12 | Completion plan Step 2 worker increment | Migration `036_cowriter_manager_plan.sql`, workflow worker and isolated PostgreSQL test | Feature-gated manager job reserves allowance, runs before the plan job, persists a proposed plan and ledger, and settles usage. Backend typecheck/lint/55 unit tests and targeted workflow integration pass. Specialist execution and live acceptance remain; **10 steps still remain**. |
 | 2026-11-12 | Step 3 read tool increment | `backend/src/modules/cowriter-manager-tools.ts` and workflow integration test | Reviewed-source read uses current membership, tenant RLS and capability checks; foreign church and revoked capability paths deny access. No write tools yet; **10 steps remain**. |
+| 2026-11-12 | Step 2 gate complete | Manager plan contract, migration 036 and isolated PostgreSQL worker fixture | Planning selection, validation, budget reservation, persistence and usage settlement pass. **9 steps remain.** Step 3 write tools and all later acceptance gates remain. |
 
 ## Current research verdict
 
