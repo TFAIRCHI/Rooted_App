@@ -11,6 +11,7 @@ import { aggregateDto, audit, createContent, etagFor, loadAggregate, lockAggrega
 import { blankPlan, insertRevision } from '../modules/revisions.js';
 import { saveRevision } from '../modules/save-revision.js';
 import { requestStudyReview } from '../modules/study-review-request.js';
+import { publishApprovedStudy } from '../modules/study-publish.js';
 import { resolveCivilTime } from '../integrations/time.js';
 import { IANAZone } from 'luxon';
 import { publishOccurrence } from '../workers/publication.js';
@@ -288,28 +289,9 @@ export async function coreRoutes(app: FastifyInstance, database: Database, setti
     const updated=await loadAggregate(client,churchId,id!);return {status:201,etag:etagFor(updated),body:{id:scheduleId,contentId:id,status:'pending',dueAt:due,...calendar,etag:etagFor(updated)}};
   });
   post('/content/:id/publish-once',async(client,member,churchId,request,id)=>{
-    requireCapability(member,'publication:schedule');
-    const aggregate=await lockAggregate(client,churchId,id!,'content');matchVersion(aggregate,request.headers['if-match']);
     const body=z.object({revisionId:uuid,approvalId:uuid}).strict().parse(request.body);
-    if(aggregate.status==='published' && aggregate.live_publication_id) return aggregateResponse(client,aggregate,201);
-    demand(['approved','scheduled'].includes(aggregate.status),409,'approval_required','Only approved content can be delivered once published');
-    demand(aggregate.head_revision_id===body.revisionId&&aggregate.approval_id===body.approvalId,409,'revision_changed','Deliver the current approved revision');
-    let schedule=(await client.query("SELECT * FROM schedules WHERE church_id=$1 AND content_id=$2 AND revision_id=$3 AND approval_id=$4 AND status IN ('pending','needs_staff_review','blocked_approval') ORDER BY created_at DESC LIMIT 1 FOR UPDATE",[churchId,id,body.revisionId,body.approvalId])).rows[0];
-    const now=clock();
-    if (!schedule) {
-      const revision=(await client.query('SELECT calendar FROM revisions WHERE church_id=$1 AND id=$2',[churchId,body.revisionId])).rows[0];
-      demand(revision,404,'not_found','Approved study revision not found');
-      const calendar=revision.calendar as {localDate:string;localTime:string;timeZone:string};
-      const scheduleId=randomUUID();
-      await client.query('INSERT INTO schedules(church_id,id,content_id,revision_id,approval_id,local_date,local_time,time_zone,due_at,created_by,publication_mode) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)',[churchId,scheduleId,id,body.revisionId,body.approvalId,calendar.localDate,calendar.localTime,calendar.timeZone,now,member.userId,'manual_once']);
-      schedule=(await client.query('SELECT * FROM schedules WHERE church_id=$1 AND id=$2 FOR UPDATE',[churchId,scheduleId])).rows[0];
-    }
-    await client.query("UPDATE schedules SET publication_mode='manual_once',due_at=$3,status='pending' WHERE church_id=$1 AND id=$2",[churchId,schedule.id,now]);
-    await client.query("UPDATE aggregates SET status='scheduled',version=version+1 WHERE church_id=$1 AND id=$2",[churchId,id]);
-    await audit(client,churchId,member.userId,'publication.manual_once_requested',id!,{scheduleId:schedule.id,revisionId:body.revisionId});
-    await publishOccurrence(client,churchId,schedule.id,now);
-    const published=await loadAggregate(client,churchId,id!);demand(published.status==='published',409,'delivery_worker_failed','The study was approved but could not be published. Try publishing again or contact an administrator.');
-    return aggregateResponse(client,published,201);
+    await publishApprovedStudy(client,member,churchId,id!,request.headers['if-match'],body.revisionId,body.approvalId,clock());
+    return aggregateResponse(client,await loadAggregate(client,churchId,id!,'content'),201);
   });
   get('/schedules',async(client,_member,churchId)=>({items:(await client.query('SELECT * FROM schedules WHERE church_id=$1 ORDER BY due_at',[churchId])).rows.map(row=>({id:row.id,contentId:row.content_id,status:row.status,dueAt:row.due_at,localDate:row.local_date.toISOString().slice(0,10),localTime:row.local_time,timeZone:row.time_zone}))}));
   post('/schedules/:id/cancel',async(client,member,churchId,request,id)=>{

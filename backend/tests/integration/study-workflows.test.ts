@@ -10,9 +10,10 @@ import { seed, graceId, riversideId } from '../../src/infrastructure/seed.js';
 import { Database } from '../../src/infrastructure/database.js';
 import { config } from '../../src/infrastructure/config.js';
 import { studyWorkflowRoutes } from '../../src/api/study-workflow-routes.js';
+import { coreRoutes } from '../../src/api/core-routes.js';
 import { runStudyWorkflows } from '../../src/modules/study-workflows.js';
 import { canonical, hash } from '../../src/modules/revisions.js';
-import { executeManagerRead, executeManagerMove, executeManagerRevision, executeManagerImage, executeManagerReviewRequest, reconcileManagerImage, recoverManagerImageArtifacts, executeManagerTool } from '../../src/modules/cowriter-manager-tools.js';
+import { executeManagerRead, executeManagerMove, executeManagerRevision, executeManagerImage, executeManagerReviewRequest, executeManagerPublish, reconcileManagerImage, recoverManagerImageArtifacts, executeManagerTool } from '../../src/modules/cowriter-manager-tools.js';
 import { slotEtag } from '../../src/modules/study-lifecycle.js';
 
 test('guided workflow plans, resumes, stages and atomically saves complete private drafts',async t=>{
@@ -24,6 +25,7 @@ test('guided workflow plans, resumes, stages and atomically saves complete priva
   const db=new Database(runtimeUrl.href);await db.assertRuntime();
   const app=Fastify();await app.register(cookie);app.setErrorHandler((error,_request,reply)=>{const e=error as {code?:string;statusCode?:number;message:string};return reply.code(error instanceof ZodError?422:e.statusCode??(e.code==='23505'?409:500)).send({message:e.message});});
   await studyWorkflowRoutes(app,db,{...config(),databaseUrl:runtimeUrl.href},()=>new Date('2026-10-24T16:00:00Z'),()=>model);
+  await coreRoutes(app,db,{...config(),databaseUrl:runtimeUrl.href},()=>new Date('2026-10-24T16:00:00Z'));
   t.after(async()=>{await app.close();await db.close();await admin.end();await root.query(`DROP DATABASE ${name} WITH (FORCE)`);await root.end();});
   const sessions:Record<string,string>={};
   for(const actor of ['contributor','member','second','admin']){const token=randomUUID();sessions[actor]=token;await admin.query("INSERT INTO auth_sessions(token_hash,user_id,display_name,csrf_token,expires_at) VALUES($1,$2,$2,'flow-csrf',now()+interval '1 hour')",[createHash('sha256').update(token).digest('hex'),actor]);}
@@ -365,6 +367,31 @@ test('guided workflow plans, resumes, stages and atomically saves complete priva
     assert.equal(await recoverManagerImageArtifacts(db),1);
     assert.equal(await recoverManagerImageArtifacts(db),0);
     assert.deepEqual((await admin.query('SELECT manager_ledger FROM study_workflows WHERE id=$1',[managedId])).rows[0].manager_ledger.failed.find((item:{taskId:string})=>item.taskId==='image_three'),{taskId:'image_three',code:'image_task_failed'});
+    await admin.query("UPDATE memberships SET capabilities=array_append(capabilities,'publication:schedule') WHERE church_id=$1 AND user_id='contributor'",[graceId]);
+    const publishPlan={intent:'publish' as const,desiredEndState:'Publish the approved current study',assumptions:[],tasks:[{id:'ready_one',action:'check_readiness' as const,dependsOn:[],targetId:moveTarget.contentId,date:null},{id:'publish_one',action:'publish_study' as const,dependsOn:['ready_one'],targetId:moveTarget.contentId,date:null}]};
+    await admin.query('UPDATE study_workflows SET manager_plan=$2::jsonb WHERE id=$1',[managedId,JSON.stringify(publishPlan)]);
+    const publishedAggregate=(await admin.query('SELECT * FROM aggregates WHERE church_id=$1 AND id=$2',[graceId,moveTarget.contentId])).rows[0];
+    const publishEtag=`"${moveTarget.contentId}:${publishedAggregate.version}"`;
+    const approvalId=randomUUID(),publishKey=randomUUID();
+    await assert.rejects(db.transaction(graceId,'contributor',(client,member)=>executeManagerPublish(client,member,graceId,managedId,publishPlan,'publish_one',publishEtag,attached.revisionId,approvalId,true,publishKey)),/readiness/i);
+    const checked=await db.transaction(graceId,'contributor',(client,member)=>executeManagerRead(client,member,graceId,publishPlan,'ready_one'));
+    assert.equal(checked.artifactId,attached.revisionId);
+    const currentLedger=(await admin.query('SELECT manager_ledger FROM study_workflows WHERE id=$1',[managedId])).rows[0].manager_ledger;
+    await admin.query('UPDATE study_workflows SET manager_ledger=$2::jsonb WHERE id=$1',[managedId,JSON.stringify({...currentLedger,completed:[...currentLedger.completed,'ready_one'],artifacts:[...currentLedger.artifacts,{taskId:'ready_one',artifactId:attached.revisionId}]})]);
+    await assert.rejects(db.transaction(graceId,'contributor',(client,member)=>executeManagerPublish(client,member,graceId,managedId,publishPlan,'publish_one',publishEtag,attached.revisionId,approvalId,false,publishKey)),/confirm publication/i);
+    await assert.rejects(db.transaction(graceId,'contributor',(client,member)=>executeManagerPublish(client,member,graceId,managedId,publishPlan,'publish_one',publishEtag,attached.revisionId,approvalId,true,publishKey)),/approved content/i);
+    const revision=(await admin.query('SELECT hash FROM revisions WHERE church_id=$1 AND id=$2',[graceId,attached.revisionId])).rows[0];
+    const contentPath=`/v1/churches/${graceId}/content/${moveTarget.contentId}`;
+    const submit=await app.inject({method:'POST',url:contentPath+'/submit',headers:{cookie:`gather_session=${sessions.contributor}`,'x-csrf-token':'flow-csrf','idempotency-key':randomUUID(),'if-match':publishEtag},payload:{revisionId:attached.revisionId,note:'Request current revision approval'}});
+    assert.equal(submit.statusCode,200,submit.body);
+    const submitted=submit.json();
+    const decision=await app.inject({method:'POST',url:contentPath+'/decisions',headers:{cookie:`gather_session=${sessions.admin}`,'x-csrf-token':'flow-csrf','idempotency-key':randomUUID(),'if-match':submitted.etag},payload:{revisionId:attached.revisionId,expectedHash:revision.hash,decision:'approve',reason:'Pastor reviewed exact revision'}});
+    assert.equal(decision.statusCode,201,decision.body);
+    const approved=decision.json();
+    const published=await db.transaction(graceId,'contributor',(client,member)=>executeManagerPublish(client,member,graceId,managedId,publishPlan,'publish_one',approved.etag,attached.revisionId,approved.approvalId,true,publishKey));
+    assert.ok(published.publicationId);
+    assert.deepEqual(await db.transaction(graceId,'contributor',(client,member)=>executeManagerPublish(client,member,graceId,managedId,publishPlan,'publish_one',approved.etag,attached.revisionId,approved.approvalId,true,publishKey)),published);
+    assert.equal((await admin.query('SELECT status FROM aggregates WHERE church_id=$1 AND id=$2',[graceId,moveTarget.contentId])).rows[0].status,'published');
   }finally{for(const [key,value] of Object.entries(imageEnv)){if(value===undefined)delete process.env[key];else process.env[key]=value;}}
 
 });

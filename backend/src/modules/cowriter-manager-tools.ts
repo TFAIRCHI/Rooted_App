@@ -10,6 +10,7 @@ import { saveRevision } from './save-revision.js';
 import { resolveKjv } from '../integrations/kjv.js';
 import { queueStudyImage, type StudyImageQueueInput } from './study-image-queue.js';
 import { requestStudyReview } from './study-review-request.js';
+import { publishApprovedStudy } from './study-publish.js';
 import { managerLedgerSchema } from './cowriter-manager-plan.js';
 import type { ProposedManagerPlan } from './cowriter-manager-plan.js';
 
@@ -209,13 +210,34 @@ export async function executeManagerReviewRequest(client:PoolClient,member:Membe
   return result;
 }
 
+export async function executeManagerPublish(client:PoolClient,member:Membership,churchId:string,runId:string,plan:ProposedManagerPlan,taskId:string,expectedEtag:string,revisionId:string,approvalId:string,confirmed:boolean,idempotencyKey:string){
+  requireCapability(member,'workspace:read');requireCapability(member,'publication:schedule');
+  demand(confirmed===true&&plan.intent==='publish',422,'publish_confirmation_required','Confirm publication of this exact approved revision');
+  demand(idempotencyKey.length>=8&&idempotencyKey.length<=200,422,'idempotency_key_required','Supply a bounded idempotency key');
+  const run=(await client.query("SELECT manager_plan,manager_ledger,actor_id FROM study_workflows WHERE church_id=$1 AND id=$2 AND state<>'erased' AND expires_at>now() FOR UPDATE",[churchId,runId])).rows[0];
+  demand(run&&run.actor_id===member.userId&&canonical(run.manager_plan)===canonical(plan),404,'manager_plan_unavailable','Current manager plan unavailable');
+  const task=plan.tasks.find(item=>item.id===taskId);
+  demand(task?.action==='publish_study'&&task.targetId,422,'manager_publish_invalid','Choose a current publish task');
+  const readiness=plan.tasks.find(item=>item.action==='check_readiness'&&item.targetId===task.targetId&&task.dependsOn.includes(item.id));
+  const ledger=managerLedgerSchema.parse(run.manager_ledger);
+  demand(readiness&&task.dependsOn.every(id=>ledger.completed.includes(id))&&ledger.artifacts?.some(item=>item.taskId===readiness.id&&item.artifactId===revisionId),409,'readiness_stale','Check readiness for the exact current revision before publishing');
+  const requestHash=hash(canonical({taskId,contentId:task.targetId,expectedEtag,revisionId,approvalId,confirmed}));
+  const previous=(await client.query('SELECT request_hash,result FROM cowriter_manager_commands WHERE church_id=$1 AND run_id=$2 AND task_id=$3 AND idempotency_key=$4',[churchId,runId,taskId,idempotencyKey])).rows[0];
+  if(previous){demand(previous.request_hash===requestHash,409,'idempotency_conflict','This command key was used with a different request');return previous.result as Awaited<ReturnType<typeof publishApprovedStudy>>;}
+  const result=await publishApprovedStudy(client,member,churchId,task.targetId,expectedEtag,revisionId,approvalId);
+  await client.query('INSERT INTO cowriter_manager_commands(church_id,run_id,actor_id,task_id,idempotency_key,request_hash,result) VALUES($1,$2,$3,$4,$5,$6,$7::jsonb)',[churchId,runId,member.userId,taskId,idempotencyKey,requestHash,JSON.stringify(result)]);
+  if(!ledger.completed.includes(taskId))await client.query('UPDATE study_workflows SET manager_ledger=$3::jsonb WHERE church_id=$1 AND id=$2',[churchId,runId,JSON.stringify(managerLedgerSchema.parse({...ledger,completed:[...ledger.completed,taskId],artifacts:[...(ledger.artifacts??[]),{taskId,artifactId:result.publicationId}]}))]);
+  return result;
+}
+
 export type ManagerToolCommand=
   |{kind:'read';taskId:string}
   |{kind:'scripture';taskId:string}
   |{kind:'move';taskId:string;slotEtag:string;idempotencyKey:string}
   |{kind:'revision';taskId:string;baseRevisionId:string;payload:unknown;idempotencyKey:string}
   |{kind:'image';taskId:string;input:StudyImageQueueInput;idempotencyKey:string}
-  |{kind:'request_review';taskId:string;revisionId:string;approverId:string;note:string;idempotencyKey:string};
+  |{kind:'request_review';taskId:string;revisionId:string;approverId:string;note:string;idempotencyKey:string}
+  |{kind:'publish';taskId:string;expectedEtag:string;revisionId:string;approvalId:string;confirmed:true;idempotencyKey:string};
 
 export async function executeManagerTool(client:PoolClient,member:Membership,churchId:string,runId:string,plan:ProposedManagerPlan,command:ManagerToolCommand){
   const action=plan.tasks.find(task=>task.id===command.taskId)?.action;
@@ -227,5 +249,6 @@ export async function executeManagerTool(client:PoolClient,member:Membership,chu
     case 'revision':demand(['revise_study','create_activity','attach_image'].includes(action),422,'manager_tool_mismatch','This task is not a study revision');return executeManagerRevision(client,member,churchId,runId,plan,command.taskId,command.baseRevisionId,command.payload,command.idempotencyKey);
     case 'image':demand(action==='generate_image',422,'manager_tool_mismatch','This task is not an image request');return executeManagerImage(client,member,churchId,runId,plan,command.taskId,command.input,command.idempotencyKey);
     case 'request_review':demand(action==='request_review',422,'manager_tool_mismatch','This task is not a review request');return executeManagerReviewRequest(client,member,churchId,runId,plan,command.taskId,command.revisionId,command.approverId,command.note,command.idempotencyKey);
+    case 'publish':demand(action==='publish_study',422,'manager_tool_mismatch','This task is not a publication');return executeManagerPublish(client,member,churchId,runId,plan,command.taskId,command.expectedEtag,command.revisionId,command.approvalId,command.confirmed,command.idempotencyKey);
   }
 }
