@@ -55,6 +55,8 @@ export async function executeManagerMove(client:PoolClient,member:Membership,chu
   demand(run&&run.actor_id===member.userId&&canonical(run.manager_plan)===canonical(plan),404,'manager_plan_unavailable','Current manager plan unavailable');
   const task=plan.tasks.find(item=>item.id===taskId);
   demand(task?.action==='move_study'&&task.targetId&&task.date,422,'manager_move_invalid','Choose a study and date from the current plan');
+  const ledger=managerLedgerSchema.parse(run.manager_ledger);
+  demand(task.dependsOn.every(id=>ledger.completed.includes(id)),409,'manager_dependencies_pending','Complete the required manager checks before moving this study');
   const requestHash=hash(canonical({taskId,contentId:task.targetId,date:task.date,slotEtag}));
   const previous=(await client.query('SELECT request_hash,result FROM cowriter_manager_commands WHERE church_id=$1 AND run_id=$2 AND task_id=$3 AND idempotency_key=$4',[churchId,runId,taskId,idempotencyKey])).rows[0];
   if(previous){demand(previous.request_hash===requestHash,409,'idempotency_conflict','This command key was used with a different request');return previous.result as {slotId:string;date:string;etag:string;revisionIds:string[]};}
@@ -65,7 +67,6 @@ export async function executeManagerMove(client:PoolClient,member:Membership,chu
   const result={slotId:moved.slot.id,date:moved.slot.localDate,etag:moved.slot.etag,revisionIds:[moved.plan.headRevisionId,...moved.content.map(item=>item.headRevisionId)]};
   demand(result.date===task.date&&result.revisionIds.every(Boolean),500,'manager_result_unverified','Move result could not be verified');
   await client.query('INSERT INTO cowriter_manager_commands(church_id,run_id,actor_id,task_id,idempotency_key,request_hash,result) VALUES($1,$2,$3,$4,$5,$6,$7::jsonb)',[churchId,runId,member.userId,taskId,idempotencyKey,requestHash,JSON.stringify(result)]);
-  const ledger=managerLedgerSchema.parse(run.manager_ledger);
   if(!ledger.completed.includes(taskId))await client.query('UPDATE study_workflows SET manager_ledger=$3::jsonb WHERE church_id=$1 AND id=$2',[churchId,runId,JSON.stringify(managerLedgerSchema.parse({...ledger,completed:[...ledger.completed,taskId],artifacts:[...(ledger.artifacts??[]),{taskId,artifactId:result.revisionIds[0]!}]}))]);
   return result;
 }
@@ -77,10 +78,11 @@ export async function executeManagerRevision(client:PoolClient,member:Membership
   demand(run&&run.actor_id===member.userId&&canonical(run.manager_plan)===canonical(plan),404,'manager_plan_unavailable','Current manager plan unavailable');
   const task=plan.tasks.find(item=>item.id===taskId);
   demand(task?.targetId&&['revise_study','create_activity','attach_image'].includes(task.action),422,'manager_revision_invalid','Choose a supported study revision task');
+  const ledger=managerLedgerSchema.parse(run.manager_ledger);
+  demand(task.dependsOn.every(id=>ledger.completed.includes(id)),409,'manager_dependencies_pending','Complete the required manager checks before editing this study');
   if(task.action==='create_activity')demand(!!payload&&typeof payload==='object'&&('quiz' in payload||'matching' in payload),422,'activity_required','Include a review activity');
   if(task.action==='attach_image'){
     const image=payload&&typeof payload==='object'&&'image' in payload?payload.image as {assetId?:string}|undefined:undefined;
-    const ledger=managerLedgerSchema.parse(run.manager_ledger);
     const generated=plan.tasks.find(item=>item.action==='generate_image'&&item.targetId===task.targetId&&task.dependsOn.includes(item.id));
     demand(generated&&ledger.completed.includes(generated.id)&&ledger.artifacts?.some(item=>item.taskId===generated.id&&item.artifactId===image?.assetId),409,'image_candidate_unverified','Choose the generated image candidate for this study');
   }
@@ -100,7 +102,6 @@ export async function executeManagerRevision(client:PoolClient,member:Membership
   const result={contentId:saved.id,revisionId:saved.headRevisionId,version:saved.version};
   demand(result.revisionId!==baseRevisionId,500,'manager_result_unverified','Revision result could not be verified');
   await client.query('INSERT INTO cowriter_manager_commands(church_id,run_id,actor_id,task_id,idempotency_key,request_hash,result) VALUES($1,$2,$3,$4,$5,$6,$7::jsonb)',[churchId,runId,member.userId,taskId,idempotencyKey,requestHash,JSON.stringify(result)]);
-  const ledger=managerLedgerSchema.parse(run.manager_ledger);
   if(!ledger.completed.includes(taskId))await client.query('UPDATE study_workflows SET manager_ledger=$3::jsonb WHERE church_id=$1 AND id=$2',[churchId,runId,JSON.stringify(managerLedgerSchema.parse({...ledger,completed:[...ledger.completed,taskId],artifacts:[...(ledger.artifacts??[]),{taskId,artifactId:result.revisionId}]}))]);
   return result;
 }
@@ -124,10 +125,11 @@ export async function executeManagerImage(client:PoolClient,member:Membership,ch
   demand(run&&run.actor_id===member.userId&&canonical(run.manager_plan)===canonical(plan),404,'manager_plan_unavailable','Current manager plan unavailable');
   const task=plan.tasks.find(item=>item.id===taskId);
   demand(task?.action==='generate_image'&&task.targetId,422,'manager_image_invalid','Choose a selected study for the image');
+  const ledger=managerLedgerSchema.parse(run.manager_ledger);
+  demand(task.dependsOn.every(id=>ledger.completed.includes(id)),409,'manager_dependencies_pending','Complete the required manager checks before generating an image');
   const requestKey=`manager:${hash(canonical({runId,taskId,idempotencyKey}))}`;
   const queued=await queueStudyImage(client,member,churchId,task.targetId,input,requestKey);
   demand(typeof queued.id==='string',500,'manager_result_unverified','Image task was not saved');
-  const ledger=managerLedgerSchema.parse(run.manager_ledger);
   if(!ledger.artifacts?.some(item=>item.taskId===taskId))await client.query('UPDATE study_workflows SET manager_ledger=$3::jsonb WHERE church_id=$1 AND id=$2',[churchId,runId,JSON.stringify(managerLedgerSchema.parse({...ledger,artifacts:[...(ledger.artifacts??[]),{taskId,artifactId:queued.id}]}))]);
   return {taskId:queued.id,contentId:task.targetId,state:queued.state};
 }
@@ -148,6 +150,16 @@ export async function reconcileManagerImage(database:Database,churchId:string,ac
       await client.query('UPDATE study_workflows SET manager_ledger=$3::jsonb WHERE church_id=$1 AND id=$2',[churchId,row.id,JSON.stringify(next)]);
     }
   });
+}
+
+export async function recoverManagerImageArtifacts(database:Database):Promise<number>{
+  const candidates=(await database.pool.query('SELECT * FROM study_manager_image_recovery_candidates()')).rows as {church_id:string;actor_id:string;task_id:string;asset_id:string;content_id:string}[];
+  let recovered=0;
+  for(const candidate of candidates){
+    try{await reconcileManagerImage(database,candidate.church_id,candidate.actor_id,candidate.task_id,candidate.asset_id,candidate.content_id);recovered++;}
+    catch{console.error('Manager image recovery deferred');}
+  }
+  return recovered;
 }
 
 export type ManagerToolCommand=

@@ -4,7 +4,7 @@ import type { Database } from '../infrastructure/database.js';
 import { AzureImageObjectStore, imageBlobKey, studyImageStorageConfig, type ImageObjectStore } from '../integrations/study-image-storage.js';
 import { StudyImageProvider, studyImageConfig } from '../integrations/study-images.js';
 import { IntegrationError } from '../integrations/errors.js';
-import { reconcileManagerImage } from './cowriter-manager-tools.js';
+import { reconcileManagerImage, recoverManagerImageArtifacts } from './cowriter-manager-tools.js';
 
 interface ImageTask {church_id:string;id:string;content_id:string;actor_id:string;kind:'generate'|'edit';prompt:string;source_asset_id:string|null;attempts:number}
 
@@ -31,6 +31,7 @@ async function claim(database:Database,churchId:string):Promise<ImageTask|null> 
 export async function runStudyImageTasks(database:Database,provider?:StudyImageProvider,objects?:ImageObjectStore):Promise<{steps:number}> {
   let imageProvider:StudyImageProvider,store:ImageObjectStore;
   try{imageProvider=provider??new StudyImageProvider(studyImageConfig());store=objects??new AzureImageObjectStore(studyImageStorageConfig().account);}catch{return {steps:0};}
+  await recoverManagerImageArtifacts(database);
   const churches=(await database.pool.query('SELECT id FROM worker_churches()')).rows as {id:string}[];
   for(const {id:churchId} of churches){
     const task=await claim(database,churchId);if(!task)continue;

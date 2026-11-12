@@ -18,6 +18,7 @@
 | 2026-11-12 | Step 3 first write tool | Migration 037, `executeManagerMove`, isolated PostgreSQL workflow test | A selected-study move uses current actor, tenant, slot etag and domain checks; replay returns stored result, stale/foreign requests fail. Further actions and dispatch remain; **9 steps remain**. |
 | 2026-11-12 | Step 3 revision write tool | `executeManagerRevision`, isolated PostgreSQL workflow test | Authorized revision save preserves source snapshot, validates exact base and payload, audits through domain service and returns a persisted revision ID. Replay and stale/other-actor paths pass. **9 steps remain**. |
 | 2026-11-12 | Step 3 gate complete; Step 4 underway | Typed manager dispatcher, image queue/reconciliation, workflow ledger and isolated PostgreSQL tests | Known read/move/revision/image commands enforce tenant/actor authority, exact versions, replay and verified IDs. Worker now dispatches dependency-ready reads and checkpoints plan/image results. Durable write scheduling and replan remain. **8 steps remain.** |
+| 2026-11-12 | Step 4 recovery and checkpoint increment | Migration 038, manager ledger, guided status and isolated PostgreSQL workflow test | Confirmed drafts record exact revision IDs; theological review records remain pending; stale dependencies block writes; missed image completion is reconciled once after asset verification. Backend and frontend typecheck/lint plus targeted workflow integration pass. Full Step 4 gate remains open; **8 steps remain.** |
 
 ## Current research verdict
 

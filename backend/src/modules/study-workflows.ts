@@ -299,9 +299,28 @@ async function commitDrafts(client:PoolClient,member:Membership,run:WorkflowRow)
   if(run.orchestration.some(task=>task.id==='publish'))run.orchestration=updateTask(run.orchestration,'publish','waiting_for_approval');
   await saveGraph(client,run.church_id,run.id,run.orchestration??[]);
   const done=mapping.length===run.plan.days.length;
-  const needsFollowup=run.orchestration.some(task=>task.errorCode==='capability_unavailable'||task.id==='publish'&&task.state==='waiting_for_approval');
+  let managerPending=0;
+  if(run.manager_plan){
+    const ledger=managerLedgerSchema.parse(run.manager_ledger);
+    const completed=new Set(ledger.completed);
+    const artifacts=[...(ledger.artifacts??[])];
+    for(const task of run.manager_plan.tasks){
+      if(completed.has(task.id)||!task.dependsOn.every(id=>completed.has(id)))continue;
+      if(task.action==='draft_study'&&done&&task.targetId===null){
+        for(const item of mapping)if(!artifacts.some(artifact=>artifact.taskId===task.id&&artifact.artifactId===item.revisionId))artifacts.push({taskId:task.id,artifactId:item.revisionId});
+        completed.add(task.id);
+      }
+      if(task.action==='review_theology'&&done&&task.targetId===null){
+        const reviews=(await client.query('SELECT id FROM study_workflow_reviews WHERE church_id=$1 AND run_id=$2 ORDER BY local_date,id',[run.church_id,run.id])).rows as {id:string}[];
+        for(const review of reviews)if(!artifacts.some(artifact=>artifact.taskId===task.id&&artifact.artifactId===review.id))artifacts.push({taskId:task.id,artifactId:review.id});
+      }
+    }
+    managerPending=run.manager_plan.tasks.filter(task=>!completed.has(task.id)).length;
+    await client.query('UPDATE study_workflows SET manager_ledger=$3::jsonb WHERE church_id=$1 AND id=$2',[run.church_id,run.id,JSON.stringify(managerLedgerSchema.parse({...ledger,completed:[...completed],artifacts}))]);
+  }
+  const needsFollowup=managerPending>0||run.orchestration.some(task=>task.errorCode==='capability_unavailable'||task.id==='publish'&&task.state==='waiting_for_approval');
   const finalState=done?(needsFollowup?'partially_completed':'drafts_saved'):'direction_review';
-  const message=done?'All confirmed study days are saved.':`Day ${mapping.length} is saved. Let us review day ${mapping.length+1}. Nothing else will be created until you confirm that day.`;
+  const message=done?managerPending>0?`All confirmed study days are saved. ${managerPending} planned Co-Writer task${managerPending===1?' remains':'s remain'} pending, including any required human review.`:'All confirmed study days are saved.':`Day ${mapping.length} is saved. Let us review day ${mapping.length+1}. Nothing else will be created until you confirm that day.`;
   await client.query("UPDATE study_workflows SET state=$4,mapping=$3,confirmation=NULL,version=version+1,messages=messages||$5::jsonb,error=NULL,updated_at=now() WHERE church_id=$1 AND id=$2",[run.church_id,run.id,JSON.stringify(mapping),finalState,JSON.stringify([{role:'assistant',text:message}])]);
   await audit(client,run.church_id,member.userId,'workflow.drafts_saved',run.id,{dates:mapping.map(day=>day.date),sourceHash:run.source_hash,planHash:run.confirmation.planHash});
 }
