@@ -470,7 +470,14 @@ export async function runStudyWorkflows(database:Database,runtime:WorkflowRuntim
             for(const task of managerResult.plan.tasks.filter(item=>item.action==='generate_image'&&item.dependsOn.every(id=>completed.includes(id)))){
               await client.query('SAVEPOINT manager_image_queue');
               try{
-                await executeManagerImage(client,member,run.church_id,run.id,managerResult.plan,task.id,{prompt:managerRequest.request},`${currentJob.id}:${task.id}`);
+                const editRequested=/\b(?:edit|replace|change|revise)\b.{0,80}\b(?:image|illustration|picture)\b/i.test(managerRequest.request);
+                let sourceAssetId:string|undefined;
+                if(editRequested&&task.targetId){
+                  const payload=(await client.query('SELECT r.payload FROM aggregates a JOIN revisions r ON r.church_id=a.church_id AND r.id=a.head_revision_id WHERE a.church_id=$1 AND a.id=$2',[run.church_id,task.targetId])).rows[0]?.payload as {image?:{assetId?:string}}|undefined;
+                  sourceAssetId=payload?.image?.assetId;
+                  demand(sourceAssetId,422,'image_source_required','Attach an image to the selected study before requesting an edit');
+                }
+                await executeManagerImage(client,member,run.church_id,run.id,managerResult.plan,task.id,{prompt:managerRequest.request,...(sourceAssetId?{sourceAssetId,rightsConfirmed:true as const}:{})},`${currentJob.id}:${task.id}`);
                 await client.query('RELEASE SAVEPOINT manager_image_queue');
               }catch{
                 await client.query('ROLLBACK TO SAVEPOINT manager_image_queue');
