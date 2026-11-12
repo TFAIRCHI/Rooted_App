@@ -5,6 +5,7 @@ import { aggregateDto, loadAggregate } from './editorial.js';
 import { previewCowriterAction } from '../api/cowriter-actions.js';
 import { moveStudy } from './study-lifecycle.js';
 import { canonical, hash } from './revisions.js';
+import { saveRevision } from './save-revision.js';
 import type { ProposedManagerPlan } from './cowriter-manager-plan.js';
 
 export async function executeManagerRead(client:PoolClient,member:Membership,churchId:string,plan:ProposedManagerPlan,taskId:string){
@@ -44,6 +45,26 @@ export async function executeManagerMove(client:PoolClient,member:Membership,chu
   const moved=await moveStudy(client,member,churchId,aggregate.slot_id,slotEtag,{localDate:task.date,localTime:slot.local_time,timeZone:slot.time_zone});
   const result={slotId:moved.slot.id,date:moved.slot.localDate,etag:moved.slot.etag,revisionIds:[moved.plan.headRevisionId,...moved.content.map(item=>item.headRevisionId)]};
   demand(result.date===task.date&&result.revisionIds.every(Boolean),500,'manager_result_unverified','Move result could not be verified');
+  await client.query('INSERT INTO cowriter_manager_commands(church_id,run_id,actor_id,task_id,idempotency_key,request_hash,result) VALUES($1,$2,$3,$4,$5,$6,$7::jsonb)',[churchId,runId,member.userId,taskId,idempotencyKey,requestHash,JSON.stringify(result)]);
+  return result;
+}
+
+export async function executeManagerRevision(client:PoolClient,member:Membership,churchId:string,runId:string,plan:ProposedManagerPlan,taskId:string,baseRevisionId:string,payload:unknown,idempotencyKey:string){
+  requireCapability(member,'workspace:read');requireCapability(member,'content:edit');
+  demand(idempotencyKey.length>=8&&idempotencyKey.length<=200,422,'idempotency_key_required','Supply a bounded idempotency key');
+  const run=(await client.query("SELECT manager_plan,actor_id FROM study_workflows WHERE church_id=$1 AND id=$2 AND state<>'erased' AND expires_at>now() FOR UPDATE",[churchId,runId])).rows[0];
+  demand(run&&run.actor_id===member.userId&&canonical(run.manager_plan)===canonical(plan),404,'manager_plan_unavailable','Current manager plan unavailable');
+  const task=plan.tasks.find(item=>item.id===taskId);
+  demand(task?.targetId&&['revise_study','create_activity','attach_image'].includes(task.action),422,'manager_revision_invalid','Choose a supported study revision task');
+  const requestHash=hash(canonical({taskId,contentId:task.targetId,baseRevisionId,payload}));
+  const previous=(await client.query('SELECT request_hash,result FROM cowriter_manager_commands WHERE church_id=$1 AND run_id=$2 AND task_id=$3 AND idempotency_key=$4',[churchId,runId,taskId,idempotencyKey])).rows[0];
+  if(previous){demand(previous.request_hash===requestHash,409,'idempotency_conflict','This command key was used with a different request');return previous.result as {contentId:string;revisionId:string;version:number};}
+  const aggregate=await loadAggregate(client,churchId,task.targetId,'content',true);
+  demand(aggregate.head_revision_id===baseRevisionId,409,'base_revision_changed','The study changed. Review the current revision.');
+  const old=(await client.query('SELECT source_snapshot FROM revisions WHERE church_id=$1 AND id=$2',[churchId,baseRevisionId])).rows[0];
+  const saved=await saveRevision(client,aggregate,member,{baseRevisionId,payload,sourceSnapshot:old?.source_snapshot??[]});
+  const result={contentId:saved.id,revisionId:saved.headRevisionId,version:saved.version};
+  demand(result.revisionId!==baseRevisionId,500,'manager_result_unverified','Revision result could not be verified');
   await client.query('INSERT INTO cowriter_manager_commands(church_id,run_id,actor_id,task_id,idempotency_key,request_hash,result) VALUES($1,$2,$3,$4,$5,$6,$7::jsonb)',[churchId,runId,member.userId,taskId,idempotencyKey,requestHash,JSON.stringify(result)]);
   return result;
 }

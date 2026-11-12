@@ -16,6 +16,7 @@
 | 2026-11-12 | Step 3 read tool increment | `backend/src/modules/cowriter-manager-tools.ts` and workflow integration test | Reviewed-source read uses current membership, tenant RLS and capability checks; foreign church and revoked capability paths deny access. No write tools yet; **10 steps remain**. |
 | 2026-11-12 | Step 2 gate complete | Manager plan contract, migration 036 and isolated PostgreSQL worker fixture | Planning selection, validation, budget reservation, persistence and usage settlement pass. **9 steps remain.** Step 3 write tools and all later acceptance gates remain. |
 | 2026-11-12 | Step 3 first write tool | Migration 037, `executeManagerMove`, isolated PostgreSQL workflow test | A selected-study move uses current actor, tenant, slot etag and domain checks; replay returns stored result, stale/foreign requests fail. Further actions and dispatch remain; **9 steps remain**. |
+| 2026-11-12 | Step 3 revision write tool | `executeManagerRevision`, isolated PostgreSQL workflow test | Authorized revision save preserves source snapshot, validates exact base and payload, audits through domain service and returns a persisted revision ID. Replay and stale/other-actor paths pass. **9 steps remain**. |
 
 ## Current research verdict
 

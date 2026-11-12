@@ -12,7 +12,7 @@ import { config } from '../../src/infrastructure/config.js';
 import { studyWorkflowRoutes } from '../../src/api/study-workflow-routes.js';
 import { runStudyWorkflows } from '../../src/modules/study-workflows.js';
 import { canonical, hash } from '../../src/modules/revisions.js';
-import { executeManagerRead, executeManagerMove } from '../../src/modules/cowriter-manager-tools.js';
+import { executeManagerRead, executeManagerMove, executeManagerRevision } from '../../src/modules/cowriter-manager-tools.js';
 import { slotEtag } from '../../src/modules/study-lifecycle.js';
 
 test('guided workflow plans, resumes, stages and atomically saves complete private drafts',async t=>{
@@ -264,5 +264,15 @@ test('guided workflow plans, resumes, stages and atomically saves complete priva
   await assert.rejects(db.transaction(graceId,'second',(client,member)=>executeManagerMove(client,member,graceId,managedId,movePlan,'move_one',expectedSlot,randomUUID())),/unavailable/i);
   await assert.rejects(db.transaction(riversideId,'admin',(client,member)=>executeManagerMove(client,member,riversideId,managedId,movePlan,'move_one',expectedSlot,randomUUID())),/unavailable|capability/i);
   assert.equal((await admin.query('SELECT local_date::text AS date FROM slots WHERE id=$1',[moveTarget.slotId])).rows[0].date,'2035-01-06');
+  const editPlan={intent:'revise_study' as const,desiredEndState:'Update the study title',assumptions:[],tasks:[{id:'edit_one',action:'revise_study' as const,dependsOn:[],targetId:moveTarget.contentId,date:null}]};
+  await admin.query('UPDATE study_workflows SET manager_plan=$2::jsonb WHERE id=$1',[managedId,JSON.stringify(editPlan)]);
+  const currentEdit=(await admin.query('SELECT a.head_revision_id,r.payload FROM aggregates a JOIN revisions r ON r.church_id=a.church_id AND r.id=a.head_revision_id WHERE a.church_id=$1 AND a.id=$2',[graceId,moveTarget.contentId])).rows[0];
+  const editedPayload={...currentEdit.payload,title:'A revised study title'};const editKey=randomUUID();
+  const edited=await db.transaction(graceId,'contributor',(client,member)=>executeManagerRevision(client,member,graceId,managedId,editPlan,'edit_one',currentEdit.head_revision_id,editedPayload,editKey));
+  assert.notEqual(edited.revisionId,currentEdit.head_revision_id);
+  assert.deepEqual(await db.transaction(graceId,'contributor',(client,member)=>executeManagerRevision(client,member,graceId,managedId,editPlan,'edit_one',currentEdit.head_revision_id,editedPayload,editKey)),edited);
+  await assert.rejects(db.transaction(graceId,'contributor',(client,member)=>executeManagerRevision(client,member,graceId,managedId,editPlan,'edit_one',currentEdit.head_revision_id,editedPayload,randomUUID())),/changed/i);
+  await assert.rejects(db.transaction(graceId,'second',(client,member)=>executeManagerRevision(client,member,graceId,managedId,editPlan,'edit_one',currentEdit.head_revision_id,editedPayload,randomUUID())),/unavailable/i);
+  assert.equal((await admin.query('SELECT payload->>\'title\' AS title FROM revisions WHERE id=$1',[edited.revisionId])).rows[0].title,'A revised study title');
 
 });
