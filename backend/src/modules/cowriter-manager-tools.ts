@@ -6,6 +6,7 @@ import { previewCowriterAction } from '../api/cowriter-actions.js';
 import { moveStudy } from './study-lifecycle.js';
 import { canonical, hash } from './revisions.js';
 import { saveRevision } from './save-revision.js';
+import { resolveKjv } from '../integrations/kjv.js';
 import type { ProposedManagerPlan } from './cowriter-manager-plan.js';
 
 export async function executeManagerRead(client:PoolClient,member:Membership,churchId:string,plan:ProposedManagerPlan,taskId:string){
@@ -82,4 +83,16 @@ export async function executeManagerRevision(client:PoolClient,member:Membership
   demand(result.revisionId!==baseRevisionId,500,'manager_result_unverified','Revision result could not be verified');
   await client.query('INSERT INTO cowriter_manager_commands(church_id,run_id,actor_id,task_id,idempotency_key,request_hash,result) VALUES($1,$2,$3,$4,$5,$6,$7::jsonb)',[churchId,runId,member.userId,taskId,idempotencyKey,requestHash,JSON.stringify(result)]);
   return result;
+}
+
+export async function executeManagerScriptureCheck(client:PoolClient,member:Membership,churchId:string,runId:string,plan:ProposedManagerPlan,taskId:string){
+  requireCapability(member,'workspace:read');requireCapability(member,'ai:use');
+  demand(plan.tasks.some(item=>item.id===taskId&&item.action==='verify_scripture'),422,'manager_task_missing','Scripture check is not in the current plan');
+  const source=(await client.query("SELECT s.id,s.allowed_references FROM study_workflows w JOIN study_workflow_sources s ON s.church_id=w.church_id AND s.id=w.source_id WHERE w.church_id=$1 AND w.id=$2 AND w.actor_id=$3 AND w.state<>'erased' AND w.expires_at>now()",[churchId,runId,member.userId])).rows[0];
+  demand(source,404,'source_unavailable','Reviewed source unavailable');
+  const references=source.allowed_references as string[];
+  const readings=references.map(resolveKjv);
+  demand(references.length>0&&readings.every(Boolean),422,'scripture_unverified','One or more source references cannot be verified against the local KJV text');
+  const verified=readings.map(reading=>({reference:reading!.reference,digest:reading!.digest}));
+  return {action:'verify_scripture' as const,artifactId:hash(canonical({sourceId:source.id,verified})),sourceId:source.id,verified};
 }

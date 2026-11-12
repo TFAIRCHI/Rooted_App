@@ -14,7 +14,7 @@ import { resolveCivilTime } from '../integrations/time.js';
 import { resolveKjv } from '../integrations/kjv.js';
 import { extendGraph, initialGraph, markOpenTasks, orchestrationGraph, plannedGraph, readyToRun, requeueFailedTasks, saveGraph, updateTask, type OrchestrationGraph } from './cowriter-orchestration.js';
 import { CowriterManagerPlanner, managerLedgerSchema, validateManagerPlan, type ManagerPlannerInput, type ManagerPlannerResult } from './cowriter-manager-plan.js';
-import { executeManagerRead } from './cowriter-manager-tools.js';
+import { executeManagerRead, executeManagerScriptureCheck } from './cowriter-manager-tools.js';
 
 export interface WorkflowRow {
   sequential:boolean;intent_confirmed:boolean;conversation_source:boolean;source_reviewed:boolean;
@@ -371,8 +371,8 @@ export async function runStudyWorkflows(database:Database,runtime:WorkflowRuntim
           for(let pass=0;pass<managerResult.plan.tasks.length;pass++){
             let progressed=false;
             for(const task of managerResult.plan.tasks){
-              if(completed.includes(task.id)||!['read_source','read_study','read_calendar','check_readiness'].includes(task.action)||!task.dependsOn.every(id=>completed.includes(id)))continue;
-              const read=await executeManagerRead(client,member,run.church_id,managerResult.plan,task.id);
+              if(completed.includes(task.id)||!['read_source','read_study','read_calendar','check_readiness','verify_scripture'].includes(task.action)||!task.dependsOn.every(id=>completed.includes(id)))continue;
+              const read=task.action==='verify_scripture'?await executeManagerScriptureCheck(client,member,run.church_id,run.id,managerResult.plan,task.id):await executeManagerRead(client,member,run.church_id,managerResult.plan,task.id);
               completed.push(task.id);artifacts.push({taskId:task.id,artifactId:read.artifactId});progressed=true;
             }
             if(!progressed)break;
