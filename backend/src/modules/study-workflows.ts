@@ -201,15 +201,17 @@ export async function queuePlan(client:PoolClient,member:Membership,run:Workflow
   const request=prepareWorkflowRequest({kind:'plan',originalRequest:run.conversation_source?(run.messages.find(message=>message.role==='user')?.text.split('\n')[0]??task):(run.messages.find(message=>message.role==='user')?.text??task),clarificationOnly:(!run.series_id&&!run.create_series&&!run.conversation_source)||!source.allowed_references.length,conversationOnly,task:scopedTask,sourceId:source.id,sourceText:source.text,allowedReferences:source.allowed_references,profile:run.profile,timeZone:run.time_zone,referenceSunday:String(run.reference_sunday),plan:run.plan,date:null,history:run.conversation_source?run.messages.slice(-8).map((message,index)=>({role:message.role,text:message.role==='user'?(index===0?'Original user notes and requirements are provided in sourceText.':message.text):(message.text.length>1000?message.text.slice(0,650)+'\n[Earlier reply shortened]\n'+message.text.slice(-300):message.text)})):run.messages.slice(-8)});
   const explicitImage=/\b(?:generate|create|replace|edit)\b.{0,80}\b(?:image|illustration|picture)\b/i.test(task);
   const explicitMove=/\b(?:move|reschedule|change (?:the )?date)\b/i.test(task);
+  const explicitReview=/\b(?:prepare|request|submit)\b.{0,80}\b(?:review|approval|publication)\b/i.test(task);
+  const explicitPublish=/\bpublish\b/i.test(task);
   const allowedDates=[...new Set([...task.matchAll(/\b\d{4}-\d{2}-\d{2}\b/g)].map(match=>match[0]))].filter(date=>{const parsed=Date.parse(date+'T00:00:00Z');return Number.isFinite(parsed)&&new Date(parsed).toISOString().slice(0,10)===date;}).slice(0,21);
-  const managerEnabled=process.env.STUDY_COWRITER_MANAGER_ENABLED==='true'&&source.allowed_references.length>0&&(!conversationOnly||explicitImage||explicitMove);
+  const managerEnabled=process.env.STUDY_COWRITER_MANAGER_ENABLED==='true'&&source.allowed_references.length>0&&(!conversationOnly||explicitImage||explicitMove||run.mapping.length>0&&(explicitReview||explicitPublish));
   const previousLedger=managerLedgerSchema.parse(run.manager_ledger);
   const managerRetry=managerEnabled&&['failed','paused_conflict'].includes(run.state);
   const rounds=managerEnabled?previousLedger.rounds+1:previousLedger.rounds;
   const stalls=managerRetry?previousLedger.stalls+1:previousLedger.stalls;
   demand(!managerEnabled||rounds<=12,422,'manager_round_limit','This Co-Writer request reached its planning limit. Start a new request.');
   demand(!managerRetry||stalls<=3,422,'manager_stall_limit','This Co-Writer request failed repeatedly. Start a new request after reviewing the cause.');
-  const managerRequest:ManagerJobRequest={input:{request:task,history:run.messages.slice(-8).map(message=>({role:message.role,text:message.text.slice(0,1000)})),scope:{selectedStudyId:null,seriesId:run.series_id,allowedStudyIds:run.mapping.map(item=>item.contentId),allowedSourceIds:[source.id],allowedDates,explicitPublishIntent:false},selectedStudies:run.mapping.map(item=>({id:item.contentId,date:item.date,title:run.plan?.days.find(day=>day.date===item.date)?.title??'Saved study'}))},reservation:13200};
+  const managerRequest:ManagerJobRequest={input:{request:task,history:run.messages.slice(-8).map(message=>({role:message.role,text:message.text.slice(0,1000)})),scope:{selectedStudyId:null,seriesId:run.series_id,allowedStudyIds:run.mapping.map(item=>item.contentId),allowedSourceIds:[source.id],allowedDates,explicitPublishIntent:explicitPublish},selectedStudies:run.mapping.map(item=>({id:item.contentId,date:item.date,title:run.plan?.days.find(day=>day.date===item.date)?.title??'Saved study'}))},reservation:13200};
   await reserveJobs(client,run,managerEnabled?[{kind:'manager',date:null,request:managerRequest},{kind:'plan',date:null,request}]:[{kind:'plan',date:null,request}]);
   await client.query("UPDATE study_workflows SET state='plan_queued',confirmation=NULL,error=NULL,manager_plan=NULL,manager_ledger=$4::jsonb,messages=messages||$3::jsonb,updated_at=now() WHERE church_id=$1 AND id=$2",[run.church_id,run.id,JSON.stringify([{role:'user',text:task}]),JSON.stringify({rounds,stalls,completed:[]})]);
 }
@@ -343,6 +345,26 @@ async function commitDrafts(client:PoolClient,member:Membership,run:WorkflowRow)
     }
     managerPending=run.manager_plan.tasks.filter(task=>!completed.has(task.id)).length;
     await client.query('UPDATE study_workflows SET manager_ledger=$3::jsonb WHERE church_id=$1 AND id=$2',[run.church_id,run.id,JSON.stringify(managerLedgerSchema.parse({...ledger,completed:[...completed],artifacts}))]);
+    // A creation plan cannot name a study before its draft exists. Bind one
+    // requested visual to the first saved study only after the write read-back.
+    const imageRequest=run.messages.find(message=>message.role==='user')?.text??'';
+    if(done&&mapping.length&&/\b(?:generate|create|make|include|add)\b.{0,80}\b(?:image|illustration|picture)\b/i.test(imageRequest)){
+      for(const task of run.manager_plan.tasks.filter(item=>item.action==='generate_image'&&item.targetId===null&&item.dependsOn.every(id=>completed.has(id)))){
+        const currentPlan=run.manager_plan;
+        const boundPlan:NonNullable<WorkflowRow['manager_plan']>={...currentPlan,tasks:currentPlan.tasks.map(item=>item.id===task.id||item.action==='attach_image'&&item.dependsOn.includes(task.id)?{...item,targetId:mapping[0]!.contentId}:item)};
+        await client.query('UPDATE study_workflows SET manager_plan=$3::jsonb WHERE church_id=$1 AND id=$2',[run.church_id,run.id,JSON.stringify(boundPlan)]);
+        run.manager_plan=boundPlan;
+        await client.query('SAVEPOINT manager_initial_image');
+        try{
+          await executeManagerImage(client,member,run.church_id,run.id,boundPlan,task.id,{prompt:imageRequest},`${run.id}:${mapping[0]!.revisionId}:${task.id}`);
+          await client.query('RELEASE SAVEPOINT manager_initial_image');
+        }catch{
+          await client.query('ROLLBACK TO SAVEPOINT manager_initial_image');await client.query('RELEASE SAVEPOINT manager_initial_image');
+          const current=managerLedgerSchema.parse((await client.query('SELECT manager_ledger FROM study_workflows WHERE church_id=$1 AND id=$2',[run.church_id,run.id])).rows[0].manager_ledger);
+          await client.query('UPDATE study_workflows SET manager_ledger=$3::jsonb WHERE church_id=$1 AND id=$2',[run.church_id,run.id,JSON.stringify(managerLedgerSchema.parse({...current,failed:[...(current.failed??[]),{taskId:task.id,code:'image_queue_unavailable'}]}))]);
+        }
+      }
+    }
   }
   const needsFollowup=managerPending>0||run.orchestration.some(task=>task.errorCode==='capability_unavailable'||task.id==='publish'&&task.state==='waiting_for_approval');
   const finalState=done?(needsFollowup?'partially_completed':'drafts_saved'):'direction_review';
@@ -434,7 +456,7 @@ export async function runStudyWorkflows(database:Database,runtime:WorkflowRuntim
             for(const task of managerResult.plan.tasks.filter(item=>item.action==='generate_image'&&item.dependsOn.every(id=>completed.includes(id)))){
               await client.query('SAVEPOINT manager_image_queue');
               try{
-                await executeManagerImage(client,member,run.church_id,run.id,managerResult.plan,task.id,{prompt:managerRequest.request},`${run.id}:${task.id}`);
+                await executeManagerImage(client,member,run.church_id,run.id,managerResult.plan,task.id,{prompt:managerRequest.request},`${currentJob.id}:${task.id}`);
                 await client.query('RELEASE SAVEPOINT manager_image_queue');
               }catch{
                 await client.query('ROLLBACK TO SAVEPOINT manager_image_queue');
@@ -456,7 +478,7 @@ export async function runStudyWorkflows(database:Database,runtime:WorkflowRuntim
                 try{
                   const slot=(await client.query('SELECT s.* FROM aggregates a JOIN slots s ON s.church_id=a.church_id AND s.id=a.slot_id WHERE a.church_id=$1 AND a.id=$2',[run.church_id,task.targetId])).rows[0];
                   demand(slot,404,'manager_study_unavailable','Selected study is unavailable');
-                  await executeManagerMove(client,member,run.church_id,run.id,managerResult.plan,task.id,slotEtag(slot),`${run.id}:${task.id}`);
+                  await executeManagerMove(client,member,run.church_id,run.id,managerResult.plan,task.id,slotEtag(slot),`${currentJob.id}:${task.id}`);
                   const head=(await client.query('SELECT head_revision_id FROM aggregates WHERE church_id=$1 AND id=$2',[run.church_id,task.targetId])).rows[0];
                   const live=(await client.query('SELECT mapping FROM study_workflows WHERE church_id=$1 AND id=$2',[run.church_id,run.id])).rows[0];
                   await client.query('UPDATE study_workflows SET mapping=$3::jsonb WHERE church_id=$1 AND id=$2',[run.church_id,run.id,JSON.stringify((live.mapping as WorkflowSummary['mapping']).map(item=>item.contentId===task.targetId?{...item,date:task.date!,revisionId:head.head_revision_id}:item))]);

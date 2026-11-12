@@ -57,7 +57,8 @@ export function validateManagerPlan(value:unknown,scope:ManagerScope):ProposedMa
       const allowed=task.action==='read_source'?knownSources:knownStudies;
       if(!allowed.has(task.targetId))throw new Error('Manager plan references an unapproved target');
     }
-    if(studyActions.has(task.action)&&!task.targetId&&task.action!=='generate_image')throw new Error('Study action needs an authorized target');
+    if(studyActions.has(task.action)&&!task.targetId&&!['generate_image','attach_image'].includes(task.action))throw new Error('Study action needs an authorized target');
+    if(task.action==='attach_image'&&!task.targetId&&!plan.tasks.some(item=>item.action==='generate_image'&&item.targetId===null&&task.dependsOn.includes(item.id)))throw new Error('Image attachment needs a generated candidate');
     if(task.date&&!knownDates.has(task.date))throw new Error('Manager plan references an unapproved date');
     if(task.action==='publish_study'&&!plan.tasks.some(item=>item.action==='check_readiness'&&item.targetId===task.targetId&&task.dependsOn.includes(item.id)))throw new Error('Publication requires a readiness dependency');
     if(task.action==='attach_image'&&!plan.tasks.some(item=>item.action==='generate_image'&&item.targetId===task.targetId&&task.dependsOn.includes(item.id)))throw new Error('Image attachment requires a generated candidate for the same study');

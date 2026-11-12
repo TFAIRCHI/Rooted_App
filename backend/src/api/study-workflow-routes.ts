@@ -12,7 +12,7 @@ import { demand } from './errors.js';
 import { studyWorkflowConfig } from '../integrations/workflow-runtime.js';
 import { transcriptText } from '../integrations/cowriter.js';
 import { sourceReferences } from '../integrations/study-workflow.js';
-import { executeManagerRevision } from '../modules/cowriter-manager-tools.js';
+import { executeManagerRevision, executeManagerReviewRequest } from '../modules/cowriter-manager-tools.js';
 import { managerLedgerSchema } from '../modules/cowriter-manager-plan.js';
 
 const uuid=z.string().uuid();
@@ -109,6 +109,16 @@ export async function studyWorkflowRoutes(app:FastifyInstance,database:Database,
     await client.query('UPDATE study_workflows SET mapping=$3::jsonb WHERE church_id=$1 AND id=$2',[ctx.churchId,run.id,JSON.stringify(run.mapping.map(item=>item.contentId===result.contentId?{...item,revisionId:result.revisionId}:item))]);
     const current=managerLedgerSchema.parse((await client.query('SELECT manager_ledger FROM study_workflows WHERE church_id=$1 AND id=$2',[ctx.churchId,run.id])).rows[0].manager_ledger);
     if(run.state==='partially_completed'&&plan.tasks.every(item=>current.completed.includes(item.id))&&!run.orchestration.some(item=>item.errorCode==='capability_unavailable'||item.id==='publish'))await client.query("UPDATE study_workflows SET state='drafts_saved',messages=messages||$3::jsonb WHERE church_id=$1 AND id=$2",[ctx.churchId,run.id,JSON.stringify([{role:'assistant',text:'The reviewed image was attached to the saved draft. The new revision is ready for pastoral review.'}])]);
+    return run.id;
+  });
+  command('/:id/manager/request-review',async(client,member,ctx,request)=>{
+    const input=versioned.extend({taskId:z.string().regex(/^[a-z][a-z0-9_]{0,39}$/),revisionId:uuid,approverId:z.string().min(1).max(200),note:z.string().max(10000).default(''),confirmed:z.literal(true)}).strict().parse(request.body);
+    const run=await workflowRun(client,ctx.churchId,ctx.id!);
+    demand(run.version===input.version,409,'workflow_version','Reload the Co-Writer plan before requesting review');
+    const plan=run.manager_plan;const task=plan?.tasks.find(item=>item.id===input.taskId);
+    demand(plan&&task?.action==='request_review'&&task.targetId&&run.mapping.some(item=>item.contentId===task.targetId),422,'manager_review_unavailable','Choose a saved study from this Co-Writer plan');
+    const result=await executeManagerReviewRequest(client,member,ctx.churchId,run.id,plan,input.taskId,input.revisionId,input.approverId,input.note,z.string().parse(request.headers['idempotency-key']));
+    await client.query('UPDATE study_workflows SET messages=messages||$3::jsonb WHERE church_id=$1 AND id=$2',[ctx.churchId,run.id,JSON.stringify([{role:'assistant',text:`Review requested for the current saved revision. Request ${result.id} is awaiting the assigned reviewer; no approval or publication has occurred.`}])]);
     return run.id;
   });
   command('/:id/retry',async(client,member,ctx,request)=>{const input=versioned.strict().parse(request.body);const run=await workflowRun(client,ctx.churchId,ctx.id!);demand(input.version===run.version,409,'workflow_version','Reload the current workflow before retrying');await retryWorkflow(client,member,run);return run.id;});
