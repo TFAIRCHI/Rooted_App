@@ -39,5 +39,5 @@ export interface WorkflowSummary {
   managerLedger?: {rounds:number;stalls:number;completed:string[];canceled?:string[];failed?:{taskId:string;code:string}[];artifacts?:{taskId:string;artifactId:string}[]};
   orchestration: {id:string;role:'research'|'theology'|'curriculum'|'visual'|'activities'|'publishing'|'calendar'|'memory';label:string;state:'queued'|'running'|'waiting_for_approval'|'completed'|'failed'|'canceled'|'partially_completed';dependsOn:string[];artifactIds:string[];errorCode:string|null;revision:number}[];
   reviews: {id:string;date:string;contentId:string;revisionId:string;checks:{code:string;passed:boolean}[];warningCount:number;humanReviewRequired:boolean}[];
-  publicationReadiness: {contentId:string;revisionId:string;status:string;missingFields:string[];reviewRequestId:string|null;approvalId:string|null;checksCurrent:boolean}[];
+  publicationReadiness: {contentId:string;revisionId:string;etag:string|null;status:string;missingFields:string[];reviewRequestId:string|null;approvalId:string|null;checksCurrent:boolean}[];
 }

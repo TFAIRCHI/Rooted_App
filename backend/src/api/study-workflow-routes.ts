@@ -12,7 +12,7 @@ import { demand } from './errors.js';
 import { studyWorkflowConfig } from '../integrations/workflow-runtime.js';
 import { transcriptText } from '../integrations/cowriter.js';
 import { sourceReferences } from '../integrations/study-workflow.js';
-import { executeManagerRevision, executeManagerReviewRequest } from '../modules/cowriter-manager-tools.js';
+import { executeManagerPublish, executeManagerRevision, executeManagerReviewRequest } from '../modules/cowriter-manager-tools.js';
 import { managerLedgerSchema } from '../modules/cowriter-manager-plan.js';
 
 const uuid=z.string().uuid();
@@ -119,6 +119,16 @@ export async function studyWorkflowRoutes(app:FastifyInstance,database:Database,
     demand(plan&&task?.action==='request_review'&&task.targetId&&run.mapping.some(item=>item.contentId===task.targetId),422,'manager_review_unavailable','Choose a saved study from this Co-Writer plan');
     const result=await executeManagerReviewRequest(client,member,ctx.churchId,run.id,plan,input.taskId,input.revisionId,input.approverId,input.note,z.string().parse(request.headers['idempotency-key']));
     await client.query('UPDATE study_workflows SET messages=messages||$3::jsonb WHERE church_id=$1 AND id=$2',[ctx.churchId,run.id,JSON.stringify([{role:'assistant',text:`Review requested for the current saved revision. Request ${result.id} is awaiting the assigned reviewer; no approval or publication has occurred.`}])]);
+    return run.id;
+  });
+  command('/:id/manager/publish',async(client,member,ctx,request)=>{
+    const input=versioned.extend({taskId:z.string().regex(/^[a-z][a-z0-9_]{0,39}$/),expectedEtag:z.string().min(8).max(200),revisionId:uuid,approvalId:uuid,confirmed:z.literal(true)}).strict().parse(request.body);
+    const run=await workflowRun(client,ctx.churchId,ctx.id!);
+    demand(run.version===input.version,409,'workflow_version','Reload the Co-Writer plan before publishing');
+    const plan=run.manager_plan;const task=plan?.tasks.find(item=>item.id===input.taskId);
+    demand(plan?.intent==='publish'&&task?.action==='publish_study'&&task.targetId,422,'manager_publish_unavailable','Choose an approved saved study from an explicit publish plan');
+    const result=await executeManagerPublish(client,member,ctx.churchId,run.id,plan,input.taskId,input.expectedEtag,input.revisionId,input.approvalId,input.confirmed,z.string().parse(request.headers['idempotency-key']));
+    await client.query("UPDATE study_workflows SET state='drafts_saved',messages=messages||$3::jsonb WHERE church_id=$1 AND id=$2",[ctx.churchId,run.id,JSON.stringify([{role:'assistant',text:`Published the exact approved revision. Publication ${result.publicationId} was verified and no other study was changed.`}])]);
     return run.id;
   });
   command('/:id/retry',async(client,member,ctx,request)=>{const input=versioned.strict().parse(request.body);const run=await workflowRun(client,ctx.churchId,ctx.id!);demand(input.version===run.version,409,'workflow_version','Reload the current workflow before retrying');await retryWorkflow(client,member,run);return run.id;});

@@ -74,18 +74,18 @@ export async function workflowView(client:PoolClient,run:WorkflowRow):Promise<Wo
   const publicationReadiness:WorkflowSummary['publicationReadiness']=[];
   if(run.mapping.length){
     const ids=run.mapping.map(item=>item.contentId);
-    const rows=(await client.query(`SELECT a.id,a.status,a.head_revision_id,a.approval_id,r.payload,
+    const rows=(await client.query(`SELECT a.id,a.status,a.version,a.head_revision_id,a.approval_id,r.payload,
       (SELECT q.id FROM study_review_requests q WHERE q.church_id=a.church_id AND q.content_id=a.id AND q.revision_id=a.head_revision_id AND q.status='pending' ORDER BY q.created_at DESC LIMIT 1) AS review_request_id
       FROM aggregates a JOIN revisions r ON r.church_id=a.church_id AND r.id=a.head_revision_id
       WHERE a.church_id=$1 AND a.id=ANY($2::uuid[])`,[run.church_id,ids])).rows;
     const byId=new Map(rows.map(row=>[row.id,row]));
     for(const mapped of run.mapping){
       const row=byId.get(mapped.contentId);
-      if(!row){publicationReadiness.push({contentId:mapped.contentId,revisionId:mapped.revisionId,status:'missing',missingFields:['study'],reviewRequestId:null,approvalId:null,checksCurrent:false});continue;}
+      if(!row){publicationReadiness.push({contentId:mapped.contentId,revisionId:mapped.revisionId,etag:null,status:'missing',missingFields:['study'],reviewRequestId:null,approvalId:null,checksCurrent:false});continue;}
       const payload=row.payload as Record<string,unknown>;
       const missingFields=['title','body','reflection','discussionQuestion','application'].filter(field=>typeof payload[field]!=='string'||!String(payload[field]).trim());
       if(!Array.isArray(payload.references)||!payload.references.length)missingFields.push('references');
-      publicationReadiness.push({contentId:row.id,revisionId:row.head_revision_id,status:row.status,missingFields,reviewRequestId:row.review_request_id??null,approvalId:row.approval_id??null,checksCurrent:reviews.some(review=>review.revisionId===row.head_revision_id)});
+      publicationReadiness.push({contentId:row.id,revisionId:row.head_revision_id,etag:`"${row.id}:${row.version}"`,status:row.status,missingFields,reviewRequestId:row.review_request_id??null,approvalId:row.approval_id??null,checksCurrent:reviews.some(review=>review.revisionId===row.head_revision_id)});
     }
   }
   let selectedSourceExcerpt:string|null=null;

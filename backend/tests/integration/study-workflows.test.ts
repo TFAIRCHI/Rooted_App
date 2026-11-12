@@ -539,9 +539,11 @@ test('guided workflow plans, resumes, stages and atomically saves complete priva
     const decision=await app.inject({method:'POST',url:contentPath+'/decisions',headers:{cookie:`gather_session=${sessions.admin}`,'x-csrf-token':'flow-csrf','idempotency-key':randomUUID(),'if-match':submitted.etag},payload:{revisionId:attached.revisionId,expectedHash:revision.hash,decision:'approve',reason:'Pastor reviewed exact revision'}});
     assert.equal(decision.statusCode,201,decision.body);
     const approved=decision.json();
-    const published=await db.transaction(graceId,'contributor',(client,member)=>executeManagerPublish(client,member,graceId,managedId,publishPlan,'publish_one',approved.etag,attached.revisionId,approved.approvalId,true,publishKey));
-    assert.ok(published.publicationId);
-    assert.deepEqual(await db.transaction(graceId,'contributor',(client,member)=>executeManagerPublish(client,member,graceId,managedId,publishPlan,'publish_one',approved.etag,attached.revisionId,approved.approvalId,true,publishKey)),published);
+    const beforePublish=(await inject('contributor','/'+managedId)).json();
+    const publishBody={version:beforePublish.version,taskId:'publish_one',expectedEtag:approved.etag,revisionId:attached.revisionId,approvalId:approved.approvalId,confirmed:true};
+    const published=await inject('contributor',`/${managedId}/manager/publish`,publishBody,publishKey);assert.equal(published.statusCode,200,published.body);
+    const publishedView=published.json();const publicationId=publishedView.managerLedger.artifacts.find((item:{taskId:string})=>item.taskId==='publish_one')?.artifactId;assert.ok(publicationId);
+    assert.equal((await inject('contributor',`/${managedId}/manager/publish`,publishBody,publishKey)).statusCode,200);
     assert.equal((await admin.query('SELECT status FROM aggregates WHERE church_id=$1 AND id=$2',[graceId,moveTarget.contentId])).rows[0].status,'published');
   }finally{for(const [key,value] of Object.entries(imageEnv)){if(value===undefined)delete process.env[key];else process.env[key]=value;}}
 
