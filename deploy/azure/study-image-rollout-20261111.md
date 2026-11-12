@@ -2,6 +2,17 @@
 
 The owner completed the Portal setup for `proj-rooted-study-image-ai` (`gpt-image-2`, East US 2, Global Standard, 2 requests/minute) and private Blob storage `rootedstudyimages/study-images` (Central US). The `rooted-worker` identity has Storage Blob Data Contributor and `rooted-api` has Storage Blob Data Reader at the container scope. No application storage call or billable image request has been verified.
 
+## Pushed release artifacts
+
+Source commit `2aa39ae`; tag `study-image-20261111-1`. The owner supplied Docker push output showing both registry uploads completed:
+
+| Image | Registry digest |
+|---|---|
+| `rooted-backend:study-image-20261111-1` | `sha256:e057faf4510a81ae24f1666fb13ede7d4e6f754d56892303cc83461468181757` |
+| `rooted-frontend:study-image-20261111-1` | `sha256:5977e09ddd379aa193f86ca494d79a347aa2dfc502586ad4c8f787a0ddb3b6c3` |
+
+Portal deployment and migration are pending.
+
 ## Release order
 
 Follow [the manual release process](ci-cd-process.md) with a new versioned backend image for the migration, API, and worker, and a new frontend image. Do not turn on the image feature until the migration and new app revisions are healthy. The migration is `backend/migrations/035_study_images.sql`; the old app can run against the additive schema during rollout.
