@@ -9,7 +9,8 @@ test('Azure endpoint normalization, configuration gates and text validation fail
   assert.throws(() => cowriterConfig({}));
   const env = { EXTERNAL_SERVICES_ENABLED: 'true', STUDY_COWRITER_ENABLED: 'true', AZURE_OPENAI_API_KEY: 'fixture-key', AZURE_OPENAI_DEPLOYMENT: 'gpt-5.6-luna', AZURE_OPENAI_ENDPOINT: 'https://demo.openai.azure.com' };
   assert.equal(cowriterConfig(env).provider, 'azure');
-  assert.throws(() => cowriterConfig({ ...env, AZURE_OPENAI_DEPLOYMENT: 'other' }));
+  assert.equal(cowriterConfig({ ...env, AZURE_OPENAI_ROUTINE_DEPLOYMENT: 'approved-routine' }).model, 'approved-routine');
+  assert.throws(() => cowriterConfig({ ...env, AZURE_OPENAI_DEPLOYMENT: 'invalid deployment name' }));
   assert.equal(transcriptText(' Notes '), 'Notes');
   for (const text of ['', 'binary\u0000text', '\uFFFD', 'x'.repeat(6 * 1024 * 1024 + 1)]) assert.throws(() => transcriptText(text));
 });

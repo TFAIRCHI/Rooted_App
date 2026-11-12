@@ -15,6 +15,9 @@ test('workflow dates use the church timezone, Sunday boundaries and cross-month 
   assert.equal(validateWorkflowPlan(fixturePlan,['John 6:68'],'America/New_York').days.length,3);
   assert.throws(()=>validateWorkflowPlan({...fixturePlan,days:[fixturePlan.days[0],fixturePlan.days[0]]},['John 6:68'],'America/New_York'));
   assert.throws(()=>validateWorkflowPlan({...fixturePlan,weekStart:'2026-11-02'},['John 6:68'],'America/New_York'));
+  const threeWeeks={...fixturePlan,days:[1,3,5,8,10,12,15,17,19].map(offset=>({date:new Date(Date.parse('2026-11-01T00:00:00Z')+offset*86400000).toISOString().slice(0,10),title:`Study ${offset}`,objective:'Explore honest faith',theme:'Trust',references:['John 6:68']}))};
+  assert.equal(validateWorkflowPlan(threeWeeks,['John 6:68'],'America/New_York').days.length,9);
+  assert.throws(()=>validateWorkflowPlan({...threeWeeks,days:[...threeWeeks.days,{...threeWeeks.days[0],date:'2026-11-22'}]},['John 6:68'],'America/New_York'));
 });
 test('complete day schema requires all editor fields and exact source evidence',()=>{
   const id=randomUUID(),day=fixtureDay('2026-11-02',id);
@@ -23,6 +26,18 @@ test('complete day schema requires all editor fields and exact source evidence',
   assert.throws(()=>validateCompleteDay({...day,evidence:day.evidence.slice(1)},day.date,id,['John 6:68']));
   assert.throws(()=>validateCompleteDay(day,day.date,randomUUID(),['John 6:68']));
   assert.throws(()=>validateCompleteDay({...day,content:{...day.content,references:['John 1:1']}},day.date,id,['John 6:68']));
+  const quiz={type:'multiple_choice',prompt:'What did Peter say Jesus has?',choices:['The words of eternal life','A place to hide','A new boat'],correctIndex:0,explanation:'Peter points to Jesus as the source of eternal life.',reference:'John 6:68'};
+  assert.throws(()=>validateCompleteDay(day,day.date,id,['John 6:68'],true));
+  assert.equal(validateCompleteDay({...day,content:{...day.content,quiz}},day.date,id,['John 6:68'],true).content.quiz?.correctIndex,0);
+  assert.throws(()=>validateCompleteDay({...day,content:{...day.content,quiz:{...quiz,correctIndex:3}}},day.date,id,['John 6:68'],true));
+  assert.throws(()=>validateCompleteDay({...day,content:{...day.content,quiz:{...quiz,reference:'John 1:1'}}},day.date,id,['John 6:68'],true));
+  const matching={type:'matching',prompt:'Match each statement to the passage detail.',pairs:[{left:'Peter',right:'Follower'},{left:'Jesus',right:'Teacher'},{left:'Words',right:'Eternal life'}],explanation:'Each pair is tied to the reviewed passage.',reference:'John 6:68'};
+  assert.throws(()=>validateCompleteDay(day,day.date,id,['John 6:68'],false,true));
+  assert.equal(validateCompleteDay({...day,content:{...day.content,matching}},day.date,id,['John 6:68'],false,true).content.matching?.pairs.length,3);
+  assert.throws(()=>validateCompleteDay({...day,content:{...day.content,matching:{...matching,pairs:[matching.pairs[0],matching.pairs[0],matching.pairs[2]]}}},day.date,id,['John 6:68'],false,true));
+  assert.throws(()=>validateCompleteDay({...day,content:{...day.content,matching:{...matching,reference:'John 1:1'}}},day.date,id,['John 6:68'],false,true));
+  const matchingRequest=prepareWorkflowRequest({kind:'day',task:'Create matching',sourceId:id,sourceText:'John 6:68.',allowedReferences:['John 6:68'],profile:'Demo',timeZone:'America/New_York',referenceSunday:'2026-10-25',plan:fixturePlan,date:day.date,history:[],matchingRequested:true});
+  assert.ok(JSON.stringify(matchingRequest.schema).includes('matching'));
   const oversized={kind:'day' as const,task:'Draft',sourceId:id,sourceText:'x'.repeat(50000),allowedReferences:['John 6:68'],profile:'Demo',timeZone:'America/New_York',referenceSunday:'2026-10-25',plan:fixturePlan,date:day.date,history:[]};
   assert.ok(prepareWorkflowRequest(oversized).input.sourceText.length<5000);
   assert.throws(()=>prepareWorkflowRequest({...oversized,history:[{role:'user',text:'x'.repeat(30000)}]}));

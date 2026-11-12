@@ -57,11 +57,13 @@ test('guided co-writer resumes and creates three fully populated drafts through 
     if(day<3){const run=await(await page.request.get(prefix+'/study-workflows/'+initial.id)).json();expect(run.state).toBe('direction_review');expect(run.jobs.filter((job:{state:string})=>['running','pending'].includes(job.state))).toHaveLength(0);}
   }
   await expect(page.getByRole('heading',{name:'All study days saved',exact:true})).toBeVisible({timeout:25000});
+  const progress=page.getByRole('region',{name:'Co-Writer task progress'});await expect(progress).toContainText('steps completed');await progress.getByText('View all task steps').click();await expect(progress).toContainText('Check source references and permitted Scripture');
   await page.getByRole('button',{name:'Co-writer menu',exact:true}).click();
   await page.getByRole('button',{name:'New conversation',exact:true}).click();
   await page.getByLabel('Previous planning conversations').selectOption(initial.id);
   await expect(page.getByRole('log',{name:'Planning conversation history'})).toContainText('Make the explanations simple');
   const result=await(await page.request.get(prefix+'/study-workflows/'+initial.id)).json();expect(result.state).toBe('drafts_saved');expect(result.mapping).toHaveLength(3);
+  expect(result.orchestration.filter((task:{id:string;state:string})=>task.id.startsWith('draft:')&&task.state==='completed')).toHaveLength(3);
   await page.setViewportSize({width:390,height:844});const bounds=await page.getByRole('dialog',{name:'Study planning co-writer'}).boundingBox();expect(bounds!.x).toBeGreaterThanOrEqual(0);expect(bounds!.x+bounds!.width).toBeLessThanOrEqual(390);
   await page.screenshot({path:'frontend/test-results/workflow-mobile.png',fullPage:true});
   for(const day of result.mapping){

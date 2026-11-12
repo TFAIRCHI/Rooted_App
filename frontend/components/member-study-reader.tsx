@@ -5,6 +5,8 @@ import { useEffect, useState } from "react";
 import type { Publication } from "../lib/member-server";
 import { StudyAudio } from "./study-audio";
 import { PublicStudyActions } from "./public-study-actions";
+import { StudyQuiz } from "./study-quiz";
+import { StudyMatching } from "./study-matching";
 
 export function completionKey(churchId: string, studyId: string) {
   return `rooted:completed:public:${churchId}:${studyId}`;
@@ -67,6 +69,8 @@ export function MemberStudyReader({ study, slug, preview = false }: { study: Pub
         <section id="scripture" className="scripture-card" data-study-section><div className="scripture-heading"><p>Today’s scripture</p><span>{reading?`${reading.reference} · KJV 1769`:scriptureReference || "Read with your church"}</span></div><blockquote>{scripture}</blockquote></section>
         <section id="reflection" data-study-section><p className="chapter-label">The words that remain</p><h2>Where we place our hope shapes how we live.</h2>{paragraphs(bodyReflection)}{paragraphs(reflection)}</section>
         <section id="questions" className="questions-card" data-study-section><p className="chapter-label">Pause and consider</p><h2>Make space for an honest answer.</h2><ol>{payload.discussionQuestion.split(/\n\s*\n/).filter(Boolean).map((question, index) => <li key={index}><span>{String(index + 1).padStart(2, "0")}</span><p>{question}</p></li>)}</ol></section>
+        {payload.quiz&&<StudyQuiz quiz={payload.quiz} />}
+        {payload.matching&&<StudyMatching matching={payload.matching} />}
         <section className="application-section"><p className="chapter-label">For the week ahead</p><h2>Put it into practice.</h2>{paragraphs(payload.application)}</section>
         <section id="prayer" className="prayer-section" data-study-section><Mark className="prayer-mark" /><p className="chapter-label">A prayer to carry</p><blockquote>{prayer}</blockquote></section>
         <div className="study-finish"><div><p className="eyebrow">For the week ahead</p><h2 aria-live="polite">{completed ? "Study completed." : "Carry it with you."}</h2><p>{completed ? "Come back whenever you need to revisit this reflection." : "Mark this study complete when you’re ready."}</p>{storageError && <p role="status">{storageError}</p>}</div><button type="button" className={completed ? "complete-button done" : "complete-button"} aria-pressed={completed} onClick={() => { const next = !completed; setCompleted(next); try { localStorage.setItem(key, String(next)); setStorageError(""); } catch { setStorageError("Your completion is saved for this visit only."); } }}><span className="check">{completed ? "✓" : ""}</span>{completed ? "Completed" : "Mark as complete"}</button></div>

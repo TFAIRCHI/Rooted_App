@@ -43,8 +43,8 @@ test('guided workflow plans, resumes, stages and atomically saves complete priva
     if(!body.text?.format&&failChat)return new Response('{}',{status:429});
     if(!body.text?.format)return Response.json({id:`fixture-chat-${calls}`,model:body.model,status:'completed',output:[{type:'message',role:'assistant',content:[{type:'output_text',text:'I understand the Paul study request. Which audience and passage would you like to use? Nothing has been created.'}]}],usage:{input_tokens:300,output_tokens:80}});
     const input=JSON.parse(body.input[0].content[0].text);let value:unknown;
-    if(input.kind==='plan')value={reply:input.plan?'I have reviewed your feedback. Please check the revised teaching direction before confirming creation.':'My understanding is three studies from your outline. Is this the direction you want?',weekOffset:input.originalRequest?.startsWith('Bridge')?6:input.task.startsWith('Guided')?5:2,dayCount:3,theme:'Honest faith',progression:'Observe, reflect, act',direction:{audience:'Adults',takeaway:'Bring questions to Jesus',depth:'Simple to intermediate',translation:'Reference only',illustrations:'A daily decision',application:'One faithful next step'},questions:[],assumptions:['Three suggested dates'],days:[1,3,5].map(weekday=>({weekday,title:'Trust with questions',objective:'Explore honest faith',theme:'Trust',references:['John 6:68']}))};
-    else{dates.push(input.date);if(failDate===input.date)return new Response('{}',{status:429});value={date:input.date,content:{schemaVersion:1,title:'A complete day',references:['John 6:68'],body:'A complete synthetic devotional body.',reflection:'Where do you have questions?',discussionQuestion:'What does trust look like?',application:'Take one faithful next step.',outboundPreview:'Reflect on honest faith today.'},evidence:['title','references','body','reflection','discussionQuestion','application','outboundPreview'].map(field=>({field,sourceId:input.sourceId,spanId:'outline'})),warnings:['Human Scripture review required.']};}
+    if(input.kind==='plan')value={reply:input.plan?'I have reviewed your feedback. Please check the revised teaching direction before confirming creation.':'My understanding is three studies from your outline. Is this the direction you want?',weekOffset:input.originalRequest?.startsWith('Quiz')||input.originalRequest?.startsWith('Matching')?12:input.originalRequest?.startsWith('Nine')?9:input.originalRequest?.startsWith('Bridge')?6:input.task.startsWith('Guided')?5:2,dayCount:input.originalRequest?.startsWith('Quiz')||input.originalRequest?.startsWith('Matching')?1:input.originalRequest?.startsWith('Nine')?9:3,theme:'Honest faith',progression:'Observe, reflect, act',direction:{audience:'Adults',takeaway:'Bring questions to Jesus',depth:'Simple to intermediate',translation:'Reference only',illustrations:'A daily decision',application:'One faithful next step'},questions:[],assumptions:['Three suggested dates'],days:(input.originalRequest?.startsWith('Quiz')?[1]:input.originalRequest?.startsWith('Matching')?[2]:input.originalRequest?.startsWith('Nine')?[1,3,5,8,10,12,15,17,19]:[1,3,5]).map(weekday=>({weekday,title:'Trust with questions',objective:'Explore honest faith',theme:'Trust',references:['John 6:68']}))};
+    else{dates.push(input.date);if(failDate===input.date)return new Response('{}',{status:429});value={date:input.date,content:{schemaVersion:1,title:'A complete day',references:['John 6:68'],body:'A complete synthetic devotional body.',reflection:'Where do you have questions?',discussionQuestion:'What does trust look like?',application:'Take one faithful next step.',outboundPreview:'Reflect on honest faith today.',...(input.quizRequested?{quiz:{type:'multiple_choice',prompt:'What did Peter say Jesus has?',choices:['The words of eternal life','A place to hide','A new boat'],correctIndex:0,explanation:'Peter points to Jesus as the source of eternal life.',reference:'John 6:68'}}:{}),...(input.matchingRequested?{matching:{type:'matching',prompt:'Match each statement to the passage detail.',pairs:[{left:'Peter',right:'Follower'},{left:'Jesus',right:'Teacher'},{left:'Words',right:'Eternal life'}],explanation:'Each pair reflects the reviewed passage.',reference:'John 6:68'}}:{})},evidence:['title','references','body','reflection','discussionQuestion','application','outboundPreview'].map(field=>({field,sourceId:input.sourceId,spanId:'outline'})),warnings:['Human Scripture review required.']};}
   if(input.kind==='plan'&&input.plan)value={...(value as Record<string,unknown>),weekOffset:Math.round((Date.parse(input.plan.weekStart)-Date.parse(input.referenceSunday))/(7*86400000)),days:input.plan.days.map((day:{date:string;title:string;objective:string;theme:string;references:string[]})=>({weekday:new Date(day.date+'T12:00:00Z').getUTCDay(),title:day.title,objective:day.objective,theme:day.theme,references:day.references}))};
     return Response.json({id:`fixture-${calls}`,model:body.model,status:'completed',output:[{type:'message',role:'assistant',content:[{type:'output_text',text:JSON.stringify(value)}]}],usage:{input_tokens:400,output_tokens:250}});
   }) as typeof fetch};
@@ -178,5 +178,49 @@ test('guided workflow plans, resumes, stages and atomically saves complete priva
   bridge=(await call('contributor',`/${bridge.id}/plan`,{version:bridge.version,plan:bridge.plan})).json();
   const createdDay=await call('contributor',`/${bridge.id}/confirm`,{version:bridge.version,planHash:bridge.planHash,sourceHash:bridge.sourceHash,profileHash:bridge.profileHash,confirmed:true});assert.equal(createdDay.statusCode,200,createdDay.body);
   await tick();await tick();bridge=(await call('contributor','/'+bridge.id)).json();assert.equal(bridge.mapping.length,1);assert.ok(bridge.seriesId);assert.equal(Number((await admin.query('SELECT count(*) FROM series')).rows[0].count),beforeSeries+1);
+
+  // One confirmed broad request produces a three-week batch without per-day confirmation.
+  await admin.query('DELETE FROM cowriter_daily_allowance');
+  const nineResponse=await inject('contributor','',{...createBody,task:'Nine studies across three weeks, Monday Wednesday Friday.',createNewSeries:true,seriesId:undefined,batch:true});
+  assert.equal(nineResponse.statusCode,200,nineResponse.body);
+  let nine=nineResponse.json();assert.equal(nine.sequential,false);
+  assert.equal(nine.orchestration.length,2);
+  await tick();nine=(await inject('contributor','/'+nine.id)).json();assert.equal(nine.plan?.days.length,9,JSON.stringify({state:nine.state,error:nine.error,jobs:nine.jobs}));
+  assert.equal(nine.orchestration.find((task:{id:string})=>task.id==='plan').state,'completed');
+  nine=(await inject('contributor',`/${nine.id}/plan`,{version:nine.version,plan:nine.plan})).json();
+  assert.equal(nine.orchestration.find((task:{id:string})=>task.id==='calendar').state,'completed');
+  nine=(await inject('contributor',`/${nine.id}/confirm`,{version:nine.version,planHash:nine.planHash,sourceHash:nine.sourceHash,profileHash:nine.profileHash,confirmed:true})).json();
+  for(let index=0;index<10;index++)await tick();
+  nine=(await inject('contributor','/'+nine.id)).json();
+  assert.equal(nine.state,'drafts_saved',JSON.stringify({state:nine.state,error:nine.error,jobs:nine.jobs.map((job:{date:string;state:string;error:string})=>({date:job.date,state:job.state,error:job.error}))}));
+  assert.equal(nine.mapping.length,9);
+  assert.equal(nine.orchestration.filter((task:{id:string;state:string})=>task.id.startsWith('draft:')&&task.state==='completed').length,9);
+  assert.equal(nine.orchestration.filter((task:{id:string;state:string})=>task.id.startsWith('theology:')&&task.state==='waiting_for_approval').length,9);
+  assert.equal(nine.reviews.length,9);assert.ok(nine.reviews.every((review:{checks:{passed:boolean}[];humanReviewRequired:boolean})=>review.humanReviewRequired&&review.checks.every(check=>check.passed)));
+  assert.equal(nine.publicationReadiness.length,9);assert.ok(nine.publicationReadiness.every((item:{status:string;missingFields:string[];reviewRequestId:string|null})=>item.status==='draft'&&item.missingFields.length===0&&item.reviewRequestId===null));
+  assert.equal(Number((await admin.query('SELECT count(*) FROM publications')).rows[0].count),0);
+  const quizCreated=await inject('contributor','',{...createBody,task:'Quiz request: create one study and a review quiz.',createNewSeries:true,seriesId:undefined,batch:true});
+  assert.equal(quizCreated.statusCode,200,quizCreated.body);
+  let quiz=quizCreated.json();await tick();quiz=(await inject('contributor','/'+quiz.id)).json();
+  quiz=(await inject('contributor',`/${quiz.id}/plan`,{version:quiz.version,plan:quiz.plan})).json();
+  quiz=(await inject('contributor',`/${quiz.id}/confirm`,{version:quiz.version,planHash:quiz.planHash,sourceHash:quiz.sourceHash,profileHash:quiz.profileHash,confirmed:true})).json();
+  await tick();await tick();quiz=(await inject('contributor','/'+quiz.id)).json();
+  assert.equal(quiz.state,'drafts_saved');
+  assert.equal(quiz.mapping.length,1);
+  assert.equal(quiz.orchestration.find((task:{id:string})=>task.id==='activity').state,'completed');
+  const quizPayload=(await admin.query('SELECT payload FROM revisions WHERE id=$1',[quiz.mapping[0].revisionId])).rows[0].payload;
+  assert.equal(quizPayload.quiz.correctIndex,0);assert.equal(quizPayload.quiz.reference,'John 6:68');
+  assert.equal(quiz.reviews[0].checks.find((check:{code:string})=>check.code==='quiz_structure_and_reference_valid').passed,true);
+  const matchingCreated=await inject('contributor','',{...createBody,task:'Matching request: create one study with a matching activity.',createNewSeries:true,seriesId:undefined,batch:true});
+  assert.equal(matchingCreated.statusCode,200,matchingCreated.body);
+  let matching=matchingCreated.json();await tick();matching=(await inject('contributor','/'+matching.id)).json();
+  const matchingPlan=await inject('contributor',`/${matching.id}/plan`,{version:matching.version,plan:matching.plan});assert.equal(matchingPlan.statusCode,200,matchingPlan.body);matching=matchingPlan.json();
+  const matchingConfirm=await inject('contributor',`/${matching.id}/confirm`,{version:matching.version,planHash:matching.planHash,sourceHash:matching.sourceHash,profileHash:matching.profileHash,confirmed:true});assert.equal(matchingConfirm.statusCode,200,matchingConfirm.body);matching=matchingConfirm.json();
+  await tick();await tick();matching=(await inject('contributor','/'+matching.id)).json();
+  assert.equal(matching.state,'drafts_saved');
+  assert.equal(matching.orchestration.find((task:{id:string})=>task.id==='activity').state,'completed');
+  const matchingPayload=(await admin.query('SELECT payload FROM revisions WHERE id=$1',[matching.mapping[0].revisionId])).rows[0].payload;
+  assert.equal(matchingPayload.matching.pairs.length,3);assert.equal(matchingPayload.matching.reference,'John 6:68');
+  assert.equal(matching.reviews[0].checks.find((check:{code:string})=>check.code==='matching_structure_and_reference_valid').passed,true);
 
 });

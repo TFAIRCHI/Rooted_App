@@ -114,6 +114,111 @@
         "type": "string",
         "maxLength": 2000
       },
+      "quiz": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "multiple_choice"
+          },
+          "prompt": {
+            "type": "string",
+            "minLength": 10,
+            "maxLength": 500
+          },
+          "choices": {
+            "minItems": 3,
+            "maxItems": 4,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            }
+          },
+          "correctIndex": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 3
+          },
+          "explanation": {
+            "type": "string",
+            "minLength": 10,
+            "maxLength": 1000
+          },
+          "reference": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          }
+        },
+        "required": [
+          "type",
+          "prompt",
+          "choices",
+          "correctIndex",
+          "explanation",
+          "reference"
+        ],
+        "additionalProperties": false
+      },
+      "matching": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "matching"
+          },
+          "prompt": {
+            "type": "string",
+            "minLength": 10,
+            "maxLength": 500
+          },
+          "pairs": {
+            "minItems": 3,
+            "maxItems": 5,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "left": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                },
+                "right": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                }
+              },
+              "required": [
+                "left",
+                "right"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "explanation": {
+            "type": "string",
+            "minLength": 10,
+            "maxLength": 1000
+          },
+          "reference": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          }
+        },
+        "required": [
+          "type",
+          "prompt",
+          "pairs",
+          "explanation",
+          "reference"
+        ],
+        "additionalProperties": false
+      },
       "scriptureReading": {
         "type": "object",
         "properties": {

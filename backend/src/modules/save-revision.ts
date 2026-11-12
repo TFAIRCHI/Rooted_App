@@ -12,6 +12,12 @@ export async function saveRevision(client: PoolClient, aggregate: AggregateRow, 
   const previous = await client.query('SELECT * FROM revisions WHERE church_id=$1 AND id=$2',[aggregate.church_id,aggregate.head_revision_id]);
   const old = previous.rows[0];
   const payload = (aggregate.kind==='plan'?planPayloadSchema:contentPayloadSchema).parse(input.payload);
+  if(aggregate.kind==='content'&&'quiz' in payload&&payload.quiz){
+    demand(payload.references.includes(payload.quiz.reference)&&!!resolveKjv(payload.quiz.reference),422,'quiz_reference_mismatch','The review quiz must use a valid passage listed in this study');
+  }
+  if(aggregate.kind==='content'&&'matching' in payload&&payload.matching){
+    demand(payload.references.includes(payload.matching.reference)&&!!resolveKjv(payload.matching.reference),422,'matching_reference_mismatch','The matching activity must use a valid passage listed in this study');
+  }
   if(aggregate.kind==='content'&&'scriptureReading' in payload){
     const reading=payload.scriptureReading;
     if(reading){

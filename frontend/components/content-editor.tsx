@@ -12,6 +12,7 @@ import { canEditStudy } from "../lib/study-permissions";
 import { legacyRecoveryKey } from "../lib/drafts";
 import { StudyComposer } from "./study-composer";
 import { StudyCowriter } from "./study-cowriter";
+import type { ContentPayload } from "../lib/generated/contracts";
 
 const fields = [
   ["title", "Study title", "title"],
@@ -39,7 +40,7 @@ function draftFromContent(aggregate: Aggregate): ContentDraft {
     ]),
   ) as unknown as ContentDraft;
   const reading = aggregate.head?.payload.scriptureReading as { featuredVerse?: number } | undefined;
-  return { ...fieldsDraft, ...(reading?.featuredVerse ? { featuredVerse: reading.featuredVerse } : {}) };
+  return { ...fieldsDraft, ...(reading?.featuredVerse ? { featuredVerse: reading.featuredVerse } : {}),...(aggregate.head?.payload.quiz?{quiz:aggregate.head.payload.quiz as ContentPayload["quiz"]}:{}),...(aggregate.head?.payload.matching?{matching:aggregate.head.payload.matching as ContentPayload["matching"]}:{}) };
 }
 
 export type ContentEditorProps = {
@@ -219,7 +220,7 @@ export function ContentEditor({
       if (legacyKey) localStorage.removeItem(legacyKey);
     }
   }, [key, legacyKey]);
-  function edit(field: string, value: string | number) {
+  function edit(field: string, value: string | number | ContentPayload["quiz"] | ContentPayload["matching"] | null) {
     const next = { ...draftRef.current, [field]: value };
     draftRef.current = next;
     dirtyRef.current = true;
@@ -515,6 +516,10 @@ export function ContentEditor({
             edit={edit}
             disabled={!canEdit || busy}
           />
+          {!draft.quiz&&canEdit&&<button type="button" disabled={busy} onClick={()=>edit("quiz",{type:"multiple_choice",prompt:"What does this passage teach?",choices:["First answer","Second answer","Third answer"],correctIndex:0,explanation:"Explain why this answer follows from the passage.",reference:draft.referencesText?.split("\n").map(item=>item.trim()).find(Boolean)??""})}>Add review quiz</button>}
+          {draft.quiz&&<section className="reading-preview" aria-label="Review quiz editor"><h3>Review quiz</h3><p>Check the answer and passage before requesting approval. Changes create a new draft revision.</p><label>Question<input value={draft.quiz.prompt} maxLength={500} disabled={!canEdit||busy} onChange={event=>edit("quiz",{...draft.quiz!,prompt:event.target.value})} /></label>{draft.quiz.choices.map((choice,index)=><label key={index}>Choice {index+1}<input value={choice} maxLength={200} disabled={!canEdit||busy} onChange={event=>edit("quiz",{...draft.quiz!,choices:draft.quiz!.choices.map((item,choiceIndex)=>choiceIndex===index?event.target.value:item)})} /></label>)}<label>Correct answer<select value={draft.quiz.correctIndex} disabled={!canEdit||busy} onChange={event=>edit("quiz",{...draft.quiz!,correctIndex:Number(event.target.value)})}>{draft.quiz.choices.map((choice,index)=><option key={index} value={index}>{index+1} · {choice}</option>)}</select></label><label>Explanation<textarea value={draft.quiz.explanation} maxLength={1000} disabled={!canEdit||busy} onChange={event=>edit("quiz",{...draft.quiz!,explanation:event.target.value})} /></label><label>Passage reference<input value={draft.quiz.reference} maxLength={100} disabled={!canEdit||busy} onChange={event=>edit("quiz",{...draft.quiz!,reference:event.target.value})} /></label><button type="button" disabled={!canEdit||busy} onClick={()=>edit("quiz",null)}>Remove quiz</button></section>}
+          {!draft.matching&&canEdit&&<button type="button" disabled={busy} onClick={()=>edit("matching",{type:"matching",prompt:"Match each idea to the passage.",pairs:[{left:"First idea",right:"First passage detail"},{left:"Second idea",right:"Second passage detail"},{left:"Third idea",right:"Third passage detail"}],explanation:"Explain how the passage supports these matches.",reference:draft.referencesText?.split("\n").map(item=>item.trim()).find(Boolean)??""})}>Add matching activity</button>}
+          {draft.matching&&<section className="reading-preview" aria-label="Matching activity editor"><h3>Matching activity</h3><p>Verify every pair against the passage before requesting approval. Changes create a new draft revision.</p><label>Prompt<input value={draft.matching.prompt} maxLength={500} disabled={!canEdit||busy} onChange={event=>edit("matching",{...draft.matching!,prompt:event.target.value})} /></label>{draft.matching.pairs.map((pair,index)=><div key={index}><label>Term {index+1}<input value={pair.left} maxLength={200} disabled={!canEdit||busy} onChange={event=>edit("matching",{...draft.matching!,pairs:draft.matching!.pairs.map((item,itemIndex)=>itemIndex===index?{...item,left:event.target.value}:item)})} /></label><label>Match {index+1}<input value={pair.right} maxLength={200} disabled={!canEdit||busy} onChange={event=>edit("matching",{...draft.matching!,pairs:draft.matching!.pairs.map((item,itemIndex)=>itemIndex===index?{...item,right:event.target.value}:item)})} /></label></div>)}<label>Explanation<textarea value={draft.matching.explanation} maxLength={1000} disabled={!canEdit||busy} onChange={event=>edit("matching",{...draft.matching!,explanation:event.target.value})} /></label><label>Passage reference<input value={draft.matching.reference} maxLength={100} disabled={!canEdit||busy} onChange={event=>edit("matching",{...draft.matching!,reference:event.target.value})} /></label><button type="button" disabled={!canEdit||busy} onClick={()=>edit("matching",null)}>Remove matching activity</button></section>}
           {(() => {
             const reading = content.head?.payload.scriptureReading as { reference: string; verses: { number: number; text: string }[] } | undefined;
             if (!reading?.verses?.length) return null;

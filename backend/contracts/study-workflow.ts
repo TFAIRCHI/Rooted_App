@@ -12,7 +12,7 @@ export const dayPlanSchema = z.object({
 }).strict();
 export const workflowPlanSchema = z.object({
   theme: z.string().trim().min(1).max(1000), progression: z.string().trim().min(1).max(1500),
-  weekStart: z.iso.date(), direction: directionSchema, days: z.array(dayPlanSchema).min(1).max(7),
+  weekStart: z.iso.date(), direction: directionSchema, days: z.array(dayPlanSchema).min(1).max(21),
   questions: z.array(z.string().min(1).max(500)).max(3), assumptions: z.array(z.string().min(1).max(500)).max(10),
 }).strict();
 export const completeDaySchema = z.object({
@@ -20,9 +20,12 @@ export const completeDaySchema = z.object({
   evidence: z.array(z.object({ field: z.enum(['title','references','body','reflection','discussionQuestion','application','outboundPreview']), sourceId: z.string().uuid(), spanId: z.literal('outline') }).strict()).min(7).max(21),
   warnings: z.array(z.string().min(1).max(500)).max(10),
 }).strict();
+export const completeDayWithoutQuizSchema = completeDaySchema.extend({content:contentPayloadSchema.omit({scriptureReading:true,quiz:true,matching:true})});
+export const completeDayWithQuizSchema = completeDaySchema.extend({content:contentPayloadSchema.omit({scriptureReading:true,matching:true}).required({quiz:true})});
+export const completeDayWithMatchingSchema = completeDaySchema.extend({content:contentPayloadSchema.omit({scriptureReading:true,quiz:true}).required({matching:true})});
 export type WorkflowPlan = z.infer<typeof workflowPlanSchema>;
 export type CompleteDay = z.infer<typeof completeDaySchema>;
-export type WorkflowState = 'plan_queued'|'planning'|'direction_review'|'awaiting_generation_confirmation'|'queued'|'generating'|'paused_conflict'|'failed'|'canceled'|'drafts_saved'|'erased';
+export type WorkflowState = 'plan_queued'|'planning'|'direction_review'|'awaiting_generation_confirmation'|'queued'|'generating'|'paused_conflict'|'failed'|'canceled'|'drafts_saved'|'partially_completed'|'erased';
 export interface WorkflowSummary {
   conversationSource: boolean; sourceReviewed: boolean;
   sequential: boolean; intentConfirmed: boolean;
@@ -32,4 +35,7 @@ export interface WorkflowSummary {
   jobs: {id:string;kind:string;date:string|null;state:string;error:string|null;usage:{inputTokens:number;outputTokens:number}|null}[];
   mapping: {date:string;slotId:string;planId:string;contentId:string;revisionId:string}[];
   tokensUsed: number; tokensReserved: number; attempts: number; error: string|null; expiresAt:string;
+  orchestration: {id:string;role:'research'|'theology'|'curriculum'|'visual'|'activities'|'publishing'|'calendar'|'memory';label:string;state:'queued'|'running'|'waiting_for_approval'|'completed'|'failed'|'canceled'|'partially_completed';dependsOn:string[];artifactIds:string[];errorCode:string|null;revision:number}[];
+  reviews: {id:string;date:string;contentId:string;revisionId:string;checks:{code:string;passed:boolean}[];warningCount:number;humanReviewRequired:boolean}[];
+  publicationReadiness: {contentId:string;revisionId:string;status:string;missingFields:string[];reviewRequestId:string|null;approvalId:string|null;checksCurrent:boolean}[];
 }

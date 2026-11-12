@@ -1,5 +1,18 @@
 import { z } from 'zod';
 
+export const studyQuizSchema = z.object({
+  type:z.literal('multiple_choice'), prompt:z.string().trim().min(10).max(500),
+  choices:z.array(z.string().trim().min(1).max(200)).min(3).max(4),
+  correctIndex:z.number().int().min(0).max(3),
+  explanation:z.string().trim().min(10).max(1000), reference:z.string().trim().min(1).max(100),
+}).strict().refine(quiz=>quiz.correctIndex<quiz.choices.length&&new Set(quiz.choices.map(choice=>choice.toLowerCase())).size===quiz.choices.length,{message:'Quiz answer must identify one distinct choice'});
+
+export const studyMatchingSchema = z.object({
+  type:z.literal('matching'), prompt:z.string().trim().min(10).max(500),
+  pairs:z.array(z.object({left:z.string().trim().min(1).max(200),right:z.string().trim().min(1).max(200)}).strict()).min(3).max(5),
+  explanation:z.string().trim().min(10).max(1000), reference:z.string().trim().min(1).max(100),
+}).strict().refine(activity=>new Set(activity.pairs.map(pair=>pair.left.toLowerCase())).size===activity.pairs.length&&new Set(activity.pairs.map(pair=>pair.right.toLowerCase())).size===activity.pairs.length,{message:'Matching pairs must have distinct terms and answers'});
+
 export const planPayloadSchema = z.object({
   schemaVersion: z.literal(1), title: z.string().max(500),
   primaryScripture: z.object({ reference: z.string().max(500), translation: z.string().max(100).nullable() }),
@@ -11,5 +24,7 @@ export const contentPayloadSchema = z.object({
   schemaVersion: z.literal(1), title: z.string().max(500), body: z.string().max(100000),
   reflection: z.string().max(20000), discussionQuestion: z.string().max(10000), application: z.string().max(20000),
   references: z.array(z.string().max(1000)).max(100), outboundPreview: z.string().max(2000),
+  quiz:studyQuizSchema.optional(),
+  matching:studyMatchingSchema.optional(),
   scriptureReading:z.object({reference:z.string().max(100),translation:z.literal('KJV'),edition:z.literal('1769'),source:z.string().max(100),digest:z.string().length(64),verses:z.array(z.object({number:z.number().int().positive(),text:z.string().min(1).max(2000)}).strict()).min(1).max(30),featuredVerse:z.number().int().positive()}).strict().optional(),
 }).strict();

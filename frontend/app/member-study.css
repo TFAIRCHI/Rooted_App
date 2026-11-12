@@ -663,6 +663,12 @@
 .member-study-root .study-finish>div>p:last-child{color:#50676b}
 
 .member-study-root .study-article,.member-study-root .study-community,.member-study-root .study-community form,.member-study-root .study-community fieldset{min-width:0;max-width:100%}
+.member-study-root .study-quiz{margin:32px 0;padding:28px;border:1px solid #b7c8c3;border-radius:16px;background:#f4f7ef;color:#19383e}
+.member-study-root .study-quiz h2{margin:8px 0 22px}.member-study-root .study-quiz fieldset{border:0;padding:0;margin:0 0 18px}.member-study-root .study-quiz legend{font-weight:700;margin-bottom:14px}
+.member-study-root .study-quiz label{display:flex;align-items:flex-start;gap:10px;min-height:44px;padding:10px 0;cursor:pointer}.member-study-root .study-quiz input{width:18px;height:18px;margin-top:2px}
+.member-study-root .study-quiz button{min-height:44px;padding:10px 18px;border:0;border-radius:8px;background:#19383e;color:white;font-weight:700}.member-study-root .study-quiz button:disabled{opacity:.55;cursor:default}
+.member-study-root .study-quiz [role=status]{margin-top:18px;line-height:1.6}.member-study-root .study-quiz [role=status] span{display:block;font-size:14px}
+.member-study-root .study-quiz select{min-height:44px;min-width:200px;max-width:100%;padding:8px;border:1px solid #91a8a1;border-radius:8px;background:white;color:#19383e}.member-study-root .study-quiz>div{display:grid;grid-template-columns:minmax(0,1fr) minmax(180px,1fr);gap:12px;align-items:center;margin:8px 0}.member-study-root .study-quiz>div label{cursor:default}@media(max-width:600px){.member-study-root .study-quiz>div{grid-template-columns:1fr;gap:0}}
 .member-study-root .study-community label.check{width:auto;height:auto;border:0;border-radius:0;font-size:14px;min-height:44px}
 .member-study-root .study-community .actions{flex-wrap:wrap}
 .member-study-root .study-community textarea{box-sizing:border-box;width:100%;max-width:100%}

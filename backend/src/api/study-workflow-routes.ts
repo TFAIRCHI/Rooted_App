@@ -47,7 +47,7 @@ export async function studyWorkflowRoutes(app:FastifyInstance,database:Database,
     });
   }
   command('',async(client,member,ctx,request)=>{
-    const input=z.object({seriesId:uuid.optional(),createNewSeries:z.boolean().optional(),assigneeId:z.string().min(1).max(200),localTime:z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/),task:z.string().trim().min(1).max(2000),sourceText:z.string().max(6*1024*1024).optional(),librarySourceId:uuid.optional(),reviewed:z.literal(true),rightsConfirmed:z.literal(true),filename:z.string().max(200).optional()}).strict().parse(request.body);
+    const input=z.object({seriesId:uuid.optional(),createNewSeries:z.boolean().optional(),assigneeId:z.string().min(1).max(200),localTime:z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/),task:z.string().trim().min(1).max(2000),sourceText:z.string().max(6*1024*1024).optional(),librarySourceId:uuid.optional(),reviewed:z.literal(true),rightsConfirmed:z.literal(true),batch:z.boolean().optional(),filename:z.string().max(200).optional()}).strict().parse(request.body);
     demand(Boolean(input.sourceText)!==Boolean(input.librarySourceId),422,'one_source_required','Choose either reviewed pasted text or one reviewed library source');
     demand(!input.filename||/\.(?:txt|docx|pdf)$/i.test(input.filename),422,'text_only','Choose a Word document or PDF');
     return newWorkflow(client,member,ctx.churchId,input,clock());
@@ -68,8 +68,8 @@ export async function studyWorkflowRoutes(app:FastifyInstance,database:Database,
     return run.id;
   });
   command('/chat',async(client,member,ctx,request)=>{
-    const input=z.object({task:z.string().trim().min(1).max(2000)}).strict().parse(request.body);
-    return newWorkflow(client,member,ctx.churchId,{task:input.task,assigneeId:member.userId,localTime:'08:00',clarificationOnly:true,createNewSeries:true},clock());
+    const input=z.object({task:z.string().trim().min(1).max(2000),batch:z.boolean().optional()}).strict().parse(request.body);
+    return newWorkflow(client,member,ctx.churchId,{task:input.task,assigneeId:member.userId,localTime:'08:00',clarificationOnly:true,createNewSeries:true,batch:input.batch},clock());
   });
   command('/:id/setup',async(client,member,ctx,request)=>{
     const input=versioned.extend({seriesId:uuid.optional(),createNewSeries:z.boolean().optional(),localTime:z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/),task:z.string().trim().max(2000).optional(),sourceText:z.string().max(6*1024*1024).optional(),librarySourceId:uuid.optional(),reviewed:z.literal(true),rightsConfirmed:z.literal(true)}).strict().parse(request.body);

@@ -1,6 +1,6 @@
 import { DateTime } from 'luxon';
 import { z } from 'zod';
-import { completeDaySchema, directionSchema, workflowPlanSchema, type CompleteDay, type WorkflowPlan } from '../../contracts/study-workflow.js';
+import { completeDaySchema, completeDayWithoutQuizSchema, completeDayWithQuizSchema, completeDayWithMatchingSchema, directionSchema, workflowPlanSchema, type CompleteDay, type WorkflowPlan } from '../../contracts/study-workflow.js';
 import { CowriterAdapter, cowriterInstructions } from './cowriter.js';
 import type { OpenAIConfig } from './ai.js';
 import { IntegrationError, hasDisallowedControls } from './errors.js';
@@ -10,9 +10,9 @@ import { resolveKjv } from './kjv.js';
 const text = (max: number) => z.string().trim().min(1).max(max);
 const proposedPlanSchema = z.object({
   reply:text(1500),
-  weekOffset: z.number().int().min(0).max(12), dayCount: z.number().int().min(1).max(7), theme: text(1000), progression: text(1500),
+  weekOffset: z.number().int().min(0).max(12), dayCount: z.number().int().min(1).max(21), theme: text(1000), progression: text(1500),
   direction: directionSchema, questions: z.array(text(500)).max(3), assumptions: z.array(text(500)).max(10),
-  days: z.array(z.object({weekday:z.number().int().min(0).max(6),title:text(500),objective:text(1000),theme:text(1000),references:z.array(text(100)).min(1).max(10)}).strict()).min(1).max(7),
+  days: z.array(z.object({weekday:z.number().int().min(0).max(20),title:text(500),objective:text(1000),theme:text(1000),references:z.array(text(100)).min(1).max(10)}).strict()).min(1).max(21),
 }).strict();
 export const sourceReferences = (value:string) => [...new Set((value.match(/(?:[1-3]\s+)?(?:Genesis|Exodus|Leviticus|Numbers|Deuteronomy|Joshua|Judges|Ruth|Samuel|Kings|Chronicles|Ezra|Nehemiah|Esther|Job|Psalms?|Proverbs|Ecclesiastes|Song of (?:Songs|Solomon)|Isaiah|Jeremiah|Lamentations|Ezekiel|Daniel|Hosea|Joel|Amos|Obadiah|Jonah|Micah|Nahum|Habakkuk|Zephaniah|Haggai|Zechariah|Malachi|Matthew|Mark|Luke|John|Acts|Romans|Corinthians|Galatians|Ephesians|Philippians|Colossians|Thessalonians|Timothy|Titus|Philemon|Hebrews|James|Peter|Jude|Revelation)\s+\d{1,3}:\d{1,3}(?:[-–]\d{1,3})?/gi) ?? []).map(ref=>ref.replace(/\s+/g,' ').replaceAll('–','-')))];
 export function weekSunday(now:Date, zone:string) {
@@ -23,13 +23,18 @@ export function weekSunday(now:Date, zone:string) {
 export function validateWorkflowPlan(value:unknown, allowed:string[], zone:string):WorkflowPlan {
   const plan = workflowPlanSchema.parse(value);
   const start=DateTime.fromISO(plan.weekStart,{zone});
-  if (!start.isValid || start.weekday!==7 || new Set(plan.days.map(day=>day.date)).size!==plan.days.length || plan.days.some(day=>day.date<plan.weekStart || day.date>start.plus({days:6}).toISODate()! || day.references.some(ref=>!allowed.includes(ref)))) throw new IntegrationError('INVALID_PLAN','Choose unique dates within the confirmed Sunday–Saturday week and references from the reviewed source',422);
+  if (!start.isValid || start.weekday!==7 || new Set(plan.days.map(day=>day.date)).size!==plan.days.length || plan.days.some(day=>day.date<plan.weekStart || day.date>start.plus({days:20}).toISODate()! || day.references.some(ref=>!allowed.includes(ref)))) throw new IntegrationError('INVALID_PLAN','Choose unique dates within three weeks of the first Sunday and references from the reviewed source',422);
   return plan;
 }
-export function validateCompleteDay(value:unknown, date:string, sourceId:string, allowed:string[]):CompleteDay {
+export function validateCompleteDay(value:unknown, date:string, sourceId:string, allowed:string[],quizRequested=false,matchingRequested=false):CompleteDay {
   const result=completeDaySchema.parse(value);
   const fields=['title','references','body','reflection','discussionQuestion','application','outboundPreview'] as const;
-  if(result.date!==date || fields.some(field=>!result.evidence.some(item=>item.field===field && item.sourceId===sourceId)) || result.evidence.some(item=>item.sourceId!==sourceId) || !result.content.references.length || result.content.references.some(ref=>!allowed.includes(ref)) || Object.values(result.content).some(value=>typeof value==='string' && (!value.trim() || hasDisallowedControls(value) || /<[^>]*>|https?:\/\//i.test(value)))) throw new IntegrationError('INVALID_COMPLETE_DAY','The model did not return a complete, source-grounded day. No drafts were saved.',502);
+  const quiz=result.content.quiz;
+  const matching=result.content.matching;
+  const badText=(text:string)=>hasDisallowedControls(text)||/<[^>]*>|https?:\/\//i.test(text);
+  const badQuiz=quiz&&(!allowed.includes(quiz.reference)||!result.content.references.includes(quiz.reference)||[quiz.prompt,quiz.explanation,...quiz.choices].some(badText));
+  const badMatching=matching&&(!allowed.includes(matching.reference)||!result.content.references.includes(matching.reference)||[matching.prompt,matching.explanation,...matching.pairs.flatMap(pair=>[pair.left,pair.right])].some(badText));
+  if(result.date!==date || fields.some(field=>!result.evidence.some(item=>item.field===field && item.sourceId===sourceId)) || result.evidence.some(item=>item.sourceId!==sourceId) || !result.content.references.length || result.content.references.some(ref=>!allowed.includes(ref)) || Object.values(result.content).some(value=>typeof value==='string'&&(!value.trim()||badText(value))) || quizRequested&&!quiz || matchingRequested&&!matching || badQuiz || badMatching) throw new IntegrationError('INVALID_COMPLETE_DAY','The model did not return a complete, source-grounded day. No drafts were saved.',502);
   return result;
 }
 export function validateStoryRetelling(body:string,excerpt:string,task:string){
@@ -45,6 +50,8 @@ export interface WorkflowModelInput {
   kind:'plan'|'day'; task:string; sourceId:string; sourceText:string; allowedReferences:string[]; profile:string;
   timeZone:string; referenceSunday:string; plan:WorkflowPlan|null; date:string|null; history:{role:string;text:string}[];
   scriptureContext?:{reference:string;text:string}[];
+  quizRequested?:boolean;
+  matchingRequested?:boolean;
 }
 export interface WorkflowModelRequest { input:WorkflowModelInput; schema:Record<string,unknown>; instructions:string; outputLimit:number; reservation:number }
 export function selectSourceExcerpt(source:string,task:string,limit=4000){
@@ -70,7 +77,7 @@ export function prepareWorkflowRequest(input:WorkflowModelInput, outputLimit=300
     if(Buffer.byteLength(JSON.stringify(input)+cowriterInstructions)+1600>25000)throw new IntegrationError('WORKFLOW_INPUT_LIMIT','Shorten the conversation before sending another message',422);
     return {input,schema:{},instructions:cowriterInstructions,outputLimit:1500,reservation:26500};
   }
-  const base=input.kind==='plan'?proposedPlanSchema:completeDaySchema;
+  const base=input.kind==='plan'?proposedPlanSchema:input.matchingRequested?completeDayWithMatchingSchema:input.quizRequested?completeDayWithQuizSchema:completeDayWithoutQuizSchema;
   const json=z.toJSONSchema(base,{target:'draft-7'}) as Record<string,unknown>;
   delete json.$schema;
   function constrain(node:unknown,key='') {
@@ -80,15 +87,17 @@ export function prepareWorkflowRequest(input:WorkflowModelInput, outputLimit=300
     if(value.format==='date'){delete value.format;value.pattern='^\\d{4}-\\d{2}-\\d{2}$';}
     if(key==='sourceId')value.enum=[input.sourceId];
     if(key==='references'&&value.items)(value.items as Record<string,unknown>).enum=input.allowedReferences;
+    if(key==='reference'&&(input.quizRequested||input.matchingRequested))value.enum=input.allowedReferences;
     if(value.type==='object'&&value.properties)for(const [name,child]of Object.entries(value.properties as Record<string,unknown>))constrain(child,name);
     if(value.items)constrain(value.items);
   }
   constrain(json);
-  const instructions=cowriterInstructions+' Use only the supplied allowedReferences exactly. The exact KJV verse text in scriptureContext is read-only context; do not write or paraphrase it as canonical quotation in the content fields. Rooted attaches the verified reading after drafting. For a plan include a conversational reply that directly answers the latest question, explains your understanding or proposed adjustment, and asks for confirmation without claiming any action was taken. Interpret the request and follow-up in context, propose 1–7 days and weekday numbers (Sunday=0). weekOffset is counted from referenceSunday; next week is 1. Honor the latest USER corrections over earlier assistant suggestions, especially dates. If the user asks for consecutive days starting on a date, use consecutive calendar days rather than assuming a Monday/Wednesday/Friday cadence. Preserve the agreed audience, reading duration, requested prayers and exclusions. If the user asks to explain a source story, retell the actual events, people and outcome supported by the selected excerpt before discussing its teaching value. Do not invent missing facts or merely explain why the story was included. Ask at most three focused questions only when material context is missing. Do not repeat answered questions. Otherwise use clearly labeled assumptions for adult mixed familiarity and simple-to-intermediate depth. For a day return the full content schema, every text field meaningfully filled, a body sized to the agreed reading duration (normally 300–450 words; a roughly five-minute devotional can include 450–600 words with reflection and prayer), include a closing prayer in the body when requested, nonempty references, and evidence for ALL seven fields with exact sourceId and spanId outline. No HTML, hyperlinks, publication or approval claims.';
-  const size=Buffer.byteLength(JSON.stringify(input)+JSON.stringify(json)+instructions)+256;
+  const instructions=cowriterInstructions+' Use only the supplied allowedReferences exactly. The exact KJV verse text in scriptureContext is read-only context; do not write or paraphrase it as canonical quotation in the content fields. Rooted attaches the verified reading after drafting. For a plan include a conversational reply that directly answers the latest question, explains your understanding or proposed adjustment, and asks for confirmation without claiming any action was taken. Interpret the request and follow-up in context, propose 1–21 days across up to three weeks. weekday is the day offset from the first Sunday (0–20), so a three-week Monday/Wednesday/Friday series uses offsets 1,3,5,8,10,12,15,17,19. weekOffset is counted from referenceSunday; next week is 1. Honor the latest USER corrections over earlier assistant suggestions, especially dates. If the user asks for consecutive days starting on a date, use consecutive calendar days rather than assuming a Monday/Wednesday/Friday cadence. Preserve the agreed audience, reading duration, requested prayers and exclusions. If the user asks to explain a source story, retell the actual events, people and outcome supported by the selected excerpt before discussing its teaching value. Do not invent missing facts or merely explain why the story was included. Ask at most three focused questions only when material context is missing. Do not repeat answered questions. Otherwise use clearly labeled assumptions for adult mixed familiarity and simple-to-intermediate depth. For a day return the full content schema, every text field meaningfully filled, a body sized to the agreed reading duration (normally 300–450 words; a roughly five-minute devotional can include 450–600 words with reflection and prayer), include a closing prayer in the body when requested, nonempty references, and evidence for ALL seven fields with exact sourceId and spanId outline. No HTML, hyperlinks, publication or approval claims.';
+  const fullInstructions=instructions+(input.quizRequested?' Include one multiple-choice review quiz grounded in an allowed passage. Use three or four distinct choices, exactly one correctIndex, a clear explanation, and a reference identical to an allowed reference included in the study. Do not ask an ambiguous doctrinal question.':'')+(input.matchingRequested?' Include one matching activity grounded in an allowed passage. Use three to five distinct left/right pairs, a clear explanation, and a reference identical to an allowed reference included in the study. Each right answer must correspond to exactly one left term. Do not test ambiguous doctrinal interpretations.':'');
+  const size=Buffer.byteLength(JSON.stringify(input)+JSON.stringify(json)+fullInstructions)+256;
   if(size>25000) throw new IntegrationError('WORKFLOW_INPUT_LIMIT','Shorten the source or conversation; this step exceeds the 25,000-token conservative context allowance',422);
   if(outputLimit<1||outputLimit>4000)throw new IntegrationError('WORKFLOW_OUTPUT_LIMIT','Day output allowance must be between 1 and 4,000 tokens',422);
-  return {input,schema:json,instructions,outputLimit,reservation:size+outputLimit};
+  return {input,schema:json,instructions:fullInstructions,outputLimit,reservation:size+outputLimit};
 }
 export interface WorkflowModelResult { reply?:string; value: WorkflowPlan|CompleteDay|null; responseId:string; model:string; usage:{inputTokens:number;outputTokens:number} }
 export class WorkflowModel {
@@ -113,7 +122,7 @@ export class WorkflowModel {
     let value:WorkflowPlan|CompleteDay;let reply:string|undefined;
     try{
       if(input.kind==='day'){
-        value=validateCompleteDay(parsed,input.date!,input.sourceId,input.allowedReferences);
+        value=validateCompleteDay(parsed,input.date!,input.sourceId,input.allowedReferences,!!input.quizRequested,!!input.matchingRequested);
         validateStoryRetelling(value.content.body,input.sourceText,input.task);
       }
       else{

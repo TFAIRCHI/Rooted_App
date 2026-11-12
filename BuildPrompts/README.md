@@ -1,5 +1,7 @@
 # Build prompt versions
 
+Approved Study Co-Writer orchestration increment, **2026-11-09**: [1.2.16 overview](1.2.16/README.md), [phase tracker](1.2.16/PHASE_TRACKER.md), and [local evidence](1.2.16/evidence/execution.md). Local work extends the durable guided workflow with a task graph and three-week batch drafts. Visuals, interactive activities, broader tool orchestration and production rollout remain open.
+
 Proposed Study Co-Writer and Scripture package, **2026-11-08**: [Research and recommendation](../research/study-cowriter-guidance-scripture-and-reader.md) and [Build prompt](study-cowriter-guidance-scripture/MASTER_BUILD_PROMPT.md) are ready for review. Implementation has not started.
 
 Church-first identity migration, **2026-11-08**: [Research and recommendation](../research/church-first-invitations-and-sign-in.md) and [Build prompt](church-first-invitations/MASTER_BUILD_PROMPT.md) are implemented and locally tested. The API/frontend release still requires Azure email sender setup and live identity/email verification before production rollout. See [implementation evidence](church-first-invitations/evidence/implementation.md).

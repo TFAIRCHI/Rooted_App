@@ -14,8 +14,9 @@ export function azureBaseUrl(endpoint: string): string {
 
 export function cowriterConfig(env: NodeJS.ProcessEnv = process.env): OpenAIConfig {
   if (env.EXTERNAL_SERVICES_ENABLED !== 'true' || env.STUDY_COWRITER_ENABLED !== 'true') throw new IntegrationError('COWRITER_DISABLED', 'The study co-writer is disabled in server configuration', 503);
-  if (!env.AZURE_OPENAI_API_KEY || env.AZURE_OPENAI_DEPLOYMENT !== 'gpt-5.6-luna') throw new IntegrationError('AZURE_CONFIGURATION', 'Configure the Azure API key and gpt-5.6-luna deployment on the server', 503);
-  return { provider: 'azure', baseUrl: azureBaseUrl(env.AZURE_OPENAI_ENDPOINT ?? ''), apiKey: env.AZURE_OPENAI_API_KEY, model: env.AZURE_OPENAI_DEPLOYMENT, timeoutMs: 45_000 };
+  const deployment = env.AZURE_OPENAI_ROUTINE_DEPLOYMENT ?? env.AZURE_OPENAI_DEPLOYMENT;
+  if (!env.AZURE_OPENAI_API_KEY || !deployment || !/^[a-zA-Z0-9][a-zA-Z0-9._-]{0,99}$/.test(deployment)) throw new IntegrationError('AZURE_CONFIGURATION', 'Configure an approved Azure deployment and API key on the server', 503);
+  return { provider: 'azure', baseUrl: azureBaseUrl(env.AZURE_OPENAI_ENDPOINT ?? ''), apiKey: env.AZURE_OPENAI_API_KEY, model: deployment, timeoutMs: 45_000 };
 }
 
 export function transcriptText(text: string): string {

@@ -43,14 +43,13 @@ test('settings split keeps church context, functional invitation flow, and four 
   await nav.getByRole('link', { name: 'Integrations & assistance' }).click();
   await expect(page.getByRole('heading', { name: 'Helpful tools. Thoughtful boundaries.' })).toBeVisible();
   await expect(page.getByText('External services are disabled by the operator.')).toBeVisible();
-  await page.getByLabel('Assistance profile and biblical guidance').fill('Human church review and Scripture context are required.');
-  await page.getByLabel('Profile version').fill('settings-test-v1');
-  await page.getByLabel('Monthly hard token limit').fill('12000');
+  await page.getByLabel('Denominational and biblical principles').fill('Human church review and Scripture context are required.');
+  await page.getByLabel('Monthly hard token limit').fill('1000000');
   await page.getByLabel('I confirm the church has permission to use selected sources with these services.').check();
   await page.getByRole('button', { name: 'Save settings' }).click();
-  await expect(page.getByText('Church assistance profile and hard limits saved.')).toBeVisible();
+  await expect(page.getByText('Church Co-Writer guidance and hard limits saved. New conversations use this guidance; existing plans require review.')).toBeVisible();
   await page.reload();
-  await expect(page.getByLabel('Monthly hard token limit')).toHaveValue('12000');
+  await expect(page.getByLabel('Monthly hard token limit')).toHaveValue('1000000');
   await accessible(page);
   await page.screenshot({ path: `${evidence}/integrations-desktop.png`, fullPage: true });
 

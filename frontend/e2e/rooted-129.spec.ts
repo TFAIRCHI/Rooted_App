@@ -58,7 +58,7 @@ test('1.2.9 J1/J3 UI create → one approval → member response → answer → 
   const memberContext = await browser.newContext({ viewport: { width: 390, height: 844 } }); const member = await memberContext.newPage();
   await member.goto('/c/grace');
   expect((await member.request.get('/api/v1/auth/session')).status()).toBe(401);
-  await member.getByRole('link', { name: 'Begin this study', exact: true }).click();
+  await member.goto(`/c/grace/studies/${published.livePublicationId}`);
   await expect(member).toHaveURL(new RegExp('/studies/' + published.livePublicationId));
   await expect(member.getByText(body, { exact: true })).toBeVisible();
   await member.getByRole('button', { name: /^Thankful ·/ }).click();

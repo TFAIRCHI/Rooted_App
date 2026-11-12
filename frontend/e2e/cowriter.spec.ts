@@ -64,8 +64,10 @@ test('co-writer popup keeps preview intact, reviews sources, shows proposals and
   await expect(page.getByRole('button', { name: 'Document confirmed', exact: true })).toBeVisible();
   await page.getByRole('button', { name: /Write today’s study/ }).click();
   await page.getByRole('button', { name: 'Send message', exact: true }).click();
-  const adopt = page.getByRole('button', { name: 'Adopt proposal into saved draft' }); await expect(adopt).toBeVisible();
+  const adopt = page.getByRole('button', { name: 'Adopt selected fields into saved draft' }); await expect(adopt).toBeDisabled();
   expect(modelRequests).toBe(1); expect(await preview.textContent()).toBe(previewBefore);
+  await page.locator('.cowriter-proposal details').first().locator('summary').click();
+  await page.getByRole('checkbox', { name: 'Replace title' }).check(); await expect(adopt).toBeEnabled();
   await adopt.click(); await expect(page.getByTestId('content-title')).toHaveValue('Fixture proposed title');
   await page.getByTestId('content-title').fill('My unsaved title');
   await page.getByRole('textbox', { name: 'Message the study co-writer' }).fill('Another question');

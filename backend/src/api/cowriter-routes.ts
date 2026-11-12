@@ -55,7 +55,7 @@ export async function cowriterRoutes(app: FastifyInstance, database: Database, s
     const ctx = await identity(request);
     return database.transaction(ctx.churchId, ctx.userId, async (client, member) => {
       await authorized(client, member, ctx.churchId, ctx.studyId);
-      try { runtime(); return { configured: true, verified: false, deployment: 'gpt-5.6-luna' }; }
+      try { const configured = runtime(); return { configured: true, verified: false, deployment: configured.model }; }
       catch (error) { return { configured: false, verified: false, message: error instanceof IntegrationError ? error.message : 'Azure configuration unavailable' }; }
     });
   });
