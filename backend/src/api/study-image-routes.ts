@@ -1,4 +1,4 @@
-import { createHash, randomUUID } from 'node:crypto';
+import { createHash } from 'node:crypto';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { authenticate, csrf } from '../auth/routes.js';
@@ -6,17 +6,16 @@ import type { Database } from '../infrastructure/database.js';
 import { requireCapability } from '../infrastructure/database.js';
 import type { config } from '../infrastructure/config.js';
 import { audit, loadAggregate, matchVersion, requireEditor } from '../modules/editorial.js';
-import { canonical, hash } from '../modules/revisions.js';
+import { queueStudyImage, safeImageTask as safeTask } from '../modules/study-image-queue.js';
 import { saveRevision } from '../modules/save-revision.js';
 import { AzureImageObjectStore, studyImageStorageConfig, type ImageObjectStore } from '../integrations/study-image-storage.js';
-import { studyImageQueueEnabled, validateImageRequest } from '../integrations/study-images.js';
+import { studyImageQueueEnabled } from '../integrations/study-images.js';
 import { demand } from './errors.js';
 
 const uuid=z.string().uuid();
 const params=z.object({churchId:uuid,contentId:uuid,assetId:uuid.optional(),taskId:uuid.optional()});
 const request=z.object({prompt:z.string().trim().min(1).max(4000),sourceAssetId:uuid.optional(),rightsConfirmed:z.literal(true).optional()}).strict();
 const attachment=z.object({altText:z.string().trim().min(10).max(500)}).strict();
-const safeTask=(row:Record<string,unknown>)=>({id:row.id,contentId:row.content_id,kind:row.kind,state:row.state,assetId:row.asset_id,errorCode:row.error_code,attempts:row.attempts,createdAt:row.created_at,updatedAt:row.updated_at});
 
 export async function studyImageRoutes(app:FastifyInstance,database:Database,settings:ReturnType<typeof config>,objects?:ImageObjectStore) {
   const base='/v1/churches/:churchId/content/:contentId/images';
@@ -25,20 +24,8 @@ export async function studyImageRoutes(app:FastifyInstance,database:Database,set
 
   app.post(base+'/tasks',async(request,reply)=>{
     const ctx=await context(request,true),body=requestSchema(request.body),key=z.string().min(8).max(200).parse(request.headers['idempotency-key']);
-    studyImageQueueEnabled();studyImageStorageConfig();validateImageRequest({prompt:body.prompt,actorId:ctx.actorId});
-    const kind=body.sourceAssetId?'edit':'generate',requestHash=hash(canonical({kind,...body}));
     const result=await database.transaction(ctx.churchId,ctx.actorId,async(client,member)=>{
-      const aggregate=await loadAggregate(client,ctx.churchId,ctx.contentId,'content');await requireEditor(client,aggregate,member);
-      await client.query('SELECT pg_advisory_xact_lock(hashtextextended($1,0))',[`image-task:${ctx.churchId}`]);
-      const prior=(await client.query('SELECT * FROM study_image_tasks WHERE church_id=$1 AND actor_id=$2 AND request_key=$3',[ctx.churchId,ctx.actorId,key])).rows[0];
-      if(prior){demand(prior.request_hash===requestHash,409,'idempotency_conflict','This request key was already used for another image task');return safeTask(prior);}
-      const limit=Number(process.env.STUDY_IMAGE_MONTHLY_LIMIT??20);
-      demand(Number.isInteger(limit)&&limit>=1&&limit<=1000,503,'image_limit_configuration','Configure a valid monthly image task limit');
-      const used=Number((await client.query("SELECT count(*) FROM study_image_tasks WHERE church_id=$1 AND created_at>=date_trunc('month',now()) AND state<>'canceled'",[ctx.churchId])).rows[0].count);
-      demand(used<limit,429,'image_monthly_limit','The church image task limit has been reached for this month');
-      if(body.sourceAssetId){demand(body.rightsConfirmed,422,'image_rights_required','Confirm your right to edit this image');const source=(await client.query("SELECT 1 FROM study_image_assets WHERE church_id=$1 AND id=$2 AND content_id=$3 AND status IN ('proposed','attached')",[ctx.churchId,body.sourceAssetId,ctx.contentId])).rows[0];demand(source,404,'image_not_found','Source image not found for this study');}
-      const id=randomUUID();const inserted=(await client.query('INSERT INTO study_image_tasks(church_id,id,content_id,actor_id,request_key,request_hash,kind,prompt,source_asset_id) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING *',[ctx.churchId,id,ctx.contentId,ctx.actorId,key,requestHash,kind,body.prompt,body.sourceAssetId??null])).rows[0];
-      await audit(client,ctx.churchId,ctx.actorId,'study_image.queued',id,{contentId:ctx.contentId,kind});return safeTask(inserted);
+      return queueStudyImage(client,member,ctx.churchId,ctx.contentId,body,key);
     });
     return reply.code(202).send(result);
   });

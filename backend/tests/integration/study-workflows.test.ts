@@ -12,7 +12,7 @@ import { config } from '../../src/infrastructure/config.js';
 import { studyWorkflowRoutes } from '../../src/api/study-workflow-routes.js';
 import { runStudyWorkflows } from '../../src/modules/study-workflows.js';
 import { canonical, hash } from '../../src/modules/revisions.js';
-import { executeManagerRead, executeManagerMove, executeManagerRevision } from '../../src/modules/cowriter-manager-tools.js';
+import { executeManagerRead, executeManagerMove, executeManagerRevision, executeManagerImage } from '../../src/modules/cowriter-manager-tools.js';
 import { slotEtag } from '../../src/modules/study-lifecycle.js';
 
 test('guided workflow plans, resumes, stages and atomically saves complete private drafts',async t=>{
@@ -282,5 +282,18 @@ test('guided workflow plans, resumes, stages and atomically saves complete priva
   assert.equal(readiness.artifactId,edited.revisionId);
   assert.deepEqual(readiness.missingFields,[]);
   await assert.rejects(db.transaction(riversideId,'admin',(client,member)=>executeManagerRead(client,member,riversideId,readinessPlan,'readiness')),/not found/i);
+  const imageEnv={EXTERNAL_SERVICES_ENABLED:process.env.EXTERNAL_SERVICES_ENABLED,STUDY_IMAGE_ENABLED:process.env.STUDY_IMAGE_ENABLED,AZURE_STUDY_IMAGE_STORAGE_ACCOUNT:process.env.AZURE_STUDY_IMAGE_STORAGE_ACCOUNT};
+  Object.assign(process.env,{EXTERNAL_SERVICES_ENABLED:'true',STUDY_IMAGE_ENABLED:'true',AZURE_STUDY_IMAGE_STORAGE_ACCOUNT:'rootedstudyimages'});
+  try{
+    const imagePlan={intent:'add_visual' as const,desiredEndState:'Propose an image',assumptions:[],tasks:[{id:'image_one',action:'generate_image' as const,dependsOn:[],targetId:moveTarget.contentId,date:null}]};
+    await admin.query('UPDATE study_workflows SET manager_plan=$2::jsonb WHERE id=$1',[managedId,JSON.stringify(imagePlan)]);
+    const imageKey=randomUUID(),imageInput={prompt:'A warm sunrise over a quiet path'};
+    const queued=await db.transaction(graceId,'contributor',(client,member)=>executeManagerImage(client,member,graceId,managedId,imagePlan,'image_one',imageInput,imageKey));
+    assert.equal(queued.state,'queued');
+    assert.deepEqual(await db.transaction(graceId,'contributor',(client,member)=>executeManagerImage(client,member,graceId,managedId,imagePlan,'image_one',imageInput,imageKey)),queued);
+    assert.equal((await admin.query('SELECT count(*) FROM study_image_tasks WHERE id=$1',[queued.taskId])).rows[0].count,'1');
+    await assert.rejects(db.transaction(graceId,'contributor',(client,member)=>executeManagerImage(client,member,graceId,managedId,imagePlan,'image_one',{prompt:'Different image'},imageKey)),/another image task/i);
+    await assert.rejects(db.transaction(riversideId,'admin',(client,member)=>executeManagerImage(client,member,riversideId,managedId,imagePlan,'image_one',imageInput,randomUUID())),/unavailable|capability/i);
+  }finally{for(const [key,value] of Object.entries(imageEnv)){if(value===undefined)delete process.env[key];else process.env[key]=value;}}
 
 });

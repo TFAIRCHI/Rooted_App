@@ -7,6 +7,7 @@ import { moveStudy } from './study-lifecycle.js';
 import { canonical, hash } from './revisions.js';
 import { saveRevision } from './save-revision.js';
 import { resolveKjv } from '../integrations/kjv.js';
+import { queueStudyImage, type StudyImageQueueInput } from './study-image-queue.js';
 import type { ProposedManagerPlan } from './cowriter-manager-plan.js';
 
 export async function executeManagerRead(client:PoolClient,member:Membership,churchId:string,plan:ProposedManagerPlan,taskId:string){
@@ -95,4 +96,17 @@ export async function executeManagerScriptureCheck(client:PoolClient,member:Memb
   demand(references.length>0&&readings.every(Boolean),422,'scripture_unverified','One or more source references cannot be verified against the local KJV text');
   const verified=readings.map(reading=>({reference:reading!.reference,digest:reading!.digest}));
   return {action:'verify_scripture' as const,artifactId:hash(canonical({sourceId:source.id,verified})),sourceId:source.id,verified};
+}
+
+export async function executeManagerImage(client:PoolClient,member:Membership,churchId:string,runId:string,plan:ProposedManagerPlan,taskId:string,input:StudyImageQueueInput,idempotencyKey:string){
+  requireCapability(member,'workspace:read');requireCapability(member,'content:edit');
+  demand(idempotencyKey.length>=8&&idempotencyKey.length<=100,422,'idempotency_key_required','Supply a bounded idempotency key');
+  const run=(await client.query("SELECT manager_plan,actor_id FROM study_workflows WHERE church_id=$1 AND id=$2 AND state<>'erased' AND expires_at>now() FOR UPDATE",[churchId,runId])).rows[0];
+  demand(run&&run.actor_id===member.userId&&canonical(run.manager_plan)===canonical(plan),404,'manager_plan_unavailable','Current manager plan unavailable');
+  const task=plan.tasks.find(item=>item.id===taskId);
+  demand(task?.action==='generate_image'&&task.targetId,422,'manager_image_invalid','Choose a selected study for the image');
+  const requestKey=`manager:${hash(canonical({runId,taskId,idempotencyKey}))}`;
+  const queued=await queueStudyImage(client,member,churchId,task.targetId,input,requestKey);
+  demand(typeof queued.id==='string',500,'manager_result_unverified','Image task was not saved');
+  return {taskId:queued.id,contentId:task.targetId,state:queued.state};
 }
