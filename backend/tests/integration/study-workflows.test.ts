@@ -4,6 +4,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import pg from 'pg';
 import Fastify from 'fastify';
 import cookie from '@fastify/cookie';
+import sharp from 'sharp';
 import { ZodError } from 'zod';
 import { migrate } from '../../src/infrastructure/migrate.js';
 import { seed, graceId, riversideId } from '../../src/infrastructure/seed.js';
@@ -12,6 +13,9 @@ import { config } from '../../src/infrastructure/config.js';
 import { studyWorkflowRoutes } from '../../src/api/study-workflow-routes.js';
 import { coreRoutes } from '../../src/api/core-routes.js';
 import { runStudyWorkflows } from '../../src/modules/study-workflows.js';
+import { runStudyImageTasks } from '../../src/modules/study-image-tasks.js';
+import { StudyImageProvider } from '../../src/integrations/study-images.js';
+import type { ImageObjectStore } from '../../src/integrations/study-image-storage.js';
 import { canonical, hash } from '../../src/modules/revisions.js';
 import { executeManagerRead, executeManagerMove, executeManagerRevision, executeManagerImage, executeManagerReviewRequest, executeManagerPublish, reconcileManagerImage, recoverManagerImageArtifacts, executeManagerTool } from '../../src/modules/cowriter-manager-tools.js';
 import { slotEtag } from '../../src/modules/study-lifecycle.js';
@@ -47,7 +51,7 @@ test('guided workflow plans, resumes, stages and atomically saves complete priva
     if(!body.text?.format&&failChat)return new Response('{}',{status:429});
     if(!body.text?.format)return Response.json({id:`fixture-chat-${calls}`,model:body.model,status:'completed',output:[{type:'message',role:'assistant',content:[{type:'output_text',text:'I understand the Paul study request. Which audience and passage would you like to use? Nothing has been created.'}]}],usage:{input_tokens:300,output_tokens:80}});
     const input=JSON.parse(body.input[0].content[0].text);let value:unknown;
-    if(body.text?.format?.name==='cowriter_manager_plan')return failManager?new Response('{}',{status:429}):Response.json({id:`fixture-manager-${calls}`,model:body.model,status:'completed',output:[{type:'message',role:'assistant',content:[{type:'output_text',text:JSON.stringify({intent:'create_series',desiredEndState:'Prepare a reviewed three-day series',tasks:[{id:'calendar',action:'read_calendar',dependsOn:['source'],targetId:null,date:null},{id:'scripture',action:'verify_scripture',dependsOn:['source'],targetId:null,date:null},{id:'source',action:'read_source',dependsOn:[],targetId:input.scope.allowedSourceIds[0],date:null},{id:'series',action:'plan_series',dependsOn:['source','calendar','scripture'],targetId:null,date:null},{id:'draft',action:'draft_study',dependsOn:['series'],targetId:null,date:null},{id:'review',action:'review_theology',dependsOn:['draft'],targetId:null,date:null}],assumptions:[]})}]}],usage:{input_tokens:300,output_tokens:100}});
+    if(body.text?.format?.name==='cowriter_manager_plan')return failManager?new Response('{}',{status:429}):Response.json({id:`fixture-manager-${calls}`,model:body.model,status:'completed',output:[{type:'message',role:'assistant',content:[{type:'output_text',text:JSON.stringify(input.request.includes('image')?{intent:'add_visual',desiredEndState:'Create a reviewable image candidate',tasks:[{id:'study',action:'read_study',dependsOn:[],targetId:input.scope.allowedStudyIds[0],date:null},{id:'image',action:'generate_image',dependsOn:['study'],targetId:input.scope.allowedStudyIds[0],date:null},{id:'attach',action:'attach_image',dependsOn:['image'],targetId:input.scope.allowedStudyIds[0],date:null}],assumptions:[]}:{intent:'create_series',desiredEndState:'Prepare a reviewed three-day series',tasks:[{id:'calendar',action:'read_calendar',dependsOn:['source'],targetId:null,date:null},{id:'scripture',action:'verify_scripture',dependsOn:['source'],targetId:null,date:null},{id:'source',action:'read_source',dependsOn:[],targetId:input.scope.allowedSourceIds[0],date:null},{id:'series',action:'plan_series',dependsOn:['source','calendar','scripture'],targetId:null,date:null},{id:'draft',action:'draft_study',dependsOn:['series'],targetId:null,date:null},{id:'review',action:'review_theology',dependsOn:['draft'],targetId:null,date:null}],assumptions:[]})}]}],usage:{input_tokens:300,output_tokens:100}});
     if(input.kind==='plan')value={reply:input.plan?'I have reviewed your feedback. Please check the revised teaching direction before confirming creation.':'My understanding is three studies from your outline. Is this the direction you want?',weekOffset:input.originalRequest?.startsWith('Quiz')||input.originalRequest?.startsWith('Matching')?12:input.originalRequest?.startsWith('Managed')?8:input.originalRequest?.startsWith('Nine')?9:input.originalRequest?.startsWith('Bridge')?6:input.task.startsWith('Guided')?5:2,dayCount:input.originalRequest?.startsWith('Quiz')||input.originalRequest?.startsWith('Matching')?1:input.originalRequest?.startsWith('Nine')?9:3,theme:'Honest faith',progression:'Observe, reflect, act',direction:{audience:'Adults',takeaway:'Bring questions to Jesus',depth:'Simple to intermediate',translation:'Reference only',illustrations:'A daily decision',application:'One faithful next step'},questions:[],assumptions:['Three suggested dates'],days:(input.originalRequest?.startsWith('Quiz')?[1]:input.originalRequest?.startsWith('Matching')?[2]:input.originalRequest?.startsWith('Nine')?[1,3,5,8,10,12,15,17,19]:[1,3,5]).map(weekday=>({weekday,title:'Trust with questions',objective:'Explore honest faith',theme:'Trust',references:['John 6:68']}))};
     else{dates.push(input.date);if(failDate===input.date)return new Response('{}',{status:429});value={date:input.date,content:{schemaVersion:1,title:'A complete day',references:['John 6:68'],body:'A complete synthetic devotional body.',reflection:'Where do you have questions?',discussionQuestion:'What does trust look like?',application:'Take one faithful next step.',outboundPreview:'Reflect on honest faith today.',...(input.quizRequested?{quiz:{type:'multiple_choice',prompt:'What did Peter say Jesus has?',choices:['The words of eternal life','A place to hide','A new boat'],correctIndex:0,explanation:'Peter points to Jesus as the source of eternal life.',reference:'John 6:68'}}:{}),...(input.matchingRequested?{matching:{type:'matching',prompt:'Match each statement to the passage detail.',pairs:[{left:'Peter',right:'Follower'},{left:'Jesus',right:'Teacher'},{left:'Words',right:'Eternal life'}],explanation:'Each pair reflects the reviewed passage.',reference:'John 6:68'}}:{})},evidence:['title','references','body','reflection','discussionQuestion','application','outboundPreview'].map(field=>({field,sourceId:input.sourceId,spanId:'outline'})),warnings:['Human Scripture review required.']};}
   if(input.kind==='plan'&&input.plan)value={...(value as Record<string,unknown>),weekOffset:Math.round((Date.parse(input.plan.weekStart)-Date.parse(input.referenceSunday))/(7*86400000)),days:input.plan.days.map((day:{date:string;title:string;objective:string;theme:string;references:string[]})=>({weekday:new Date(day.date+'T12:00:00Z').getUTCDay(),title:day.title,objective:day.objective,theme:day.theme,references:day.references}))};
@@ -266,6 +270,40 @@ test('guided workflow plans, resumes, stages and atomically saves complete priva
     assert.equal(managed.managerLedger.artifacts.filter((item:{taskId:string})=>item.taskId==='draft').length,3);
     assert.equal(managed.managerLedger.artifacts.filter((item:{taskId:string})=>item.taskId==='review').length,3);
     assert.equal((await admin.query('SELECT reserved_tokens FROM provider_budgets WHERE church_id=$1',[graceId])).rows[0].reserved_tokens,0);
+    const imageSettings={EXTERNAL_SERVICES_ENABLED:process.env.EXTERNAL_SERVICES_ENABLED,STUDY_IMAGE_ENABLED:process.env.STUDY_IMAGE_ENABLED,AZURE_STUDY_IMAGE_STORAGE_ACCOUNT:process.env.AZURE_STUDY_IMAGE_STORAGE_ACCOUNT};
+    Object.assign(process.env,{EXTERNAL_SERVICES_ENABLED:'true',STUDY_IMAGE_ENABLED:'true',AZURE_STUDY_IMAGE_STORAGE_ACCOUNT:'rootedstudyimages'});
+    try{
+      const visual=await inject('contributor',`/${managedId}/discuss`,{version:managed.version,task:'Generate an image of a quiet sunrise for the first saved study.'});assert.equal(visual.statusCode,200,visual.body);
+      await tick();managed=(await inject('contributor','/'+managedId)).json();
+      assert.equal(managed.managerPlan.intent,'add_visual');
+      assert.deepEqual(managed.managerLedger.completed,['study']);
+      const imageTaskId=managed.managerLedger.artifacts.find((item:{taskId:string})=>item.taskId==='image')?.artifactId;
+      assert.ok(imageTaskId);
+      assert.equal((await admin.query('SELECT state FROM study_image_tasks WHERE church_id=$1 AND id=$2',[graceId,imageTaskId])).rows[0].state,'queued');
+      await tick();managed=(await inject('contributor','/'+managedId)).json();
+      assert.equal(managed.state,'partially_completed');
+      assert.match(managed.messages.at(-1).text,/image candidate is queued/i);
+      const png=await sharp({create:{width:32,height:32,channels:4,background:'#997755'}}).png().toBuffer();
+      const blobs=new Map<string,Buffer>();const store:ImageObjectStore={put:async(key,bytes)=>{blobs.set(key,Buffer.from(bytes));},get:async key=>{const bytes=blobs.get(key);assert.ok(bytes);return bytes;},remove:async key=>{blobs.delete(key);}};
+      const provider=new StudyImageProvider({baseUrl:'https://fixture.openai.azure.com/openai/v1',apiKey:'fixture',deployment:'gpt-image-2',fetch:async()=>Response.json({data:[{b64_json:png.toString('base64')}],usage:{input_tokens:10,output_tokens:20}})});
+      assert.equal((await runStudyImageTasks(db,provider,store)).steps,1);
+      managed=(await inject('contributor','/'+managedId)).json();
+      assert.equal(managed.managerLedger.completed.includes('image'),true);
+      const generatedAssetId=managed.managerLedger.artifacts.find((item:{taskId:string;artifactId:string})=>item.taskId==='image'&&item.artifactId!==imageTaskId)?.artifactId;
+      assert.ok(generatedAssetId);
+      assert.equal((await admin.query('SELECT status FROM study_image_assets WHERE church_id=$1 AND id=$2',[graceId,generatedAssetId])).rows[0].status,'proposed');
+      const visualTarget=managed.mapping[0];
+      const visualHead=(await admin.query('SELECT a.head_revision_id,r.payload FROM aggregates a JOIN revisions r ON r.church_id=a.church_id AND r.id=a.head_revision_id WHERE a.church_id=$1 AND a.id=$2',[graceId,visualTarget.contentId])).rows[0];
+      const visualAttachKey=randomUUID();
+      const visualAttachBody={version:managed.version,taskId:'attach',baseRevisionId:visualHead.head_revision_id,assetId:generatedAssetId,altText:'A quiet sunrise for this study',confirmed:true};
+      const visualAttach=await inject('contributor',`/${managedId}/manager/attach-image`,visualAttachBody,visualAttachKey);
+      assert.equal(visualAttach.statusCode,200,visualAttach.body);
+      const visualAttached=visualAttach.json();
+      assert.notEqual(visualAttached.mapping[0].revisionId,visualHead.head_revision_id);
+      assert.equal(visualAttached.managerLedger.completed.includes('attach'),true);
+      assert.equal((await inject('contributor',`/${managedId}/manager/attach-image`,visualAttachBody,visualAttachKey)).statusCode,200);
+      assert.equal((await admin.query('SELECT status FROM study_image_assets WHERE church_id=$1 AND id=$2',[graceId,generatedAssetId])).rows[0].status,'attached');
+    }finally{for(const [key,value] of Object.entries(imageSettings)){if(value===undefined)delete process.env[key];else process.env[key]=value;}}
     failManager=true;
     let bounded=(await inject('contributor','',{...createBody,task:'Managed: Check a bounded failure.',createNewSeries:true,seriesId:undefined,batch:true})).json();
     for(let failure=0;failure<4;failure++){

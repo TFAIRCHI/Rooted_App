@@ -12,6 +12,7 @@ import { demand } from './errors.js';
 import { studyWorkflowConfig } from '../integrations/workflow-runtime.js';
 import { transcriptText } from '../integrations/cowriter.js';
 import { sourceReferences } from '../integrations/study-workflow.js';
+import { executeManagerRevision } from '../modules/cowriter-manager-tools.js';
 
 const uuid=z.string().uuid();
 const versioned=z.object({version:z.number().int().positive()});
@@ -94,6 +95,19 @@ export async function studyWorkflowRoutes(app:FastifyInstance,database:Database,
     demand(run.version===input.version,409,'workflow_version','The plan version changed. Review it again.');await confirmWorkflow(client,member,run,input);return run.id;
   });
   command('/:id/cancel',async(client,member,ctx,request)=>{const input=versioned.strict().parse(request.body);const run=await workflowRun(client,ctx.churchId,ctx.id!);demand(input.version===run.version,409,'workflow_version','Reload the current workflow before canceling');await cancelWorkflow(client,member,run);return run.id;});
+  command('/:id/manager/attach-image',async(client,member,ctx,request)=>{
+    const input=versioned.extend({taskId:z.string().regex(/^[a-z][a-z0-9_]{0,39}$/),baseRevisionId:uuid,assetId:uuid,altText:z.string().trim().min(10).max(500),confirmed:z.literal(true)}).strict().parse(request.body);
+    const run=await workflowRun(client,ctx.churchId,ctx.id!);
+    demand(run.version===input.version,409,'workflow_version','Reload the current Co-Writer plan before attaching an image');
+    const plan=run.manager_plan;const task=plan?.tasks.find(item=>item.id===input.taskId);
+    demand(plan&&task?.action==='attach_image'&&task.targetId&&run.mapping.some(item=>item.contentId===task.targetId),422,'manager_attach_unavailable','Choose a generated image for a saved study');
+    const base=(await client.query('SELECT payload FROM revisions WHERE church_id=$1 AND id=$2 AND aggregate_id=$3',[ctx.churchId,input.baseRevisionId,task.targetId])).rows[0];
+    demand(base,404,'revision_unavailable','The selected study revision is unavailable');
+    const payload={...base.payload,image:{assetId:input.assetId,altText:input.altText}};
+    const result=await executeManagerRevision(client,member,ctx.churchId,run.id,plan,input.taskId,input.baseRevisionId,payload,z.string().parse(request.headers['idempotency-key']));
+    await client.query('UPDATE study_workflows SET mapping=$3::jsonb WHERE church_id=$1 AND id=$2',[ctx.churchId,run.id,JSON.stringify(run.mapping.map(item=>item.contentId===result.contentId?{...item,revisionId:result.revisionId}:item))]);
+    return run.id;
+  });
   command('/:id/retry',async(client,member,ctx,request)=>{const input=versioned.strict().parse(request.body);const run=await workflowRun(client,ctx.churchId,ctx.id!);demand(input.version===run.version,409,'workflow_version','Reload the current workflow before retrying');await retryWorkflow(client,member,run);return run.id;});
   command('/:id/erase',async(client,_member,ctx,request)=>{
     z.object({confirmed:z.literal(true)}).strict().parse(request.body);const run=await workflowRun(client,ctx.churchId,ctx.id!);
