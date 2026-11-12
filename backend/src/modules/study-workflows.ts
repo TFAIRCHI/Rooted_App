@@ -199,9 +199,15 @@ export async function queuePlan(client:PoolClient,member:Membership,run:Workflow
   const scopedTask=conversationOnly?`Answer this question about the saved studies. This is conversation only: preserve the entire supplied plan and never claim to create, edit, approve or publish anything. ${task}`:run.sequential&&run.intent_confirmed?`Discuss and revise ONLY day ${run.mapping.length+1}. Preserve the number of days and all other day plans exactly. Respond to this feedback in the revised objective/direction or questions: ${task}`:task;
   const request=prepareWorkflowRequest({kind:'plan',originalRequest:run.conversation_source?(run.messages.find(message=>message.role==='user')?.text.split('\n')[0]??task):(run.messages.find(message=>message.role==='user')?.text??task),clarificationOnly:(!run.series_id&&!run.create_series&&!run.conversation_source)||!source.allowed_references.length,conversationOnly,task:scopedTask,sourceId:source.id,sourceText:source.text,allowedReferences:source.allowed_references,profile:run.profile,timeZone:run.time_zone,referenceSunday:String(run.reference_sunday),plan:run.plan,date:null,history:run.conversation_source?run.messages.slice(-8).map((message,index)=>({role:message.role,text:message.role==='user'?(index===0?'Original user notes and requirements are provided in sourceText.':message.text):(message.text.length>1000?message.text.slice(0,650)+'\n[Earlier reply shortened]\n'+message.text.slice(-300):message.text)})):run.messages.slice(-8)});
   const managerEnabled=process.env.STUDY_COWRITER_MANAGER_ENABLED==='true'&&!conversationOnly&&source.allowed_references.length>0;
+  const previousLedger=managerLedgerSchema.parse(run.manager_ledger);
+  const managerRetry=managerEnabled&&['failed','paused_conflict'].includes(run.state);
+  const rounds=managerEnabled?previousLedger.rounds+1:previousLedger.rounds;
+  const stalls=managerRetry?previousLedger.stalls+1:previousLedger.stalls;
+  demand(!managerEnabled||rounds<=12,422,'manager_round_limit','This Co-Writer request reached its planning limit. Start a new request.');
+  demand(!managerRetry||stalls<=3,422,'manager_stall_limit','This Co-Writer request failed repeatedly. Start a new request after reviewing the cause.');
   const managerRequest:ManagerJobRequest={input:{request:task,history:run.messages.slice(-8).map(message=>({role:message.role,text:message.text.slice(0,1000)})),scope:{selectedStudyId:null,seriesId:run.series_id,allowedStudyIds:run.mapping.map(item=>item.contentId),allowedSourceIds:[source.id],allowedDates:[],explicitPublishIntent:false}},reservation:13200};
   await reserveJobs(client,run,managerEnabled?[{kind:'manager',date:null,request:managerRequest},{kind:'plan',date:null,request}]:[{kind:'plan',date:null,request}]);
-  await client.query("UPDATE study_workflows SET state='plan_queued',confirmation=NULL,error=NULL,manager_plan=NULL,manager_ledger='{\"rounds\":0,\"stalls\":0,\"completed\":[]}'::jsonb,messages=messages||$3::jsonb,updated_at=now() WHERE church_id=$1 AND id=$2",[run.church_id,run.id,JSON.stringify([{role:'user',text:task}])]);
+  await client.query("UPDATE study_workflows SET state='plan_queued',confirmation=NULL,error=NULL,manager_plan=NULL,manager_ledger=$4::jsonb,messages=messages||$3::jsonb,updated_at=now() WHERE church_id=$1 AND id=$2",[run.church_id,run.id,JSON.stringify([{role:'user',text:task}]),JSON.stringify({rounds,stalls,completed:[]})]);
 }
 export async function reviewPlan(client:PoolClient,member:Membership,run:WorkflowRow,plan:WorkflowPlan) {
   workflowPermission(member);demand(['direction_review','awaiting_generation_confirmation','failed','canceled','paused_conflict'].includes(run.state),409,'workflow_state','Wait or cancel before changing the plan');
@@ -233,7 +239,23 @@ export async function confirmWorkflow(client:PoolClient,member:Membership,run:Wo
   await audit(client,run.church_id,member.userId,'workflow.generation_confirmed',run.id,{planHash:input.planHash,dates:targets.map(day=>day.date)});
 }
 export async function cancelWorkflow(client:PoolClient,member:Membership,run:WorkflowRow) {
-  workflowPermission(member);if(['drafts_saved','partially_completed'].includes(run.state))return;
+  workflowPermission(member);
+  if(run.manager_plan){
+    const ledger=managerLedgerSchema.parse(run.manager_ledger);
+    const canceled=new Set(ledger.canceled??[]);
+    for(const task of run.manager_plan.tasks.filter(item=>item.action==='generate_image'&&!ledger.completed.includes(item.id))){
+      for(const artifact of ledger.artifacts?.filter(item=>item.taskId===task.id)??[]){
+        const stopped=await client.query("UPDATE study_image_tasks SET state='canceled',updated_at=now() WHERE church_id=$1 AND id=$2 AND actor_id=$3 AND state IN ('queued','running') RETURNING id",[run.church_id,artifact.artifactId,member.userId]);
+        if(stopped.rowCount){
+          canceled.add(task.id);
+          for(const dependent of run.manager_plan.tasks.filter(item=>item.action==='attach_image'&&item.dependsOn.includes(task.id)))canceled.add(dependent.id);
+          await audit(client,run.church_id,member.userId,'study_image.canceled',artifact.artifactId,{workflowId:run.id});
+        }
+      }
+    }
+    if(canceled.size!==(ledger.canceled??[]).length)await client.query('UPDATE study_workflows SET manager_ledger=$3::jsonb WHERE church_id=$1 AND id=$2',[run.church_id,run.id,JSON.stringify(managerLedgerSchema.parse({...ledger,canceled:[...canceled]}))]);
+  }
+  if(['drafts_saved','partially_completed'].includes(run.state))return;
   await releasePending(client,run);
   await saveGraph(client,run.church_id,run.id,markOpenTasks(run.orchestration??[],'canceled','user_canceled'));
   await client.query("UPDATE study_workflows SET state='canceled',confirmation=NULL,error=NULL,updated_at=now() WHERE church_id=$1 AND id=$2",[run.church_id,run.id]);
@@ -397,7 +419,8 @@ export async function runStudyWorkflows(database:Database,runtime:WorkflowRuntim
             if(!progressed)break;
           }
           await settleJob(client,currentJob,charged,'completed',null,managerResult);
-          await client.query('UPDATE study_workflows SET manager_plan=$3::jsonb,manager_ledger=$4::jsonb,state=\'plan_queued\',updated_at=now() WHERE church_id=$1 AND id=$2',[run.church_id,run.id,JSON.stringify(managerResult.plan),JSON.stringify(managerLedgerSchema.parse({rounds:1,stalls:0,completed,artifacts}))]);
+          const priorLedger=managerLedgerSchema.parse(run.manager_ledger);
+          await client.query('UPDATE study_workflows SET manager_plan=$3::jsonb,manager_ledger=$4::jsonb,state=\'plan_queued\',updated_at=now() WHERE church_id=$1 AND id=$2',[run.church_id,run.id,JSON.stringify(managerResult.plan),JSON.stringify(managerLedgerSchema.parse({...priorLedger,completed,artifacts}))]);
           return;
         }
         await settleJob(client,currentJob,charged,'completed',null,result);

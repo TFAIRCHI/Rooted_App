@@ -38,14 +38,14 @@ test('guided workflow plans, resumes, stages and atomically saves complete priva
     if(path===''&&body&&response.statusCode===200&&!(body as {task:string}).task.startsWith('Guided'))await admin.query('UPDATE study_workflows SET sequential=false WHERE id=$1',[response.json().id]);
     return response;
   };
-  let calls=0,failChat=false,failDate:string|null=null,held:Promise<void>|null=null;const dates:string[]=[];
+  let calls=0,failChat=false,failManager=false,failDate:string|null=null,held:Promise<void>|null=null;const dates:string[]=[];
   const model={apiKey:'fixture',model:'gpt-5.6-luna',baseUrl:'https://fixture.openai.azure.com/openai/v1',fetch:(async(_url,init)=>{
     calls++;if(held)await held;
     const body=JSON.parse(init!.body as string);
     if(!body.text?.format&&failChat)return new Response('{}',{status:429});
     if(!body.text?.format)return Response.json({id:`fixture-chat-${calls}`,model:body.model,status:'completed',output:[{type:'message',role:'assistant',content:[{type:'output_text',text:'I understand the Paul study request. Which audience and passage would you like to use? Nothing has been created.'}]}],usage:{input_tokens:300,output_tokens:80}});
     const input=JSON.parse(body.input[0].content[0].text);let value:unknown;
-    if(body.text?.format?.name==='cowriter_manager_plan')return Response.json({id:`fixture-manager-${calls}`,model:body.model,status:'completed',output:[{type:'message',role:'assistant',content:[{type:'output_text',text:JSON.stringify({intent:'create_series',desiredEndState:'Prepare a reviewed three-day series',tasks:[{id:'calendar',action:'read_calendar',dependsOn:['source'],targetId:null,date:null},{id:'scripture',action:'verify_scripture',dependsOn:['source'],targetId:null,date:null},{id:'source',action:'read_source',dependsOn:[],targetId:input.scope.allowedSourceIds[0],date:null},{id:'series',action:'plan_series',dependsOn:['source','calendar','scripture'],targetId:null,date:null},{id:'draft',action:'draft_study',dependsOn:['series'],targetId:null,date:null},{id:'review',action:'review_theology',dependsOn:['draft'],targetId:null,date:null}],assumptions:[]})}]}],usage:{input_tokens:300,output_tokens:100}});
+    if(body.text?.format?.name==='cowriter_manager_plan')return failManager?new Response('{}',{status:429}):Response.json({id:`fixture-manager-${calls}`,model:body.model,status:'completed',output:[{type:'message',role:'assistant',content:[{type:'output_text',text:JSON.stringify({intent:'create_series',desiredEndState:'Prepare a reviewed three-day series',tasks:[{id:'calendar',action:'read_calendar',dependsOn:['source'],targetId:null,date:null},{id:'scripture',action:'verify_scripture',dependsOn:['source'],targetId:null,date:null},{id:'source',action:'read_source',dependsOn:[],targetId:input.scope.allowedSourceIds[0],date:null},{id:'series',action:'plan_series',dependsOn:['source','calendar','scripture'],targetId:null,date:null},{id:'draft',action:'draft_study',dependsOn:['series'],targetId:null,date:null},{id:'review',action:'review_theology',dependsOn:['draft'],targetId:null,date:null}],assumptions:[]})}]}],usage:{input_tokens:300,output_tokens:100}});
     if(input.kind==='plan')value={reply:input.plan?'I have reviewed your feedback. Please check the revised teaching direction before confirming creation.':'My understanding is three studies from your outline. Is this the direction you want?',weekOffset:input.originalRequest?.startsWith('Quiz')||input.originalRequest?.startsWith('Matching')?12:input.originalRequest?.startsWith('Managed')?8:input.originalRequest?.startsWith('Nine')?9:input.originalRequest?.startsWith('Bridge')?6:input.task.startsWith('Guided')?5:2,dayCount:input.originalRequest?.startsWith('Quiz')||input.originalRequest?.startsWith('Matching')?1:input.originalRequest?.startsWith('Nine')?9:3,theme:'Honest faith',progression:'Observe, reflect, act',direction:{audience:'Adults',takeaway:'Bring questions to Jesus',depth:'Simple to intermediate',translation:'Reference only',illustrations:'A daily decision',application:'One faithful next step'},questions:[],assumptions:['Three suggested dates'],days:(input.originalRequest?.startsWith('Quiz')?[1]:input.originalRequest?.startsWith('Matching')?[2]:input.originalRequest?.startsWith('Nine')?[1,3,5,8,10,12,15,17,19]:[1,3,5]).map(weekday=>({weekday,title:'Trust with questions',objective:'Explore honest faith',theme:'Trust',references:['John 6:68']}))};
     else{dates.push(input.date);if(failDate===input.date)return new Response('{}',{status:429});value={date:input.date,content:{schemaVersion:1,title:'A complete day',references:['John 6:68'],body:'A complete synthetic devotional body.',reflection:'Where do you have questions?',discussionQuestion:'What does trust look like?',application:'Take one faithful next step.',outboundPreview:'Reflect on honest faith today.',...(input.quizRequested?{quiz:{type:'multiple_choice',prompt:'What did Peter say Jesus has?',choices:['The words of eternal life','A place to hide','A new boat'],correctIndex:0,explanation:'Peter points to Jesus as the source of eternal life.',reference:'John 6:68'}}:{}),...(input.matchingRequested?{matching:{type:'matching',prompt:'Match each statement to the passage detail.',pairs:[{left:'Peter',right:'Follower'},{left:'Jesus',right:'Teacher'},{left:'Words',right:'Eternal life'}],explanation:'Each pair reflects the reviewed passage.',reference:'John 6:68'}}:{})},evidence:['title','references','body','reflection','discussionQuestion','application','outboundPreview'].map(field=>({field,sourceId:input.sourceId,spanId:'outline'})),warnings:['Human Scripture review required.']};}
   if(input.kind==='plan'&&input.plan)value={...(value as Record<string,unknown>),weekOffset:Math.round((Date.parse(input.plan.weekStart)-Date.parse(input.referenceSunday))/(7*86400000)),days:input.plan.days.map((day:{date:string;title:string;objective:string;theme:string;references:string[]})=>({weekday:new Date(day.date+'T12:00:00Z').getUTCDay(),title:day.title,objective:day.objective,theme:day.theme,references:day.references}))};
@@ -264,6 +264,16 @@ test('guided workflow plans, resumes, stages and atomically saves complete priva
     assert.equal(managed.managerLedger.artifacts.filter((item:{taskId:string})=>item.taskId==='draft').length,3);
     assert.equal(managed.managerLedger.artifacts.filter((item:{taskId:string})=>item.taskId==='review').length,3);
     assert.equal((await admin.query('SELECT reserved_tokens FROM provider_budgets WHERE church_id=$1',[graceId])).rows[0].reserved_tokens,0);
+    failManager=true;
+    let bounded=(await inject('contributor','',{...createBody,task:'Managed: Check a bounded failure.',createNewSeries:true,seriesId:undefined,batch:true})).json();
+    for(let failure=0;failure<4;failure++){
+      await tick();bounded=(await inject('contributor','/'+bounded.id)).json();
+      assert.equal(bounded.state,'failed');
+      assert.equal(bounded.managerLedger.rounds,failure+1);
+      if(failure<3){const retried=await inject('contributor',`/${bounded.id}/retry`,{version:bounded.version});assert.equal(retried.statusCode,200,retried.body);bounded=retried.json();assert.equal(bounded.managerLedger.stalls,failure+1);}
+    }
+    assert.equal((await inject('contributor',`/${bounded.id}/retry`,{version:bounded.version})).statusCode,422);
+    failManager=false;
   }finally{if(previousManagerFlag===undefined)delete process.env.STUDY_COWRITER_MANAGER_ENABLED;else process.env.STUDY_COWRITER_MANAGER_ENABLED=previousManagerFlag;}
 
   const moveTarget=run.mapping[0];
@@ -331,6 +341,13 @@ test('guided workflow plans, resumes, stages and atomically saves complete priva
     assert.notEqual(attached.revisionId,edited.revisionId);
     assert.equal((await admin.query('SELECT manager_ledger FROM study_workflows WHERE id=$1',[managedId])).rows[0].manager_ledger.completed.includes('attach_one'),true);
     assert.equal((await admin.query('SELECT status FROM study_image_assets WHERE id=$1',[imageAssetId])).rows[0].status,'attached');
+    const cancelPlan={intent:'add_visual' as const,desiredEndState:'Cancel a queued candidate',assumptions:[],tasks:[{id:'image_two',action:'generate_image' as const,dependsOn:[],targetId:moveTarget.contentId,date:null}]};
+    await admin.query('UPDATE study_workflows SET manager_plan=$2::jsonb WHERE id=$1',[managedId,JSON.stringify(cancelPlan)]);
+    const cancelCandidate=await db.transaction(graceId,'contributor',(client,member)=>executeManagerImage(client,member,graceId,managedId,cancelPlan,'image_two',{prompt:'A second quiet path'},randomUUID()));
+    const managedVersion=(await admin.query('SELECT version FROM study_workflows WHERE id=$1',[managedId])).rows[0].version;
+    const canceled=await inject('contributor',`/${managedId}/cancel`,{version:managedVersion});assert.equal(canceled.statusCode,200,canceled.body);
+    assert.equal((await admin.query('SELECT state FROM study_image_tasks WHERE id=$1',[cancelCandidate.taskId])).rows[0].state,'canceled');
+    assert.equal(canceled.json().managerLedger.canceled.includes('image_two'),true);
   }finally{for(const [key,value] of Object.entries(imageEnv)){if(value===undefined)delete process.env[key];else process.env[key]=value;}}
 
 });

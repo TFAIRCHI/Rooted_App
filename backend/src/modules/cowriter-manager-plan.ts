@@ -29,6 +29,7 @@ export type ManagerAction = z.infer<typeof managerAction>;
 export const managerLedgerSchema=z.object({
   rounds:z.number().int().min(0).max(12),stalls:z.number().int().min(0).max(3),
   completed:z.array(z.string().regex(/^[a-z][a-z0-9_]{0,39}$/)).max(24),
+  canceled:z.array(z.string().regex(/^[a-z][a-z0-9_]{0,39}$/)).max(24).optional(),
   artifacts:z.array(z.object({taskId:z.string(),artifactId:z.string()}).strict()).max(50).optional(),
 }).strict();
 export type ManagerLedger=z.infer<typeof managerLedgerSchema>;
