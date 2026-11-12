@@ -23,7 +23,12 @@ test('co-writer popup keeps preview intact, reviews sources, shows proposals and
   await page.route('**/cowriter/sources', route => { confirmed = true; return route.fulfill({ json: { id: randomUUID(), reviewed: true } }); });
   await page.route('**/cowriter/messages', async route => {
     modelRequests++; const request = route.request().postDataJSON(); expect(confirmed).toBe(true);
-    await route.fulfill({ json: { id: 'fixture-request', status: 'completed', error: null, result: { text: 'Fixture proposal, not a live model response.', usage: { inputTokens: 100, outputTokens: 50 }, proposal: { fields: [{ path: 'title', suggestion: 'Fixture proposed title', warnings: ['Human review required'], scriptureReferences: [] }] } } } });
+    await route.fulfill({ json: { id: 'fixture-request', status: 'completed', error: null,
+      managerPlan:{intent:'revise_study',desiredEndState:'Revise the selected study with verified source and Scripture context',assumptions:[],tasks:[
+        {id:'study',action:'read_study',dependsOn:[],targetId:content.id,date:null},{id:'scripture',action:'verify_scripture',dependsOn:[],targetId:null,date:null},{id:'rewrite',action:'revise_study',dependsOn:['study','scripture'],targetId:content.id,date:null},
+      ]},
+      managerLedger:{rounds:1,stalls:0,completed:['study','scripture'],artifacts:[{taskId:'study',artifactId:content.headRevisionId},{taskId:'scripture',artifactId:'kjv:John 6:68'}],synthesis:{status:'pending',completed:['study','scripture'],failed:[],canceled:[],pending:['rewrite'],artifactCount:2}},
+      result: { text: 'Fixture proposal, not a live model response.', usage: { inputTokens: 100, outputTokens: 50 }, proposal: { fields: [{ path: 'title', suggestion: 'Fixture proposed title', warnings: ['Human review required'], scriptureReferences: [] }] } } } });
     expect(request.kind).toBe('draft');
   });
   await page.route('**/cowriter/requests/fixture-request/adopt', route => route.fulfill({ json: { ...content, version: content.version + 1, headRevisionId: randomUUID(), head: { ...content.head, payload: { ...content.head.payload, title: 'Fixture proposed title' } } } }));
@@ -64,6 +69,7 @@ test('co-writer popup keeps preview intact, reviews sources, shows proposals and
   await expect(page.getByRole('button', { name: 'Document confirmed', exact: true })).toBeVisible();
   await page.getByRole('button', { name: /Write today’s study/ }).click();
   await page.getByRole('button', { name: 'Send message', exact: true }).click();
+  const specialistPlan=page.getByRole('region',{name:'Co-Writer specialist plan'});await expect(specialistPlan).toContainText('2 of 3 verified');await expect(specialistPlan).toContainText('revise study · Awaiting your adoption');
   const adopt = page.getByRole('button', { name: 'Adopt selected fields into saved draft' }); await expect(adopt).toBeDisabled();
   expect(modelRequests).toBe(1); expect(await preview.textContent()).toBe(previewBefore);
   await page.locator('.cowriter-proposal details').first().locator('summary').click();

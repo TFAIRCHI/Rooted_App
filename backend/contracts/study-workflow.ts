@@ -36,7 +36,7 @@ export interface WorkflowSummary {
   mapping: {date:string;slotId:string;planId:string;contentId:string;revisionId:string}[];
   tokensUsed: number; tokensReserved: number; attempts: number; error: string|null; expiresAt:string;
   managerPlan?: {intent:string;desiredEndState:string;tasks:{id:string;action:string;dependsOn:string[];targetId:string|null;date:string|null}[];assumptions:string[]}|null;
-  managerLedger?: {rounds:number;stalls:number;completed:string[];canceled?:string[];failed?:{taskId:string;code:string}[];artifacts?:{taskId:string;artifactId:string}[]};
+  managerLedger?: {rounds:number;stalls:number;completed:string[];canceled?:string[];failed?:{taskId:string;code:string}[];artifacts?:{taskId:string;artifactId:string}[];synthesis?:{status:'pending'|'completed'|'partially_completed'|'canceled';completed:string[];failed:string[];canceled:string[];pending:string[];artifactCount:number}};
   orchestration: {id:string;role:'research'|'theology'|'curriculum'|'visual'|'activities'|'publishing'|'calendar'|'memory';label:string;state:'queued'|'running'|'waiting_for_approval'|'completed'|'failed'|'canceled'|'partially_completed';dependsOn:string[];artifactIds:string[];errorCode:string|null;revision:number}[];
   reviews: {id:string;date:string;contentId:string;revisionId:string;checks:{code:string;passed:boolean}[];warningCount:number;humanReviewRequired:boolean}[];
   publicationReadiness: {contentId:string;revisionId:string;etag:string|null;status:string;missingFields:string[];reviewRequestId:string|null;approvalId:string|null;checksCurrent:boolean}[];
