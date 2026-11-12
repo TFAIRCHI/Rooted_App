@@ -14,6 +14,7 @@ import { resolveCivilTime } from '../integrations/time.js';
 import { resolveKjv } from '../integrations/kjv.js';
 import { extendGraph, initialGraph, markOpenTasks, orchestrationGraph, plannedGraph, readyToRun, requeueFailedTasks, saveGraph, updateTask, type OrchestrationGraph } from './cowriter-orchestration.js';
 import { CowriterManagerPlanner, managerLedgerSchema, validateManagerPlan, type ManagerPlannerInput, type ManagerPlannerResult } from './cowriter-manager-plan.js';
+import { executeManagerRead } from './cowriter-manager-tools.js';
 
 export interface WorkflowRow {
   sequential:boolean;intent_confirmed:boolean;conversation_source:boolean;source_reviewed:boolean;
@@ -366,8 +367,18 @@ export async function runStudyWorkflows(database:Database,runtime:WorkflowRuntim
         if(currentJob.kind==='manager'){
           const managerResult=result as ManagerPlannerResult;
           validateManagerPlan(managerResult.plan,(currentJob.prepared as ManagerJobRequest).input.scope);
+          const completed:string[]=[];const artifacts:{taskId:string;artifactId:string}[]=[];
+          for(let pass=0;pass<managerResult.plan.tasks.length;pass++){
+            let progressed=false;
+            for(const task of managerResult.plan.tasks){
+              if(completed.includes(task.id)||!['read_source','read_study','read_calendar','check_readiness'].includes(task.action)||!task.dependsOn.every(id=>completed.includes(id)))continue;
+              const read=await executeManagerRead(client,member,run.church_id,managerResult.plan,task.id);
+              completed.push(task.id);artifacts.push({taskId:task.id,artifactId:read.artifactId});progressed=true;
+            }
+            if(!progressed)break;
+          }
           await settleJob(client,currentJob,charged,'completed',null,managerResult);
-          await client.query('UPDATE study_workflows SET manager_plan=$3::jsonb,manager_ledger=$4::jsonb,state=\'plan_queued\',updated_at=now() WHERE church_id=$1 AND id=$2',[run.church_id,run.id,JSON.stringify(managerResult.plan),JSON.stringify(managerLedgerSchema.parse({rounds:1,stalls:0,completed:[]}))]);
+          await client.query('UPDATE study_workflows SET manager_plan=$3::jsonb,manager_ledger=$4::jsonb,state=\'plan_queued\',updated_at=now() WHERE church_id=$1 AND id=$2',[run.church_id,run.id,JSON.stringify(managerResult.plan),JSON.stringify(managerLedgerSchema.parse({rounds:1,stalls:0,completed,artifacts}))]);
           return;
         }
         await settleJob(client,currentJob,charged,'completed',null,result);
@@ -386,6 +397,16 @@ export async function runStudyWorkflows(database:Database,runtime:WorkflowRuntim
           assertGuidedPlan(run,plan);const version=run.version+1;
           const planArtifactId=randomUUID();
           await client.query('INSERT INTO study_workflow_plans(church_id,id,run_id,actor_id,version,payload,sha256) VALUES($1,$2,$3,$4,$5,$6,$7)',[run.church_id,planArtifactId,run.id,run.actor_id,version,JSON.stringify(plan),hash(canonical(plan))]);
+          if(run.manager_plan){
+            const ledger=managerLedgerSchema.parse(run.manager_ledger);
+            const completed=new Set(ledger.completed);
+            const artifacts=[...(ledger.artifacts??[])];
+            for(const task of run.manager_plan.tasks){
+              if(task.action!=='plan_series'||!task.dependsOn.every(id=>completed.has(id)))continue;
+              completed.add(task.id);artifacts.push({taskId:task.id,artifactId:planArtifactId});
+            }
+            await client.query('UPDATE study_workflows SET manager_ledger=$3::jsonb WHERE church_id=$1 AND id=$2',[run.church_id,run.id,JSON.stringify(managerLedgerSchema.parse({...ledger,completed:[...completed],artifacts}))]);
+          }
           await saveGraph(client,run.church_id,run.id,updateTask(plannedGraph(run.orchestration??[],plan.days.map(day=>day.date)),'plan','completed',planArtifactId));
           await client.query("UPDATE study_workflows SET state='direction_review',version=$3,plan=$4,messages=messages||$5::jsonb,error=NULL,updated_at=now() WHERE church_id=$1 AND id=$2",[run.church_id,run.id,version,JSON.stringify(plan),JSON.stringify([{role:'assistant',text:(result.reply?result.reply+'\n\n':'')+(run.sequential&&!run.intent_confirmed?`My understanding: ${plan.days.length} studies in the week beginning ${plan.weekStart}, about ${plan.theme}, for ${plan.direction.audience}. ${plan.progression} Please confirm this intention or tell me what to adjust. No study has been created.`:run.sequential?`Day ${run.mapping.length+1} proposal: ${plan.days[run.mapping.length]!.title}. ${plan.days[run.mapping.length]!.objective} Tell me what to adjust, or review and confirm this day before I create it.`:`Plan ready: ${plan.days.length} days. ${plan.progression}`)}])]);
         }

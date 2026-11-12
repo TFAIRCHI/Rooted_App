@@ -36,6 +36,10 @@ export async function executeManagerRead(client:PoolClient,member:Membership,chu
     const pending=(await client.query("SELECT id FROM study_review_requests WHERE church_id=$1 AND content_id=$2 AND revision_id=$3 AND status='pending' ORDER BY created_at DESC LIMIT 1",[churchId,study.id,study.headRevisionId])).rows[0];
     return {action:task.action,artifactId:study.headRevisionId,contentId:study.id,revisionId:study.headRevisionId,status:study.status,missingFields,approvalId:study.approvalId,pendingReviewId:pending?.id??null};
   }
+  if(task.action==='read_calendar'){
+    const rows=(await client.query("SELECT id,local_date::text AS date,local_time,time_zone FROM slots WHERE church_id=$1 AND local_date>=current_date AND deleted_at IS NULL AND withdrawn_at IS NULL ORDER BY local_date,id LIMIT 100",[churchId])).rows;
+    return {action:task.action,artifactId:hash(canonical(rows)),slots:rows};
+  }
   demand(false,422,'manager_tool_unavailable','This manager read action is not available');
 }
 
