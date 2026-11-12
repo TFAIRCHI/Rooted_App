@@ -39,3 +39,5 @@ The local `cowriter-manager-plan.ts` defines allowed intents/actions, validates 
 5. Then add manager dispatch/replanning (Step 4), specialist implementations (Steps 5–8), one UI (Step 9), the full acceptance corpus (Step 10), and owner-operated production rollout (Step 11) in that order. Re-run the specific gate and update the remaining count after each completed step.
 
 **External dependency for Step 11:** the owner applies any required Azure Portal settings and performs the live pilot. Local implementation and fixture checks can proceed without new cloud resources or billable model requests.
+
+Step 3 has begun with a read-only typed tool entry point for reviewed workflow sources and saved studies. The source test proves that an authorized contributor can retrieve the exact source ID, a contributor without `ai:use` is denied, and an equally capable actor in another church cannot retrieve it. Write tools, revisions, idempotency and audit are still outstanding, so Step 3 remains pending and the count remains 10.

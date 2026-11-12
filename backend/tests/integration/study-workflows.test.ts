@@ -12,6 +12,7 @@ import { config } from '../../src/infrastructure/config.js';
 import { studyWorkflowRoutes } from '../../src/api/study-workflow-routes.js';
 import { runStudyWorkflows } from '../../src/modules/study-workflows.js';
 import { canonical, hash } from '../../src/modules/revisions.js';
+import { executeManagerRead } from '../../src/modules/cowriter-manager-tools.js';
 
 test('guided workflow plans, resumes, stages and atomically saves complete private drafts',async t=>{
   const base=new URL(process.env.TEST_MIGRATION_DATABASE_URL!);assert.ok(['localhost','127.0.0.1'].includes(base.hostname));
@@ -235,6 +236,12 @@ test('guided workflow plans, resumes, stages and atomically saves complete priva
     assert.equal(managed.jobs.find((job:{kind:string})=>job.kind==='manager')?.state,'completed');
     assert.equal(managed.jobs.find((job:{kind:string})=>job.kind==='plan')?.state,'pending');
     assert.deepEqual(managed.managerPlan.tasks.map((task:{action:string})=>task.action),['read_source','plan_series']);
+    const sourceRead=await db.transaction(graceId,'contributor',(client,member)=>executeManagerRead(client,member,graceId,managed.managerPlan,'source'));
+    assert.equal(sourceRead.artifactId,managed.sourceId);
+    assert.match(sourceRead.text??'',/John 6:68/);
+    await assert.rejects(db.transaction(riversideId,'admin',(client,member)=>executeManagerRead(client,member,riversideId,managed.managerPlan,'source')),/capability/i);
+    await admin.query("UPDATE memberships SET capabilities=array_append(capabilities,'ai:use') WHERE church_id=$1 AND user_id='admin'",[riversideId]);
+    await assert.rejects(db.transaction(riversideId,'admin',(client,member)=>executeManagerRead(client,member,riversideId,managed.managerPlan,'source')),/unavailable/i);
     await tick();managed=(await inject('contributor','/'+managedId)).json();
     assert.equal(managed.state,'direction_review');
     assert.equal(managed.jobs.find((job:{kind:string})=>job.kind==='plan')?.state,'completed');
