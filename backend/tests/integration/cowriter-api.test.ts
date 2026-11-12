@@ -14,6 +14,7 @@ import { aggregateDto, createContent, loadAggregate } from '../../src/modules/ed
 import { saveRevision } from '../../src/modules/save-revision.js';
 
 test('co-writer with restricted PostgreSQL: private context, idempotency, grounding, adoption and limits', async t => {
+  const previousManagerFlag=process.env.STUDY_COWRITER_MANAGER_ENABLED;
   const rootUrl = new URL(process.env.TEST_MIGRATION_DATABASE_URL!); assert.ok(['127.0.0.1', 'localhost'].includes(rootUrl.hostname));
   const root = new pg.Client({ connectionString: rootUrl.href }); await root.connect();
   const name = `gather_cowriter_${randomUUID().replaceAll('-', '')}`; await root.query(`CREATE DATABASE ${name}`);
@@ -23,7 +24,7 @@ test('co-writer with restricted PostgreSQL: private context, idempotency, ground
   const runtimeUrl = new URL(migrationUrl); runtimeUrl.username = 'gather_runtime'; runtimeUrl.password = process.env.RUNTIME_DATABASE_PASSWORD!;
   const db = new Database(runtimeUrl.href); await db.assertRuntime();
   const app = Fastify(); await app.register(cookie);
-  t.after(async () => { await app.close(); await db.close(); await admin.end(); await root.query(`DROP DATABASE ${name} WITH (FORCE)`); await root.end(); });
+  t.after(async () => { if(previousManagerFlag===undefined)delete process.env.STUDY_COWRITER_MANAGER_ENABLED;else process.env.STUDY_COWRITER_MANAGER_ENABLED=previousManagerFlag;await app.close(); await db.close(); await admin.end(); await root.query(`DROP DATABASE ${name} WITH (FORCE)`); await root.end(); });
   app.setErrorHandler((error, _request, reply) => { const e = error as { statusCode?: number; code?: string; message: string }; return reply.code(error instanceof ZodError ? 422 : e.statusCode ?? (e.code === '23505' ? 409 : 500)).send({ message: e.message }); });
   const sessions: Record<string, string> = {};
   for (const actor of ['contributor', 'admin', 'member', 'second']) {
@@ -40,6 +41,11 @@ test('co-writer with restricted PostgreSQL: private context, idempotency, ground
     if (fail) return new Response('secret provider failure', { status: 429 });
     const body = JSON.parse(init!.body as string); lastInput = body;
     let text = 'Simple explanation grounded in the synthetic notes.';
+    if(body.text?.format?.name==='cowriter_manager_plan'){
+      const context=JSON.parse(body.input[0].content[0].text);
+      const managerPlan={intent:'revise_study',desiredEndState:'Rewrite the selected study for review',tasks:[{id:'study',action:'read_study',dependsOn:[],targetId:context.scope.selectedStudyId,date:null},{id:'source',action:'read_source',dependsOn:[],targetId:context.scope.allowedSourceIds[0],date:null},{id:'scripture',action:'verify_scripture',dependsOn:['source'],targetId:null,date:null},{id:'theology',action:'review_theology',dependsOn:['source','scripture'],targetId:context.scope.selectedStudyId,date:null},{id:'rewrite',action:'revise_study',dependsOn:['study','theology'],targetId:context.scope.selectedStudyId,date:null}],assumptions:[]};
+      return Response.json({id:`fixture-manager-${calls}`,model:'gpt-5.6-luna',status:'completed',output:[{type:'message',role:'assistant',content:[{type:'output_text',text:JSON.stringify(managerPlan)}]}],usage:{input_tokens:400,output_tokens:150}});
+    }
     if (body.text) {
       assert.equal(body.text.format.schema.properties.fields.minItems, 6);
       assert.equal(body.text.format.schema.properties.fields.maxItems, 6);
@@ -141,14 +147,19 @@ test('co-writer with restricted PostgreSQL: private context, idempotency, ground
   assert.deepEqual(savedReading.json().study.head.payload.scriptureReading.verses, readingPreview.json().verses);
   assert.equal((await call('contributor', 'POST', prefix + '/actions/apply', readingInput)).statusCode, 409);
   await admin.query("UPDATE cowriter_daily_allowance SET church_requests=jsonb_build_object($1::text,0)", [graceId]);
+  process.env.STUDY_COWRITER_MANAGER_ENABLED='true';
   const editConv = (await call('contributor', 'POST', prefix + '/conversations', {})).json().id;
   const editProposal = await call('contributor', 'POST', prefix + '/messages', { conversationId: editConv, kind: 'draft', task: 'Revise the reflection in this existing study', baseRevisionId: savedReading.json().study.headRevisionId });
   assert.equal(editProposal.statusCode, 200, editProposal.body);
   assert.equal(editProposal.json().status, 'completed', editProposal.body);
+  assert.deepEqual(editProposal.json().managerLedger.completed,['study','source','scripture','theology']);
+  assert.equal(editProposal.json().managerPlan.tasks.at(-1).action,'revise_study');
   const adoptedEdit = await call('contributor', 'POST', prefix + `/requests/${editProposal.json().id}/adopt`, { confirmedReplacement: true, fields: ['reflection'] }, randomUUID(), savedReading.json().study.etag);
   assert.equal(adoptedEdit.statusCode, 200, adoptedEdit.body);
   assert.notEqual(adoptedEdit.json().headRevisionId, savedReading.json().study.headRevisionId);
   assert.equal(adoptedEdit.json().head.payload.title, savedReading.json().study.head.payload.title);
   assert.equal(adoptedEdit.json().head.payload.reflection, 'A concise synthetic study suggestion.');
   assert.equal(adoptedEdit.json().head.payload.body, savedReading.json().study.head.payload.body);
+  const managedAdoption=(await admin.query('SELECT manager_ledger FROM cowriter_requests WHERE church_id=$1 AND id=$2',[graceId,editProposal.json().id])).rows[0].manager_ledger;
+  assert.equal(managedAdoption.completed.includes('rewrite'),true);assert.equal(managedAdoption.artifacts.find((item:{taskId:string})=>item.taskId==='rewrite').artifactId,adoptedEdit.json().headRevisionId);
 });

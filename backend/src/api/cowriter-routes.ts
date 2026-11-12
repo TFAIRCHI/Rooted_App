@@ -13,11 +13,14 @@ import { CowriterAdapter, cowriterConfig, demoProfile, transcriptText, type Chat
 import { IntegrationError } from '../integrations/errors.js';
 import { studyFields, type AIProposal, type AIRequest, type OpenAIConfig } from '../integrations/ai.js';
 import { actionInput, applyCowriterAction, previewCowriterAction } from './cowriter-actions.js';
+import { CowriterManagerPlanner, managerLedgerSchema, type ManagerLedger, type ProposedManagerPlan } from '../modules/cowriter-manager-plan.js';
+import { resolveKjv } from '../integrations/kjv.js';
+import { sourceReferences } from '../integrations/study-workflow.js';
 
 const uuid = z.string().uuid();
 const messageSchema = z.object({ conversationId: uuid, kind: z.enum(['chat', 'weekly', 'draft']), task: z.string().trim().min(1).max(2000), baseRevisionId: uuid }).strict();
 interface Conversation { id: string; aggregate_id: string; source_id: string | null; source_hash: string | null; messages: ChatInput['history']; expires_at: Date }
-interface StoredRequest { id: string; status: string; result: unknown; error_message: string | null; reservation: number; budget_period: string; base_revision_id: string; source_id: string | null; source_hash: string | null; profile_version: string; request_hash: string }
+interface StoredRequest { id: string; status: string; result: unknown; error_message: string | null; reservation: number; budget_period: string; base_revision_id: string; source_id: string | null; source_hash: string | null; profile_version: string; request_hash: string; manager_plan:ProposedManagerPlan|null;manager_ledger:unknown }
 export type CowriterRuntime = () => OpenAIConfig;
 
 async function authorized(client: PoolClient, member: Membership, churchId: string, studyId: string, editable = false) {
@@ -38,9 +41,35 @@ async function source(client: PoolClient, churchId: string, conv: Conversation) 
   demand(row && row.sha256 === conv.source_hash && hash(row.text) === row.sha256, 409, 'source_changed', 'Reviewed source changed; confirm it again');
   return row as { id: string; text: string; sha256: string };
 }
-function view(row: StoredRequest) { return { id: row.id, status: row.status, result: row.result, error: row.error_message }; }
+function view(row: StoredRequest) { return { id: row.id, status: row.status, result: row.result, error: row.error_message, managerPlan:row.manager_plan, managerLedger:managerLedgerSchema.parse(row.manager_ledger) }; }
 function existingStudySource(payload: Record<string, unknown>): string {
   return ['Title', String(payload.title ?? ''), 'References', Array.isArray(payload.references) ? payload.references.join(', ') : '', 'Body', String(payload.body ?? ''), 'Reflection', String(payload.reflection ?? ''), 'Discussion', String(payload.discussionQuestion ?? ''), 'Application', String(payload.application ?? '')].join('\n').slice(0, 4000);
+}
+function selectedRewriteLedger(plan:ProposedManagerPlan,studyId:string,revisionId:string,sourceId:string,sourceText:string,profileVersion:string):ManagerLedger{
+  demand(plan.tasks.some(task=>task.action==='revise_study'&&task.targetId===studyId),422,'manager_rewrite_required','The manager did not select a supported rewrite task');
+  demand(plan.tasks.every(task=>['read_source','read_study','verify_scripture','review_theology','revise_study'].includes(task.action)),422,'manager_selected_action_unavailable','Use the guided Co-Writer for this requested operation');
+  const completed:string[]=[],artifacts:{taskId:string;artifactId:string}[]=[];
+  for(let pass=0;pass<plan.tasks.length;pass++){
+    let progressed=false;
+    for(const task of plan.tasks){
+      if(completed.includes(task.id)||!task.dependsOn.every(id=>completed.includes(id)))continue;
+      let artifactId:string|null=null;
+      if(task.action==='read_study')artifactId=revisionId;
+      if(task.action==='read_source')artifactId=sourceId;
+      if(task.action==='verify_scripture'){
+        const readings=sourceReferences(sourceText).map(resolveKjv);
+        demand(readings.length>0&&readings.every(Boolean),422,'scripture_unverified','The reviewed source contains a Scripture reference that cannot be verified locally');
+        artifactId=hash(canonical(readings.map(reading=>({reference:reading!.reference,digest:reading!.digest}))));
+      }
+      if(task.action==='review_theology')artifactId=hash(canonical({sourceId,profileVersion,revisionId,humanReviewRequired:true,flags:['pastoral_review_required','interpretive_claims_not_human_approved']}));
+      if(!artifactId)continue;
+      completed.push(task.id);artifacts.push({taskId:task.id,artifactId});progressed=true;
+    }
+    if(!progressed)break;
+  }
+  const rewrite=plan.tasks.find(task=>task.action==='revise_study'&&task.targetId===studyId)!;
+  demand(rewrite.dependsOn.every(id=>completed.includes(id)),422,'manager_dependencies_pending','The rewrite plan needs unsupported or incomplete evidence');
+  return {rounds:1,stalls:0,completed,artifacts};
 }
 
 export async function cowriterRoutes(app: FastifyInstance, database: Database, settings: ReturnType<typeof config>, runtime: CowriterRuntime = cowriterConfig) {
@@ -145,6 +174,8 @@ export async function cowriterRoutes(app: FastifyInstance, database: Database, s
     const requestKey = z.string().min(8).max(200).parse(request.headers['idempotency-key']);
     const requestHash = hash(canonical(input));
     const config = runtime();
+    const managerEnabled=process.env.STUDY_COWRITER_MANAGER_ENABLED==='true'&&input.kind==='draft';
+    const reservation=managerEnabled?26700:13500;
     const reserved = await database.transaction(ctx.churchId, ctx.userId, async (client, member) => {
       const study = await authorized(client, member, ctx.churchId, ctx.studyId, input.kind === 'draft');
       const conv = await conversation(client, ctx.churchId, input.conversationId, ctx.studyId);
@@ -182,20 +213,27 @@ export async function cowriterRoutes(app: FastifyInstance, database: Database, s
       const period = (await client.query("SELECT to_char(now() AT TIME ZONE 'UTC','YYYY-MM') AS period")).rows[0].period;
       demand(budget.period === period || budget.reserved_tokens === 0, 409, 'budget_rollover', 'Prior reservations must be reconciled before budget rollover');
       if (budget.period !== period) budget.charged_tokens = 0;
-      demand(budget.charged_tokens + budget.reserved_tokens + 13500 <= Math.min(budget.monthly_limit, 200000), 422, 'budget_exceeded', 'Monthly co-writer token allowance exhausted');
-      await client.query('UPDATE provider_budgets SET period=$2,charged_tokens=$3,reserved_tokens=reserved_tokens+13500 WHERE church_id=$1', [ctx.churchId, period, budget.charged_tokens]);
+      demand(budget.charged_tokens + budget.reserved_tokens + reservation <= Math.min(budget.monthly_limit, 200000), 422, 'budget_exceeded', 'Monthly co-writer token allowance exhausted');
+      await client.query('UPDATE provider_budgets SET period=$2,charged_tokens=$3,reserved_tokens=reserved_tokens+$4 WHERE church_id=$1', [ctx.churchId, period, budget.charged_tokens,reservation]);
       const id = randomUUID();
-      await client.query("INSERT INTO cowriter_requests(church_id,id,conversation_id,actor_id,request_key,request_hash,kind,status,base_revision_id,source_id,source_hash,profile_version,budget_period) VALUES($1,$2,$3,$4,$5,$6,$7,'running',$8,$9,$10,$11,$12)", [ctx.churchId, id, conv.id, ctx.userId, requestKey, requestHash, input.kind, input.baseRevisionId, reviewed?.id ?? null, reviewed?.sha256 ?? null, profileVersion, period]);
-      return { id, period, context, history, reviewed, profile, profileVersion };
+      await client.query("INSERT INTO cowriter_requests(church_id,id,conversation_id,actor_id,request_key,request_hash,kind,status,base_revision_id,source_id,source_hash,profile_version,budget_period,reservation) VALUES($1,$2,$3,$4,$5,$6,$7,'running',$8,$9,$10,$11,$12,$13)", [ctx.churchId, id, conv.id, ctx.userId, requestKey, requestHash, input.kind, input.baseRevisionId, reviewed?.id ?? null, reviewed?.sha256 ?? null, profileVersion, period,reservation]);
+      return { id, period, context, history, reviewed, profile, profileVersion,reservation };
     });
     if (reserved.previous) return reply.send(view(reserved.previous));
     const adapter = new CowriterAdapter(config);
-    let result: unknown; let charged = 13500; let error: string | null = null;
+    let result: unknown; let charged = reserved.reservation; let error: string | null = null;let managerPlan:ProposedManagerPlan|null=null;let managerLedger:ManagerLedger={rounds:0,stalls:0,completed:[]};
     try {
       if (input.kind === 'draft') {
+        if(managerEnabled){
+          demand(reserved.reviewed,422,'source_required','A reviewed source is required for a managed rewrite');
+          const planned=await new CowriterManagerPlanner(config).plan({request:input.task,history:reserved.history!.slice(-8).map(message=>({role:message.role==='assistant'?'assistant':'user',text:message.content.slice(0,1000)})),scope:{selectedStudyId:ctx.studyId,seriesId:null,allowedStudyIds:[ctx.studyId],allowedSourceIds:[reserved.reviewed.id],allowedDates:[reserved.context!.selectedDate],explicitPublishIntent:false},selectedStudies:[{id:ctx.studyId,date:reserved.context!.selectedDate,title:reserved.context!.selectedStudy.title}],teachingProfile:reserved.profile!.slice(0,4000)});
+          managerPlan=planned.plan;
+          managerLedger=selectedRewriteLedger(managerPlan,ctx.studyId,input.baseRevisionId,reserved.reviewed.id,reserved.reviewed.text,reserved.profileVersion!);
+          charged=planned.usage.inputTokens+planned.usage.outputTokens+13500;
+        }
         const aiInput: AIRequest = { workflow: 'study_draft', explicitAction: true, task: `${input.task}\nRevise the selected existing study for ${reserved.context!.selectedDate}. Return a proposal for review, not a new study or series. Keep the body concise and all fields within 1500 output tokens.`, baseRevisionId: input.baseRevisionId, profile: reserved.profile!, profileVersion: reserved.profileVersion!, sources: [{ revisionId: reserved.reviewed!.id, spans: [{ id: 'transcript', text: reserved.reviewed!.text.slice(0,4000) }] }], budget: { reservedInputTokens: 12000, reservedOutputTokens: 1500 } };
         const proposal = await adapter.propose(aiInput); result = { proposal, text: 'Draft proposal ready for review. Your study has not changed.', usage: proposal.provenance.usage };
-        charged = proposal.provenance.usage.inputTokens + proposal.provenance.usage.outputTokens;
+        charged = proposal.provenance.usage.inputTokens + proposal.provenance.usage.outputTokens+(managerEnabled?charged-13500:0);
       } else {
         const response = await adapter.chat({ task: input.kind === 'weekly' ? `${input.task}\nCreate a read-only outline for exactly these dates: ${reserved.context!.selectedDates.join(', ')}. Do not claim any draft was saved.` : input.task, context: reserved.context, history: reserved.history! });
         result = response; charged = response.usage.inputTokens + response.usage.outputTokens;
@@ -215,8 +253,8 @@ export async function cowriterRoutes(app: FastifyInstance, database: Database, s
     try {
       await client.query('BEGIN');
       await client.query("SELECT set_config('app.church_id',$1,true),set_config('app.user_id',$2,true)", [ctx.churchId, ctx.userId]);
-      const finished = await client.query("UPDATE cowriter_requests SET status=$3,result=$4,error_message=$5,charged_tokens=$6,finished_at=now() WHERE church_id=$1 AND id=$2 AND status='running' RETURNING *", [ctx.churchId, reserved.id, error ? (charged === 13500 ? 'submission_unknown' : 'failed') : 'completed', JSON.stringify(result), error, charged]);
-      if (finished.rowCount) await client.query('UPDATE provider_budgets SET reserved_tokens=reserved_tokens-13500,charged_tokens=charged_tokens+$3 WHERE church_id=$1 AND period=$2 AND reserved_tokens>=13500', [ctx.churchId, reserved.period, charged]);
+      const finished = await client.query("UPDATE cowriter_requests SET status=$3,result=$4,error_message=$5,charged_tokens=$6,manager_plan=$7::jsonb,manager_ledger=$8::jsonb,finished_at=now() WHERE church_id=$1 AND id=$2 AND status='running' RETURNING *", [ctx.churchId, reserved.id, error ? 'submission_unknown' : 'completed', JSON.stringify(result), error, charged,managerPlan?JSON.stringify(managerPlan):null,JSON.stringify(managerLedger)]);
+      if (finished.rowCount) await client.query('UPDATE provider_budgets SET reserved_tokens=reserved_tokens-$3,charged_tokens=charged_tokens+$4 WHERE church_id=$1 AND period=$2 AND reserved_tokens>=$3', [ctx.churchId, reserved.period,reserved.reservation,charged]);
       await client.query('COMMIT');
       demand(finished.rowCount, 409, 'request_expired', 'Request expired; inspect its status before retrying');
       // Do not return private output after membership loss.
@@ -252,7 +290,13 @@ export async function cowriterRoutes(app: FastifyInstance, database: Database, s
       if (selection.fields) demand(selection.fields.every(path => result.proposal!.fields.some(field => field.path === path)), 422, 'field_unavailable', 'Select only fields included in this proposal');
       for (const field of result.proposal.fields) if (!selection.fields || selection.fields.includes(field.path as typeof studyFields[number])) payload[field.path === 'smsPreview' ? 'outboundPreview' : field.path] = field.suggestion;
       const updated = await saveRevision(client, aggregate, member, { baseRevisionId: row.base_revision_id, payload });
-      await client.query("UPDATE cowriter_requests SET status='adopted' WHERE church_id=$1 AND id=$2", [ctx.churchId, id]);
+      let ledger=managerLedgerSchema.parse(row.manager_ledger);
+      if(row.manager_plan){
+        const task=row.manager_plan.tasks.find(item=>item.action==='revise_study'&&item.targetId===ctx.studyId);
+        demand(task&&task.dependsOn.every(dependency=>ledger.completed.includes(dependency)),409,'manager_dependencies_pending','The managed rewrite evidence is incomplete');
+        if(!ledger.completed.includes(task.id))ledger=managerLedgerSchema.parse({...ledger,completed:[...ledger.completed,task.id],artifacts:[...(ledger.artifacts??[]),{taskId:task.id,artifactId:updated.headRevisionId}]});
+      }
+      await client.query("UPDATE cowriter_requests SET status='adopted',manager_ledger=$3::jsonb WHERE church_id=$1 AND id=$2", [ctx.churchId, id,JSON.stringify(ledger)]);
       await audit(client, ctx.churchId, ctx.userId, 'cowriter.proposal_adopted', ctx.studyId, { requestId: id, revisionId: updated.headRevisionId, sourceId: row.source_id, sourceHash: row.source_hash });
       reply.header('ETag', updated.etag); return updated;
     });
