@@ -358,6 +358,13 @@ test('guided workflow plans, resumes, stages and atomically saves complete priva
     await assert.rejects(db.transaction(graceId,'contributor',(client,member)=>executeManagerReviewRequest(client,member,graceId,managedId,reviewPlan,'request_one',edited.revisionId,'admin','Old draft',randomUUID())),/current revision/i);
     await assert.rejects(db.transaction(graceId,'second',(client,member)=>executeManagerReviewRequest(client,member,graceId,managedId,reviewPlan,'request_one',attached.revisionId,'admin','Foreign actor',randomUUID())),/unavailable/i);
     assert.equal((await admin.query('SELECT manager_ledger FROM study_workflows WHERE id=$1',[managedId])).rows[0].manager_ledger.completed.includes('request_one'),true);
+    const failurePlan={intent:'add_visual' as const,desiredEndState:'Record a failed image candidate',assumptions:[],tasks:[{id:'image_three',action:'generate_image' as const,dependsOn:[],targetId:moveTarget.contentId,date:null}]};
+    await admin.query('UPDATE study_workflows SET manager_plan=$2::jsonb WHERE id=$1',[managedId,JSON.stringify(failurePlan)]);
+    const failedCandidate=await db.transaction(graceId,'contributor',(client,member)=>executeManagerImage(client,member,graceId,managedId,failurePlan,'image_three',{prompt:'A third quiet path'},randomUUID()));
+    await admin.query("UPDATE study_image_tasks SET state='failed',error_code='IMAGE_TASK_FAILED' WHERE id=$1",[failedCandidate.taskId]);
+    assert.equal(await recoverManagerImageArtifacts(db),1);
+    assert.equal(await recoverManagerImageArtifacts(db),0);
+    assert.deepEqual((await admin.query('SELECT manager_ledger FROM study_workflows WHERE id=$1',[managedId])).rows[0].manager_ledger.failed.find((item:{taskId:string})=>item.taskId==='image_three'),{taskId:'image_three',code:'image_task_failed'});
   }finally{for(const [key,value] of Object.entries(imageEnv)){if(value===undefined)delete process.env[key];else process.env[key]=value;}}
 
 });

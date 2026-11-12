@@ -4,7 +4,7 @@ import type { Database } from '../infrastructure/database.js';
 import { AzureImageObjectStore, imageBlobKey, studyImageStorageConfig, type ImageObjectStore } from '../integrations/study-image-storage.js';
 import { StudyImageProvider, studyImageConfig } from '../integrations/study-images.js';
 import { IntegrationError } from '../integrations/errors.js';
-import { reconcileManagerImage, recoverManagerImageArtifacts } from './cowriter-manager-tools.js';
+import { reconcileManagerImage, reconcileManagerImageTerminal, recoverManagerImageArtifacts } from './cowriter-manager-tools.js';
 
 interface ImageTask {church_id:string;id:string;content_id:string;actor_id:string;kind:'generate'|'edit';prompt:string;source_asset_id:string|null;attempts:number}
 
@@ -58,10 +58,11 @@ export async function runStudyImageTasks(database:Database,provider?:StudyImageP
       if(uploadedKey){try{await store.remove(uploadedKey);}catch{/* Log without source data; orphan cleanup is an operator task. */}}
       const rateLimited=error instanceof IntegrationError&&error.code==='IMAGE_RATE_LIMITED';
       const code=error instanceof IntegrationError?error.code:'IMAGE_TASK_FAILED';
+      const next=rateLimited&&task.attempts<3?'queued':'failed';
       await churchTransaction(database,churchId,async client=>{
-        const next=rateLimited&&task.attempts<3?'queued':'failed';
         await client.query("UPDATE study_image_tasks SET state=$3,error_code=$4,next_at=CASE WHEN $3='queued' THEN now()+($5::integer*interval '1 second') ELSE next_at END,updated_at=now() WHERE church_id=$1 AND id=$2 AND state='running'",[churchId,task.id,next,code,rateLimited?Math.max(31,error.retryAfterSeconds??60):0]);
       });
+      if(next==='failed')try{await reconcileManagerImageTerminal(database,churchId,task.actor_id,task.id,task.content_id);}catch{console.error('Manager image terminal reconciliation failed');}
     }
     return {steps:1};
   }

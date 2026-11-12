@@ -153,11 +153,38 @@ export async function reconcileManagerImage(database:Database,churchId:string,ac
   });
 }
 
+export async function reconcileManagerImageTerminal(database:Database,churchId:string,actorId:string,imageTaskId:string,contentId:string){
+  await database.transaction(churchId,actorId,async(client,member)=>{
+    requireCapability(member,'workspace:read');
+    const image=(await client.query("SELECT state,error_code FROM study_image_tasks WHERE church_id=$1 AND id=$2 AND actor_id=$3 AND content_id=$4 AND state IN ('failed','canceled')",[churchId,imageTaskId,actorId,contentId])).rows[0] as {state:'failed'|'canceled';error_code:string|null}|undefined;
+    demand(image,404,'image_task_unavailable','Terminal image task unavailable');
+    const rows=(await client.query("SELECT id,manager_plan,manager_ledger FROM study_workflows WHERE church_id=$1 AND actor_id=$2 AND state<>'erased' AND manager_ledger @> $3::jsonb FOR UPDATE",[churchId,actorId,JSON.stringify({artifacts:[{artifactId:imageTaskId}]})])).rows;
+    for(const row of rows){
+      const ledger=managerLedgerSchema.parse(row.manager_ledger);
+      const matching=ledger.artifacts?.find(item=>item.artifactId===imageTaskId);
+      const task=(row.manager_plan as ProposedManagerPlan|null)?.tasks.find(item=>item.id===matching?.taskId);
+      if(!matching||task?.action!=='generate_image'||task.targetId!==contentId||ledger.completed.includes(task.id))continue;
+      if(image.state==='canceled'){
+        if(ledger.canceled?.includes(task.id))continue;
+        await client.query('UPDATE study_workflows SET manager_ledger=$3::jsonb WHERE church_id=$1 AND id=$2',[churchId,row.id,JSON.stringify(managerLedgerSchema.parse({...ledger,canceled:[...(ledger.canceled??[]),task.id]}))]);
+      }else{
+        if(ledger.failed?.some(item=>item.taskId===task.id))continue;
+        const code=(image.error_code??'image_task_failed').toLowerCase().replace(/[^a-z0-9_]/g,'_').slice(0,80);
+        await client.query('UPDATE study_workflows SET manager_ledger=$3::jsonb WHERE church_id=$1 AND id=$2',[churchId,row.id,JSON.stringify(managerLedgerSchema.parse({...ledger,failed:[...(ledger.failed??[]),{taskId:task.id,code}]}))]);
+      }
+    }
+  });
+}
+
 export async function recoverManagerImageArtifacts(database:Database):Promise<number>{
-  const candidates=(await database.pool.query('SELECT * FROM study_manager_image_recovery_candidates()')).rows as {church_id:string;actor_id:string;task_id:string;asset_id:string;content_id:string}[];
+  const candidates=(await database.pool.query('SELECT * FROM study_manager_image_recovery_candidates()')).rows as {church_id:string;actor_id:string;task_id:string;asset_id:string|null;content_id:string;state:'completed'|'failed'|'canceled'}[];
   let recovered=0;
   for(const candidate of candidates){
-    try{await reconcileManagerImage(database,candidate.church_id,candidate.actor_id,candidate.task_id,candidate.asset_id,candidate.content_id);recovered++;}
+    try{
+      if(candidate.state==='completed'&&candidate.asset_id)await reconcileManagerImage(database,candidate.church_id,candidate.actor_id,candidate.task_id,candidate.asset_id,candidate.content_id);
+      else await reconcileManagerImageTerminal(database,candidate.church_id,candidate.actor_id,candidate.task_id,candidate.content_id);
+      recovered++;
+    }
     catch{console.error('Manager image recovery deferred');}
   }
   return recovered;
