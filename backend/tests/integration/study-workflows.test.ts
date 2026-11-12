@@ -350,8 +350,10 @@ test('guided workflow plans, resumes, stages and atomically saves complete priva
     const approvedResearch=await db.transaction(graceId,'contributor',(client,member)=>executeManagerRead(client,member,graceId,managed.managerPlan,'approved')) as {studies:{id:string;revisionId:string}[];humanReviewRequired:boolean};
     assert.equal(approvedResearch.studies.some(item=>item.id===managed.mapping[2].contentId),true);
     assert.equal(approvedResearch.humanReviewRequired,true);
+    await assert.rejects(db.transaction(riversideId,'admin',(client,member)=>executeManagerRead(client,member,riversideId,managed.managerPlan,'approved')),/unavailable/i);
     const theology=await db.transaction(graceId,'contributor',(client,member)=>executeManagerTool(client,member,graceId,managedId,managed.managerPlan,{kind:'theology',taskId:'theology'})) as {humanReviewRequired:boolean;approvedRevisionIds:string[];flags:string[]};
     assert.equal(theology.humanReviewRequired,true);assert.ok(theology.approvedRevisionIds.length>0);assert.ok(theology.flags.includes('pastoral_review_required'));
+    await assert.rejects(db.transaction(graceId,'second',(client,member)=>executeManagerTool(client,member,graceId,managedId,managed.managerPlan,{kind:'theology',taskId:'theology'})),/unavailable/i);
     await tick();managed=(await inject('contributor','/'+managedId)).json();
     const beforeMoveRevisions=managed.mapping.slice(0,2).map((item:{revisionId:string})=>item.revisionId);
     const moveConversation=await inject('contributor',`/${managedId}/discuss`,{version:managed.version,task:'Move the first saved study to 2035-02-02 and reschedule the second saved study to 2035-02-04.'});
