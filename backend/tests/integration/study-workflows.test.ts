@@ -274,5 +274,10 @@ test('guided workflow plans, resumes, stages and atomically saves complete priva
   await assert.rejects(db.transaction(graceId,'contributor',(client,member)=>executeManagerRevision(client,member,graceId,managedId,editPlan,'edit_one',currentEdit.head_revision_id,editedPayload,randomUUID())),/changed/i);
   await assert.rejects(db.transaction(graceId,'second',(client,member)=>executeManagerRevision(client,member,graceId,managedId,editPlan,'edit_one',currentEdit.head_revision_id,editedPayload,randomUUID())),/unavailable/i);
   assert.equal((await admin.query('SELECT payload->>\'title\' AS title FROM revisions WHERE id=$1',[edited.revisionId])).rows[0].title,'A revised study title');
+  const readinessPlan={intent:'answer' as const,desiredEndState:'Show current readiness',assumptions:[],tasks:[{id:'readiness',action:'check_readiness' as const,dependsOn:[],targetId:moveTarget.contentId,date:null}]};
+  const readiness=await db.transaction(graceId,'contributor',(client,member)=>executeManagerRead(client,member,graceId,readinessPlan,'readiness'));
+  assert.equal(readiness.artifactId,edited.revisionId);
+  assert.deepEqual(readiness.missingFields,[]);
+  await assert.rejects(db.transaction(riversideId,'admin',(client,member)=>executeManagerRead(client,member,riversideId,readinessPlan,'readiness')),/not found/i);
 
 });

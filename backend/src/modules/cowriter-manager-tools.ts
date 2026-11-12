@@ -25,6 +25,17 @@ export async function executeManagerRead(client:PoolClient,member:Membership,chu
     const study=await aggregateDto(client,aggregate);
     return {action:task.action,artifactId:study.headRevisionId,study};
   }
+  if(task.action==='check_readiness'){
+    demand(task.targetId,422,'study_required','Choose a study');
+    const aggregate=await loadAggregate(client,churchId,task.targetId,'content');
+    const study=await aggregateDto(client,aggregate);
+    const payload=study.head?.payload as Record<string,unknown>|undefined;
+    const required=['title','body','reflection','discussionQuestion','application'];
+    const missingFields=required.filter(field=>typeof payload?.[field]!=='string'||!String(payload[field]).trim());
+    if(!Array.isArray(payload?.references)||payload.references.length===0)missingFields.push('references');
+    const pending=(await client.query("SELECT id FROM study_review_requests WHERE church_id=$1 AND content_id=$2 AND revision_id=$3 AND status='pending' ORDER BY created_at DESC LIMIT 1",[churchId,study.id,study.headRevisionId])).rows[0];
+    return {action:task.action,artifactId:study.headRevisionId,contentId:study.id,revisionId:study.headRevisionId,status:study.status,missingFields,approvalId:study.approvalId,pendingReviewId:pending?.id??null};
+  }
   demand(false,422,'manager_tool_unavailable','This manager read action is not available');
 }
 
