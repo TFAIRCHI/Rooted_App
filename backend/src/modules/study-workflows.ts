@@ -14,7 +14,7 @@ import { resolveCivilTime } from '../integrations/time.js';
 import { resolveKjv } from '../integrations/kjv.js';
 import { extendGraph, initialGraph, markOpenTasks, orchestrationGraph, plannedGraph, readyToRun, requeueFailedTasks, saveGraph, updateTask, type OrchestrationGraph } from './cowriter-orchestration.js';
 import { CowriterManagerPlanner, managerLedgerSchema, validateManagerPlan, type ManagerPlannerInput, type ManagerPlannerResult } from './cowriter-manager-plan.js';
-import { executeManagerImage, executeManagerMove, executeManagerRead, executeManagerScriptureCheck } from './cowriter-manager-tools.js';
+import { executeManagerImage, executeManagerMove, executeManagerRead, executeManagerRevision, executeManagerScriptureCheck, executeManagerTheologyReview } from './cowriter-manager-tools.js';
 import { slotEtag } from './study-lifecycle.js';
 
 export interface WorkflowRow {
@@ -32,6 +32,15 @@ interface SourceRow {id:string;text:string;sha256:string;allowed_references:stri
 interface ManagerJobRequest {input:ManagerPlannerInput;reservation:number}
 interface JobRow {church_id:string;id:string;run_id:string;actor_id:string;kind:'manager'|'plan'|'day';local_date:string|null;run_version:number;prepared:WorkflowModelRequest|ManagerJobRequest;reservation:number;period:string;state:string;result:WorkflowModelResult|ManagerPlannerResult|null}
 export type WorkflowRuntime=()=>OpenAIConfig;
+function activityPayload(payload:Record<string,unknown>,request:string){
+  const references=Array.isArray(payload.references)?payload.references.filter((item):item is string=>typeof item==='string'):[];
+  const reference=references.find(item=>!!resolveKjv(item));
+  demand(reference,422,'activity_reference_required','The selected study needs a verified KJV reference before adding an activity');
+  const title=String(payload.title??'This study').trim().slice(0,180)||'This study';
+  const application=String(payload.application??'Take the next faithful step').trim().slice(0,180)||'Take the next faithful step';
+  if(/\bmatching\b/i.test(request))return {...payload,matching:{type:'matching',prompt:'Match each study element with its verified value.',pairs:[{left:'Scripture passage',right:reference},{left:'Study title',right:title},{left:'Application step',right:application}],explanation:`These answers come from the current saved study and its verified ${reference} reference.`,reference}};
+  return {...payload,quiz:{type:'multiple_choice',prompt:'Which Scripture reference is listed as the grounding passage for this study?',choices:[reference,'No Scripture reference is listed','The passage is not identified'],correctIndex:0,explanation:`The current saved study explicitly lists ${reference} as a grounding passage.`,reference}};
+}
 function pendingPlan(run:WorkflowRow,plan:WorkflowPlan):WorkflowPlan {
   return run.sequential?{...plan,days:plan.days.slice(run.mapping.length)}:plan;
 }
@@ -203,15 +212,17 @@ export async function queuePlan(client:PoolClient,member:Membership,run:Workflow
   const explicitMove=/\b(?:move|reschedule|change (?:the )?date)\b/i.test(task);
   const explicitReview=/\b(?:prepare|request|submit)\b.{0,80}\b(?:review|approval|publication)\b/i.test(task);
   const explicitPublish=/\bpublish\b/i.test(task);
+  const explicitActivity=/\b(?:add|create|make|include|replace)\b.{0,80}\b(?:quiz|matching|activity|review questions?)\b/i.test(task);
+  const explicitResearch=/\b(?:research|compare|reconcile|investigate)\b/i.test(task);
   const allowedDates=[...new Set([...task.matchAll(/\b\d{4}-\d{2}-\d{2}\b/g)].map(match=>match[0]))].filter(date=>{const parsed=Date.parse(date+'T00:00:00Z');return Number.isFinite(parsed)&&new Date(parsed).toISOString().slice(0,10)===date;}).slice(0,21);
-  const managerEnabled=process.env.STUDY_COWRITER_MANAGER_ENABLED==='true'&&source.allowed_references.length>0&&(!conversationOnly||explicitImage||explicitMove||run.mapping.length>0&&(explicitReview||explicitPublish));
+  const managerEnabled=process.env.STUDY_COWRITER_MANAGER_ENABLED==='true'&&source.allowed_references.length>0&&(!conversationOnly||explicitImage||explicitMove||explicitResearch||run.mapping.length>0&&(explicitReview||explicitPublish||explicitActivity));
   const previousLedger=managerLedgerSchema.parse(run.manager_ledger);
   const managerRetry=managerEnabled&&['failed','paused_conflict'].includes(run.state);
   const rounds=managerEnabled?previousLedger.rounds+1:previousLedger.rounds;
   const stalls=managerRetry?previousLedger.stalls+1:previousLedger.stalls;
   demand(!managerEnabled||rounds<=12,422,'manager_round_limit','This Co-Writer request reached its planning limit. Start a new request.');
   demand(!managerRetry||stalls<=3,422,'manager_stall_limit','This Co-Writer request failed repeatedly. Start a new request after reviewing the cause.');
-  const managerRequest:ManagerJobRequest={input:{request:task,history:run.messages.slice(-8).map(message=>({role:message.role,text:message.text.slice(0,1000)})),scope:{selectedStudyId:null,seriesId:run.series_id,allowedStudyIds:run.mapping.map(item=>item.contentId),allowedSourceIds:[source.id],allowedDates,explicitPublishIntent:explicitPublish},selectedStudies:run.mapping.map(item=>({id:item.contentId,date:item.date,title:run.plan?.days.find(day=>day.date===item.date)?.title??'Saved study'}))},reservation:13200};
+  const managerRequest:ManagerJobRequest={input:{request:task,history:run.messages.slice(-8).map(message=>({role:message.role,text:message.text.slice(0,1000)})),scope:{selectedStudyId:null,seriesId:run.series_id,allowedStudyIds:run.mapping.map(item=>item.contentId),allowedSourceIds:[source.id],allowedDates,explicitPublishIntent:explicitPublish},selectedStudies:run.mapping.map(item=>({id:item.contentId,date:item.date,title:run.plan?.days.find(day=>day.date===item.date)?.title??'Saved study'})),teachingProfile:run.profile.slice(0,4000)},reservation:13200};
   await reserveJobs(client,run,managerEnabled?[{kind:'manager',date:null,request:managerRequest},{kind:'plan',date:null,request}]:[{kind:'plan',date:null,request}]);
   await client.query("UPDATE study_workflows SET state='plan_queued',confirmation=NULL,error=NULL,manager_plan=NULL,manager_ledger=$4::jsonb,messages=messages||$3::jsonb,updated_at=now() WHERE church_id=$1 AND id=$2",[run.church_id,run.id,JSON.stringify([{role:'user',text:task}]),JSON.stringify({rounds,stalls,completed:[]})]);
 }
@@ -437,14 +448,17 @@ export async function runStudyWorkflows(database:Database,runtime:WorkflowRuntim
           validateManagerPlan(managerResult.plan,managerRequest.scope);
           const explicitImage=/\b(?:generate|create|replace|edit)\b.{0,80}\b(?:image|illustration|picture)\b/i.test(managerRequest.request);
           const explicitMove=/\b(?:move|reschedule|change (?:the )?date)\b/i.test(managerRequest.request);
+          const explicitActivity=/\b(?:add|create|make|include|replace)\b.{0,80}\b(?:quiz|matching|activity|review questions?)\b/i.test(managerRequest.request);
           demand(explicitImage||!managerResult.plan.tasks.some(task=>task.action==='generate_image'),422,'image_intent_required','Image generation requires an explicit user request');
           demand(explicitMove||!managerResult.plan.tasks.some(task=>task.action==='move_study'),422,'move_intent_required','Moving a study requires an explicit user request');
+          demand(explicitActivity||!managerResult.plan.tasks.some(task=>task.action==='create_activity'),422,'activity_intent_required','Creating an activity requires an explicit user request');
           const completed:string[]=[];const artifacts:{taskId:string;artifactId:string}[]=[];
           for(let pass=0;pass<managerResult.plan.tasks.length;pass++){
             let progressed=false;
             for(const task of managerResult.plan.tasks){
-              if(completed.includes(task.id)||!['read_source','read_study','read_calendar','check_readiness','verify_scripture'].includes(task.action)||!task.dependsOn.every(id=>completed.includes(id)))continue;
-              const read=task.action==='verify_scripture'?await executeManagerScriptureCheck(client,member,run.church_id,run.id,managerResult.plan,task.id):await executeManagerRead(client,member,run.church_id,managerResult.plan,task.id);
+              if(completed.includes(task.id)||!['read_source','read_study','search_approved_studies','read_calendar','check_readiness','verify_scripture','review_theology'].includes(task.action)||!task.dependsOn.every(id=>completed.includes(id)))continue;
+              if(task.action==='review_theology')await client.query('UPDATE study_workflows SET manager_ledger=$3::jsonb WHERE church_id=$1 AND id=$2',[run.church_id,run.id,JSON.stringify(managerLedgerSchema.parse({...managerLedgerSchema.parse(run.manager_ledger),completed,artifacts}))]);
+              const read=task.action==='verify_scripture'?await executeManagerScriptureCheck(client,member,run.church_id,run.id,managerResult.plan,task.id):task.action==='review_theology'?await executeManagerTheologyReview(client,member,run.church_id,run.id,managerResult.plan,task.id):await executeManagerRead(client,member,run.church_id,managerResult.plan,task.id);
               completed.push(task.id);artifacts.push({taskId:task.id,artifactId:read.artifactId});progressed=true;
             }
             if(!progressed)break;
@@ -492,6 +506,25 @@ export async function runStudyWorkflows(database:Database,runtime:WorkflowRuntim
               if(!progressed)break;
             }
           }
+          if(explicitActivity){
+            for(const task of managerResult.plan.tasks.filter(item=>item.action==='create_activity'&&item.targetId)){
+              const current=managerLedgerSchema.parse((await client.query('SELECT manager_ledger FROM study_workflows WHERE church_id=$1 AND id=$2',[run.church_id,run.id])).rows[0].manager_ledger);
+              if(current.completed.includes(task.id)||current.failed?.some(item=>item.taskId===task.id)||!task.dependsOn.every(id=>current.completed.includes(id)))continue;
+              await client.query('SAVEPOINT manager_activity');
+              try{
+                const head=(await client.query('SELECT a.head_revision_id,r.payload FROM aggregates a JOIN revisions r ON r.church_id=a.church_id AND r.id=a.head_revision_id WHERE a.church_id=$1 AND a.id=$2',[run.church_id,task.targetId])).rows[0];
+                demand(head,404,'manager_study_unavailable','Selected study is unavailable');
+                const result=await executeManagerRevision(client,member,run.church_id,run.id,managerResult.plan,task.id,head.head_revision_id,activityPayload(head.payload as Record<string,unknown>,managerRequest.request),`${currentJob.id}:${task.id}`);
+                const live=(await client.query('SELECT mapping FROM study_workflows WHERE church_id=$1 AND id=$2',[run.church_id,run.id])).rows[0];
+                await client.query('UPDATE study_workflows SET mapping=$3::jsonb WHERE church_id=$1 AND id=$2',[run.church_id,run.id,JSON.stringify((live.mapping as WorkflowSummary['mapping']).map(item=>item.contentId===task.targetId?{...item,revisionId:result.revisionId}:item))]);
+                await client.query('RELEASE SAVEPOINT manager_activity');
+              }catch{
+                await client.query('ROLLBACK TO SAVEPOINT manager_activity');await client.query('RELEASE SAVEPOINT manager_activity');
+                const failed=managerLedgerSchema.parse((await client.query('SELECT manager_ledger FROM study_workflows WHERE church_id=$1 AND id=$2',[run.church_id,run.id])).rows[0].manager_ledger);
+                await client.query('UPDATE study_workflows SET manager_ledger=$3::jsonb WHERE church_id=$1 AND id=$2',[run.church_id,run.id,JSON.stringify(managerLedgerSchema.parse({...failed,failed:[...(failed.failed??[]),{taskId:task.id,code:'activity_failed'}]}))]);
+              }
+            }
+          }
           return;
         }
         await settleJob(client,currentJob,charged,'completed',null,result);
@@ -508,7 +541,9 @@ export async function runStudyWorkflows(database:Database,runtime:WorkflowRuntim
             const imageReady=run.manager_plan?.tasks.some(task=>task.action==='generate_image'&&ledger.completed.includes(task.id));
             const moves=run.manager_plan?.tasks.filter(task=>task.action==='move_study'&&ledger.completed.includes(task.id))??[];
             const moveFailures=run.manager_plan?.tasks.filter(task=>task.action==='move_study'&&ledger.failed?.some(item=>item.taskId===task.id))??[];
-            const reply=moves.length?`Moved ${moves.length} saved stud${moves.length===1?'y':'ies'} to ${moves.map(task=>task.date).join(', ')}. Each move created a new draft revision and renewed approval.${moveFailures.length?` ${moveFailures.length} move${moveFailures.length===1?' needs':'s need'} attention.`:''}`:imageReady?'The image candidate is ready for review. Add alt text to attach it to the draft.':imageQueued?'The image candidate is queued. Review it before attaching it to a draft.':result.reply??'The saved studies remain unchanged. Open a study to review or edit it.';
+            const activities=run.manager_plan?.tasks.filter(task=>task.action==='create_activity'&&ledger.completed.includes(task.id))??[];
+            const activityFailures=run.manager_plan?.tasks.filter(task=>task.action==='create_activity'&&ledger.failed?.some(item=>item.taskId===task.id))??[];
+            const reply=moves.length?`Moved ${moves.length} saved stud${moves.length===1?'y':'ies'} to ${moves.map(task=>task.date).join(', ')}. Each move created a new draft revision and renewed approval.${moveFailures.length?` ${moveFailures.length} move${moveFailures.length===1?' needs':'s need'} attention.`:''}`:activities.length?`Added a verified passage-based activity to ${activities.length} saved stud${activities.length===1?'y':'ies'}. Each change created a new draft revision and renewed approval.${activityFailures.length?` ${activityFailures.length} activity task${activityFailures.length===1?' needs':'s need'} attention.`:''}`:imageReady?'The image candidate is ready for review. Add alt text to attach it to the draft.':imageQueued?'The image candidate is queued. Review it before attaching it to a draft.':result.reply??'The saved studies remain unchanged. Open a study to review or edit it.';
             let graph=updateTask(run.orchestration??[],'plan','completed',result.responseId);
             const visual=run.manager_plan?.tasks.find(task=>task.action==='generate_image');
             if(visual){

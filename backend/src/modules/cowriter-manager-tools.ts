@@ -32,6 +32,16 @@ export async function executeManagerRead(client:PoolClient,member:Membership,chu
     const study=await aggregateDto(client,aggregate);
     return {action:task.action,artifactId:study.headRevisionId,study};
   }
+  if(task.action==='search_approved_studies'){
+    requireCapability(member,'ai:use');
+    demand(task.targetId,422,'source_required','Choose a reviewed source for approved-study research');
+    const source=(await client.query('SELECT allowed_references FROM study_workflow_sources WHERE church_id=$1 AND id=$2',[churchId,task.targetId])).rows[0];
+    demand(source,404,'source_unavailable','Reviewed source unavailable');
+    const references=(source.allowed_references as unknown[]).filter((item):item is string=>typeof item==='string').slice(0,20);
+    const rows=references.length?(await client.query("SELECT a.id,r.id AS revision_id,a.status,r.payload->>'title' AS title,r.payload->'references' AS references,left(r.payload->>'body',1000) AS excerpt FROM aggregates a JOIN revisions r ON r.church_id=a.church_id AND r.id=a.head_revision_id WHERE a.church_id=$1 AND a.kind='content' AND a.status IN ('approved','published') AND jsonb_exists_any(r.payload->'references',$2::text[]) ORDER BY r.created_at DESC,a.id LIMIT 20",[churchId,references])).rows:[];
+    const studies=rows.map(row=>({id:row.id,revisionId:row.revision_id,status:row.status,title:row.title,references:row.references,excerpt:row.excerpt}));
+    return {action:task.action,artifactId:hash(canonical({sourceId:task.targetId,references,studies})),sourceId:task.targetId,references,studies,humanReviewRequired:true};
+  }
   if(task.action==='check_readiness'){
     demand(task.targetId,422,'study_required','Choose a study');
     const aggregate=await loadAggregate(client,churchId,task.targetId,'content');
@@ -119,6 +129,24 @@ export async function executeManagerScriptureCheck(client:PoolClient,member:Memb
   demand(references.length>0&&readings.every(Boolean),422,'scripture_unverified','One or more source references cannot be verified against the local KJV text');
   const verified=readings.map(reading=>({reference:reading!.reference,digest:reading!.digest}));
   return {action:'verify_scripture' as const,artifactId:hash(canonical({sourceId:source.id,verified})),sourceId:source.id,verified};
+}
+
+export async function executeManagerTheologyReview(client:PoolClient,member:Membership,churchId:string,runId:string,plan:ProposedManagerPlan,taskId:string){
+  requireCapability(member,'workspace:read');requireCapability(member,'ai:use');
+  const task=plan.tasks.find(item=>item.id===taskId);
+  demand(task?.action==='review_theology',422,'manager_task_missing','Theology review is not in the current plan');
+  const run=(await client.query("SELECT actor_id,source_id,profile_hash,manager_ledger FROM study_workflows WHERE church_id=$1 AND id=$2 AND state<>'erased' AND expires_at>now()",[churchId,runId])).rows[0];
+  demand(run&&run.actor_id===member.userId,404,'manager_plan_unavailable','Current manager plan unavailable');
+  const ledger=managerLedgerSchema.parse(run.manager_ledger);
+  demand(task.dependsOn.every(id=>ledger.completed.includes(id)),409,'manager_dependencies_pending','Complete source and Scripture evidence before theology review');
+  const source=(await client.query('SELECT allowed_references FROM study_workflow_sources WHERE church_id=$1 AND id=$2',[churchId,run.source_id])).rows[0];
+  demand(source,404,'source_unavailable','Reviewed source unavailable');
+  const references=(source.allowed_references as unknown[]).filter((item):item is string=>typeof item==='string').slice(0,20);
+  const approvedRevisionIds=references.length?(await client.query("SELECT r.id FROM aggregates a JOIN revisions r ON r.church_id=a.church_id AND r.id=a.head_revision_id WHERE a.church_id=$1 AND a.kind='content' AND a.status IN ('approved','published') AND jsonb_exists_any(r.payload->'references',$2::text[]) ORDER BY r.created_at DESC,r.id LIMIT 20",[churchId,references])).rows.map(row=>row.id as string):[];
+  let selectedRevisionId:string|null=null;
+  if(task.targetId)selectedRevisionId=(await client.query("SELECT head_revision_id FROM aggregates WHERE church_id=$1 AND id=$2 AND kind='content'",[churchId,task.targetId])).rows[0]?.head_revision_id??null;
+  const evidence={sourceId:run.source_id,profileHash:run.profile_hash,references,approvedRevisionIds,selectedRevisionId,humanReviewRequired:true,flags:['pastoral_review_required','interpretive_claims_not_human_approved']};
+  return {action:'review_theology' as const,artifactId:hash(canonical(evidence)),...evidence};
 }
 
 export async function executeManagerImage(client:PoolClient,member:Membership,churchId:string,runId:string,plan:ProposedManagerPlan,taskId:string,input:StudyImageQueueInput,idempotencyKey:string){
@@ -240,6 +268,7 @@ export async function executeManagerPublish(client:PoolClient,member:Membership,
 export type ManagerToolCommand=
   |{kind:'read';taskId:string}
   |{kind:'scripture';taskId:string}
+  |{kind:'theology';taskId:string}
   |{kind:'move';taskId:string;slotEtag:string;idempotencyKey:string}
   |{kind:'revision';taskId:string;baseRevisionId:string;payload:unknown;idempotencyKey:string}
   |{kind:'image';taskId:string;input:StudyImageQueueInput;idempotencyKey:string}
@@ -250,8 +279,9 @@ export async function executeManagerTool(client:PoolClient,member:Membership,chu
   const action=plan.tasks.find(task=>task.id===command.taskId)?.action;
   demand(action,422,'manager_task_missing','The requested manager task is unavailable');
   switch(command.kind){
-    case 'read':demand(['read_source','read_study','read_calendar','check_readiness'].includes(action),422,'manager_tool_mismatch','This task is not a read action');return executeManagerRead(client,member,churchId,plan,command.taskId);
+    case 'read':demand(['read_source','read_study','search_approved_studies','read_calendar','check_readiness'].includes(action),422,'manager_tool_mismatch','This task is not a read action');return executeManagerRead(client,member,churchId,plan,command.taskId);
     case 'scripture':demand(action==='verify_scripture',422,'manager_tool_mismatch','This task is not a Scripture check');return executeManagerScriptureCheck(client,member,churchId,runId,plan,command.taskId);
+    case 'theology':demand(action==='review_theology',422,'manager_tool_mismatch','This task is not a theology review');return executeManagerTheologyReview(client,member,churchId,runId,plan,command.taskId);
     case 'move':demand(action==='move_study',422,'manager_tool_mismatch','This task is not a study move');return executeManagerMove(client,member,churchId,runId,plan,command.taskId,command.slotEtag,command.idempotencyKey);
     case 'revision':demand(['revise_study','create_activity','attach_image'].includes(action),422,'manager_tool_mismatch','This task is not a study revision');return executeManagerRevision(client,member,churchId,runId,plan,command.taskId,command.baseRevisionId,command.payload,command.idempotencyKey);
     case 'image':demand(action==='generate_image',422,'manager_tool_mismatch','This task is not an image request');return executeManagerImage(client,member,churchId,runId,plan,command.taskId,command.input,command.idempotencyKey);
