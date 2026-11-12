@@ -23,12 +23,23 @@ test('manager plan selects narrow or broad specialists without granting authorit
 
 test('manager rejects invented targets, dangling dependencies and unauthorized publication',()=>{
   const base={intent:'revise_study',desiredEndState:'Update selected study',assumptions:[]};
+  assert.throws(()=>validateManagerPlan({...base,tasks:[task('read','read_study',[],study)]},{...scope,selectedStudyId:foreign}));
   assert.throws(()=>validateManagerPlan({...base,tasks:[task('edit','revise_study',[],foreign)]},scope));
   assert.throws(()=>validateManagerPlan({...base,tasks:[task('edit','revise_study',['missing'],study)]},scope));
   assert.throws(()=>validateManagerPlan({...base,tasks:[task('a','read_study',['b'],study),task('b','read_study',['a'],study)]},scope));
   assert.throws(()=>validateManagerPlan({...base,tasks:[task('publish','publish_study',[],study)]},scope));
   assert.throws(()=>validateManagerPlan({intent:'publish',desiredEndState:'Publish',assumptions:[],tasks:[task('ready','check_readiness',[],study),task('publish','publish_study',['ready'],study)]},scope));
   assert.throws(()=>validateManagerPlan({...base,tasks:[task('attach','attach_image',[],study)]},scope));
+  assert.throws(()=>validateManagerPlan({...base,tasks:[task('image','generate_image',[],foreign),task('attach','attach_image',['image'],study)]},{...scope,allowedStudyIds:[study,foreign]}));
+  assert.throws(()=>validateManagerPlan({intent:'reschedule',desiredEndState:'Move study',assumptions:[],tasks:[task('move','move_study',[],study)]},scope));
+});
+
+test('manager rejects provider usage above its reserved input ceiling',async()=>{
+  const planner=new CowriterManagerPlanner({apiKey:'fixture',model:'routine',fetch:async()=>new Response(JSON.stringify({
+    id:'over-budget',status:'completed',output:[{type:'message',role:'assistant',content:[{type:'output_text',text:JSON.stringify({intent:'answer',desiredEndState:'Show readiness',assumptions:[],tasks:[task('ready','check_readiness',[],study)]})}]}],
+    usage:{input_tokens:12001,output_tokens:100},
+  }),{status:200})});
+  await assert.rejects(planner.plan({request:'Show readiness',history:[],scope}),/usage is missing or exceeds/);
 });
 
 test('manager planner bounds context and validates a structured provider response',async()=>{
