@@ -18,6 +18,10 @@ export async function saveRevision(client: PoolClient, aggregate: AggregateRow, 
   if(aggregate.kind==='content'&&'matching' in payload&&payload.matching){
     demand(payload.references.includes(payload.matching.reference)&&!!resolveKjv(payload.matching.reference),422,'matching_reference_mismatch','The matching activity must use a valid passage listed in this study');
   }
+  if(aggregate.kind==='content'&&'image' in payload&&payload.image){
+    const asset=await client.query("SELECT 1 FROM study_image_assets WHERE church_id=$1 AND id=$2 AND content_id=$3 AND status IN ('proposed','attached')",[aggregate.church_id,payload.image.assetId,aggregate.id]);
+    demand(asset.rowCount,422,'image_asset_unavailable','Choose an image proposed for this study');
+  }
   if(aggregate.kind==='content'&&'scriptureReading' in payload){
     const reading=payload.scriptureReading;
     if(reading){

@@ -27,4 +27,5 @@ export const contentPayloadSchema = z.object({
   quiz:studyQuizSchema.optional(),
   matching:studyMatchingSchema.optional(),
   scriptureReading:z.object({reference:z.string().max(100),translation:z.literal('KJV'),edition:z.literal('1769'),source:z.string().max(100),digest:z.string().length(64),verses:z.array(z.object({number:z.number().int().positive(),text:z.string().min(1).max(2000)}).strict()).min(1).max(30),featuredVerse:z.number().int().positive()}).strict().optional(),
+  image:z.object({assetId:z.string().uuid(),altText:z.string().trim().min(10).max(500)}).strict().optional(),
 }).strict();

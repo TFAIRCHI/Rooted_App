@@ -12,6 +12,7 @@ import { canEditStudy } from "../lib/study-permissions";
 import { legacyRecoveryKey } from "../lib/drafts";
 import { StudyComposer } from "./study-composer";
 import { StudyCowriter } from "./study-cowriter";
+import { StudyImages } from "./study-images";
 import type { ContentPayload } from "../lib/generated/contracts";
 
 const fields = [
@@ -83,6 +84,7 @@ export function ContentEditor({
 }: ContentEditorProps) {
   const [content, setContent] = useState(initial);
   const [assist, setAssist] = useState(false);
+  const [imagesOpen,setImagesOpen]=useState(false);
   const [adoptionUndo, setAdoptionUndo] = useState<ContentDraft | null>(null);
   const [draft, setDraft] = useState<ContentDraft>(() =>
     draftFromContent(initial),
@@ -516,6 +518,8 @@ export function ContentEditor({
             edit={edit}
             disabled={!canEdit || busy}
           />
+          <button type="button" onClick={()=>setImagesOpen(open=>!open)}>{imagesOpen?"Close study images":"Create or edit a study image"}</button>
+          {imagesOpen&&<StudyImages churchId={churchId} content={content} csrf={session.csrfToken} canEdit={canEdit&&!busy} beforeAttach={save} onAttached={current=>{headRef.current=current;setContent(current);setDraft(draftFromContent(current));dirtyRef.current=false;setDirty(false);setStatus("Image attached to a new draft revision");}} />}
           {!draft.quiz&&canEdit&&<button type="button" disabled={busy} onClick={()=>edit("quiz",{type:"multiple_choice",prompt:"What does this passage teach?",choices:["First answer","Second answer","Third answer"],correctIndex:0,explanation:"Explain why this answer follows from the passage.",reference:draft.referencesText?.split("\n").map(item=>item.trim()).find(Boolean)??""})}>Add review quiz</button>}
           {draft.quiz&&<section className="reading-preview" aria-label="Review quiz editor"><h3>Review quiz</h3><p>Check the answer and passage before requesting approval. Changes create a new draft revision.</p><label>Question<input value={draft.quiz.prompt} maxLength={500} disabled={!canEdit||busy} onChange={event=>edit("quiz",{...draft.quiz!,prompt:event.target.value})} /></label>{draft.quiz.choices.map((choice,index)=><label key={index}>Choice {index+1}<input value={choice} maxLength={200} disabled={!canEdit||busy} onChange={event=>edit("quiz",{...draft.quiz!,choices:draft.quiz!.choices.map((item,choiceIndex)=>choiceIndex===index?event.target.value:item)})} /></label>)}<label>Correct answer<select value={draft.quiz.correctIndex} disabled={!canEdit||busy} onChange={event=>edit("quiz",{...draft.quiz!,correctIndex:Number(event.target.value)})}>{draft.quiz.choices.map((choice,index)=><option key={index} value={index}>{index+1} · {choice}</option>)}</select></label><label>Explanation<textarea value={draft.quiz.explanation} maxLength={1000} disabled={!canEdit||busy} onChange={event=>edit("quiz",{...draft.quiz!,explanation:event.target.value})} /></label><label>Passage reference<input value={draft.quiz.reference} maxLength={100} disabled={!canEdit||busy} onChange={event=>edit("quiz",{...draft.quiz!,reference:event.target.value})} /></label><button type="button" disabled={!canEdit||busy} onClick={()=>edit("quiz",null)}>Remove quiz</button></section>}
           {!draft.matching&&canEdit&&<button type="button" disabled={busy} onClick={()=>edit("matching",{type:"matching",prompt:"Match each idea to the passage.",pairs:[{left:"First idea",right:"First passage detail"},{left:"Second idea",right:"Second passage detail"},{left:"Third idea",right:"Third passage detail"}],explanation:"Explain how the passage supports these matches.",reference:draft.referencesText?.split("\n").map(item=>item.trim()).find(Boolean)??""})}>Add matching activity</button>}

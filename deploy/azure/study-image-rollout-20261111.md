@@ -1,0 +1,21 @@
+# Study image pilot rollout — 2026-11-11
+
+The owner completed the Portal setup for `proj-rooted-study-image-ai` (`gpt-image-2`, East US 2, Global Standard, 2 requests/minute) and private Blob storage `rootedstudyimages/study-images` (Central US). The `rooted-worker` identity has Storage Blob Data Contributor and `rooted-api` has Storage Blob Data Reader at the container scope. No application storage call or billable image request has been verified.
+
+## Release order
+
+Follow [the manual release process](ci-cd-process.md) with a new versioned backend image for the migration, API, and worker, and a new frontend image. Do not turn on the image feature until the migration and new app revisions are healthy. The migration is `backend/migrations/035_study_images.sql`; the old app can run against the additive schema during rollout.
+
+1. Run repository checks and build both images from the reviewed source. Record image digests and previous tags.
+2. Run the migration job once with the new backend image; require Succeeded and verify the `035_study_images.sql` migration applied.
+3. Update the API and worker revisions with `AZURE_STUDY_IMAGE_STORAGE_ACCOUNT=rootedstudyimages`. Keep existing app settings and managed identities. Confirm both apps still run inside the selected `snet-containerapps` network path.
+4. Add the image credential as an Azure Container App **secret on `rooted-worker` only**. Set the worker environment variable `AZURE_OPENAI_IMAGE_API_KEY` to that secret reference. Set `AZURE_OPENAI_IMAGE_ENDPOINT` to the East US 2 image resource endpoint shown in Foundry and `AZURE_OPENAI_IMAGE_DEPLOYMENT=gpt-image-2`. Keep the endpoint and key separate from the East US text deployment. Do not put the key in a build argument, frontend setting, document, or chat.
+5. Deploy the frontend image. For the first controlled pilot, set `EXTERNAL_SERVICES_ENABLED=true` and `STUDY_IMAGE_ENABLED=true` on the API and worker only after their settings above are present. Existing non-image integrations may use `EXTERNAL_SERVICES_ENABLED`; preserve their current intended setting. `STUDY_IMAGE_MONTHLY_LIMIT=20` is the default per church and can be lowered for the pilot.
+6. Test one authorized image generation from the editor, then attach it as a new revision. Confirm the private preview, review and approval flow, and image on the live publication. Test withdrawal/revocation and a canceled queued task. Watch worker errors and provider usage before increasing limits.
+
+## Boundaries and rollback
+
+- The API needs Blob read access. The worker needs Blob write and read access. Neither app needs storage account keys. Container App production code uses its system-assigned managed identity.
+- The container stays private and the Storage Account network scope stays restricted to `rooted-vnet-centralus/snet-containerapps`. Do not add broad public access to make a failed test pass; diagnose RBAC, DNS, subnet reachability, and identity first.
+- `STUDY_IMAGE_ENABLED=false` on API and worker stops new task submission and worker provider calls. Existing published images remain readable if the API retains storage configuration and Blob Reader access. The worker still processes queued Blob deletions.
+- Roll back API, worker, and frontend to their prior compatible revisions if the release fails. Leave the additive migration in place. If a task was submitted to the provider but its outcome is unknown, the worker marks it `submission_unknown` rather than automatically making a potentially billable duplicate request.

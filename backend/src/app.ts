@@ -17,6 +17,7 @@ import { themeRoutes } from './api/theme-routes.js';
 import { dashboardRoutes } from './api/dashboard-routes.js';
 import { cowriterRoutes } from './api/cowriter-routes.js';
 import { studyWorkflowRoutes } from './api/study-workflow-routes.js';
+import { studyImageRoutes } from './api/study-image-routes.js';
 
 export interface AppOptions { database?: Database; settings?: ReturnType<typeof config>; clock?: () => Date }
 
@@ -41,6 +42,7 @@ export async function buildApp(options: AppOptions = {}) {
   await registerProviderRoutes(app,database,settings);
   await cowriterRoutes(app,database,settings);
   await studyWorkflowRoutes(app,database,settings,options.clock ?? (()=>new Date()));
+  await studyImageRoutes(app,database,settings);
   await communityRoutes(app,database,settings);
   await publicCommunityRoutes(app,database,settings);
   await publicSmsRoutes(app,database,settings);

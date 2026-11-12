@@ -5,6 +5,7 @@
 - [Focused public-page release](homepage-navigation-release-20261030.md): version 1.2.15 implemented and verified locally; `rooted-frontend:navigation-20261030-1` ready for review/upload/Portal rollout. No backend or migration release is needed.
 - [Completed acceptance record](../../research/Azure%20Deployment%20Research/resume-20261028.md): all 35 agreed checks completed; accepted production baseline and operating context. Do not restart completed pilot checks.
 - [CI/CD process](ci-cd-process.md): existing CI checks, manual Docker/Portal releases, migrations, acceptance, rollback and future automation design.
+- [Study image pilot rollout](study-image-rollout-20261111.md): gpt-image-2, private Blob storage, managed identities, feature settings, acceptance and rollback.
 
 The accepted API/frontend baseline is `pilot-20261028-4`; the worker intentionally retains `pilot-20261027-1`. The new navigation candidate affects only the frontend and is not yet deployed. The current process remains local Docker build/push plus manual Azure Portal deployment. These current documents supersede pending identity/region/tag statements in the historical sections below.
 
