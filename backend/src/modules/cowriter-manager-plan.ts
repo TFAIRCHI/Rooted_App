@@ -26,6 +26,11 @@ export const proposedManagerPlan = z.object({
 }).strict();
 export type ProposedManagerPlan = z.infer<typeof proposedManagerPlan>;
 export type ManagerAction = z.infer<typeof managerAction>;
+export const managerLedgerSchema=z.object({
+  rounds:z.number().int().min(0).max(12),stalls:z.number().int().min(0).max(3),
+  completed:z.array(z.string().regex(/^[a-z][a-z0-9_]{0,39}$/)).max(24),
+}).strict();
+export type ManagerLedger=z.infer<typeof managerLedgerSchema>;
 export interface ManagerScope { selectedStudyId:string|null; seriesId:string|null; allowedStudyIds:string[]; allowedSourceIds:string[]; allowedDates:string[]; explicitPublishIntent:boolean }
 
 const roleForAction:Record<ManagerAction,OrchestrationTask['role']>={

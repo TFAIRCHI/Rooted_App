@@ -43,6 +43,7 @@ test('guided workflow plans, resumes, stages and atomically saves complete priva
     if(!body.text?.format&&failChat)return new Response('{}',{status:429});
     if(!body.text?.format)return Response.json({id:`fixture-chat-${calls}`,model:body.model,status:'completed',output:[{type:'message',role:'assistant',content:[{type:'output_text',text:'I understand the Paul study request. Which audience and passage would you like to use? Nothing has been created.'}]}],usage:{input_tokens:300,output_tokens:80}});
     const input=JSON.parse(body.input[0].content[0].text);let value:unknown;
+    if(body.text?.format?.name==='cowriter_manager_plan')return Response.json({id:`fixture-manager-${calls}`,model:body.model,status:'completed',output:[{type:'message',role:'assistant',content:[{type:'output_text',text:JSON.stringify({intent:'create_series',desiredEndState:'Prepare a reviewed three-day series',tasks:[{id:'source',action:'read_source',dependsOn:[],targetId:input.scope.allowedSourceIds[0],date:null},{id:'series',action:'plan_series',dependsOn:['source'],targetId:null,date:null}],assumptions:[]})}]}],usage:{input_tokens:300,output_tokens:100}});
     if(input.kind==='plan')value={reply:input.plan?'I have reviewed your feedback. Please check the revised teaching direction before confirming creation.':'My understanding is three studies from your outline. Is this the direction you want?',weekOffset:input.originalRequest?.startsWith('Quiz')||input.originalRequest?.startsWith('Matching')?12:input.originalRequest?.startsWith('Nine')?9:input.originalRequest?.startsWith('Bridge')?6:input.task.startsWith('Guided')?5:2,dayCount:input.originalRequest?.startsWith('Quiz')||input.originalRequest?.startsWith('Matching')?1:input.originalRequest?.startsWith('Nine')?9:3,theme:'Honest faith',progression:'Observe, reflect, act',direction:{audience:'Adults',takeaway:'Bring questions to Jesus',depth:'Simple to intermediate',translation:'Reference only',illustrations:'A daily decision',application:'One faithful next step'},questions:[],assumptions:['Three suggested dates'],days:(input.originalRequest?.startsWith('Quiz')?[1]:input.originalRequest?.startsWith('Matching')?[2]:input.originalRequest?.startsWith('Nine')?[1,3,5,8,10,12,15,17,19]:[1,3,5]).map(weekday=>({weekday,title:'Trust with questions',objective:'Explore honest faith',theme:'Trust',references:['John 6:68']}))};
     else{dates.push(input.date);if(failDate===input.date)return new Response('{}',{status:429});value={date:input.date,content:{schemaVersion:1,title:'A complete day',references:['John 6:68'],body:'A complete synthetic devotional body.',reflection:'Where do you have questions?',discussionQuestion:'What does trust look like?',application:'Take one faithful next step.',outboundPreview:'Reflect on honest faith today.',...(input.quizRequested?{quiz:{type:'multiple_choice',prompt:'What did Peter say Jesus has?',choices:['The words of eternal life','A place to hide','A new boat'],correctIndex:0,explanation:'Peter points to Jesus as the source of eternal life.',reference:'John 6:68'}}:{}),...(input.matchingRequested?{matching:{type:'matching',prompt:'Match each statement to the passage detail.',pairs:[{left:'Peter',right:'Follower'},{left:'Jesus',right:'Teacher'},{left:'Words',right:'Eternal life'}],explanation:'Each pair reflects the reviewed passage.',reference:'John 6:68'}}:{})},evidence:['title','references','body','reflection','discussionQuestion','application','outboundPreview'].map(field=>({field,sourceId:input.sourceId,spanId:'outline'})),warnings:['Human Scripture review required.']};}
   if(input.kind==='plan'&&input.plan)value={...(value as Record<string,unknown>),weekOffset:Math.round((Date.parse(input.plan.weekStart)-Date.parse(input.referenceSunday))/(7*86400000)),days:input.plan.days.map((day:{date:string;title:string;objective:string;theme:string;references:string[]})=>({weekday:new Date(day.date+'T12:00:00Z').getUTCDay(),title:day.title,objective:day.objective,theme:day.theme,references:day.references}))};
@@ -222,5 +223,22 @@ test('guided workflow plans, resumes, stages and atomically saves complete priva
   const matchingPayload=(await admin.query('SELECT payload FROM revisions WHERE id=$1',[matching.mapping[0].revisionId])).rows[0].payload;
   assert.equal(matchingPayload.matching.pairs.length,3);assert.equal(matchingPayload.matching.reference,'John 6:68');
   assert.equal(matching.reviews[0].checks.find((check:{code:string})=>check.code==='matching_structure_and_reference_valid').passed,true);
+
+  const previousManagerFlag=process.env.STUDY_COWRITER_MANAGER_ENABLED;
+  process.env.STUDY_COWRITER_MANAGER_ENABLED='true';
+  try{
+    const managedCreated=await inject('contributor','',{...createBody,task:'Prepare three studies from John 6:68.',createNewSeries:true,seriesId:undefined,batch:true});
+    assert.equal(managedCreated.statusCode,200,managedCreated.body);
+    const managedId=managedCreated.json().id;
+    await tick();
+    let managed=(await inject('contributor','/'+managedId)).json();
+    assert.equal(managed.jobs.find((job:{kind:string})=>job.kind==='manager')?.state,'completed');
+    assert.equal(managed.jobs.find((job:{kind:string})=>job.kind==='plan')?.state,'pending');
+    assert.deepEqual(managed.managerPlan.tasks.map((task:{action:string})=>task.action),['read_source','plan_series']);
+    await tick();managed=(await inject('contributor','/'+managedId)).json();
+    assert.equal(managed.state,'direction_review');
+    assert.equal(managed.jobs.find((job:{kind:string})=>job.kind==='plan')?.state,'completed');
+    assert.equal((await admin.query('SELECT reserved_tokens FROM provider_budgets WHERE church_id=$1',[graceId])).rows[0].reserved_tokens,0);
+  }finally{if(previousManagerFlag===undefined)delete process.env.STUDY_COWRITER_MANAGER_ENABLED;else process.env.STUDY_COWRITER_MANAGER_ENABLED=previousManagerFlag;}
 
 });

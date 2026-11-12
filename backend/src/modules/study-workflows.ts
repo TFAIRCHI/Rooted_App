@@ -13,6 +13,7 @@ import type { OpenAIConfig } from '../integrations/ai.js';
 import { resolveCivilTime } from '../integrations/time.js';
 import { resolveKjv } from '../integrations/kjv.js';
 import { extendGraph, initialGraph, markOpenTasks, orchestrationGraph, plannedGraph, readyToRun, requeueFailedTasks, saveGraph, updateTask, type OrchestrationGraph } from './cowriter-orchestration.js';
+import { CowriterManagerPlanner, managerLedgerSchema, validateManagerPlan, type ManagerPlannerInput, type ManagerPlannerResult } from './cowriter-manager-plan.js';
 
 export interface WorkflowRow {
   sequential:boolean;intent_confirmed:boolean;conversation_source:boolean;source_reviewed:boolean;
@@ -22,9 +23,12 @@ export interface WorkflowRow {
   confirmation:{planHash:string;sourceHash:string;profileHash:string;version:number;actorId:string;at:string}|null;
   mapping:WorkflowSummary['mapping'];tokens_used:number;tokens_reserved:number;attempts:number;error:string|null;expires_at:Date;
   orchestration:OrchestrationGraph;
+  manager_plan:ManagerPlannerResult['plan']|null;
+  manager_ledger:unknown;
 }
 interface SourceRow {id:string;text:string;sha256:string;allowed_references:string[];library_source_id:string|null;library_hash:string|null}
-interface JobRow {church_id:string;id:string;run_id:string;actor_id:string;kind:'plan'|'day';local_date:string|null;run_version:number;prepared:WorkflowModelRequest;reservation:number;period:string;state:string;result:WorkflowModelResult|null}
+interface ManagerJobRequest {input:ManagerPlannerInput;reservation:number}
+interface JobRow {church_id:string;id:string;run_id:string;actor_id:string;kind:'manager'|'plan'|'day';local_date:string|null;run_version:number;prepared:WorkflowModelRequest|ManagerJobRequest;reservation:number;period:string;state:string;result:WorkflowModelResult|ManagerPlannerResult|null}
 export type WorkflowRuntime=()=>OpenAIConfig;
 function pendingPlan(run:WorkflowRow,plan:WorkflowPlan):WorkflowPlan {
   return run.sequential?{...plan,days:plan.days.slice(run.mapping.length)}:plan;
@@ -75,7 +79,7 @@ export async function workflowView(client:PoolClient,run:WorkflowRow):Promise<Wo
   }
   let selectedSourceExcerpt:string|null=null;
   if(source?.text){try{selectedSourceExcerpt=selectSourceExcerpt(source.text,run.plan?.days[run.mapping.length]?.objective??run.messages.find(message=>message.role==='user')?.text??'');}catch{selectedSourceExcerpt=null;}}
-  return {conversationSource:run.conversation_source,sourceReviewed:run.source_reviewed,sequential:run.sequential,intentConfirmed:run.intent_confirmed,id:run.id,state:run.state,version:run.version,sourceHash:run.source_hash,profileHash:run.profile_hash,planHash:run.plan?hash(canonical(run.plan)):null,seriesId:run.series_id,createNewSeries:run.create_series,assigneeId:run.assignee_id,localTime:run.local_time,timeZone:run.time_zone,plan:run.plan,sourceId:run.source_id,sourceText:source?.text??'',selectedSourceExcerpt,messages:run.messages,jobs,mapping:run.mapping,tokensUsed:run.tokens_used,tokensReserved:run.tokens_reserved,attempts:run.attempts,error:run.error,expiresAt:run.expires_at.toISOString(),orchestration:orchestrationGraph.parse(run.orchestration??[]),reviews,publicationReadiness};
+  return {conversationSource:run.conversation_source,sourceReviewed:run.source_reviewed,sequential:run.sequential,intentConfirmed:run.intent_confirmed,id:run.id,state:run.state,version:run.version,sourceHash:run.source_hash,profileHash:run.profile_hash,planHash:run.plan?hash(canonical(run.plan)):null,seriesId:run.series_id,createNewSeries:run.create_series,assigneeId:run.assignee_id,localTime:run.local_time,timeZone:run.time_zone,plan:run.plan,sourceId:run.source_id,sourceText:source?.text??'',selectedSourceExcerpt,messages:run.messages,jobs,mapping:run.mapping,tokensUsed:run.tokens_used,tokensReserved:run.tokens_reserved,attempts:run.attempts,error:run.error,expiresAt:run.expires_at.toISOString(),managerPlan:run.manager_plan,managerLedger:managerLedgerSchema.parse(run.manager_ledger),orchestration:orchestrationGraph.parse(run.orchestration??[]),reviews,publicationReadiness};
 }
 export async function profileSnapshot(client:PoolClient,churchId:string) {
   const budget=(await client.query('SELECT * FROM provider_budgets WHERE church_id=$1',[churchId])).rows[0];
@@ -120,7 +124,7 @@ export async function newWorkflow(client:PoolClient,member:Membership,churchId:s
   const run=await workflowRun(client,churchId,id);await queuePlan(client,member,run,input.task);
   await audit(client,churchId,member.userId,'workflow.created',id,{sourceHash:run.source_hash});return id;
 }
-async function reserveJobs(client:PoolClient,run:WorkflowRow,prepared:{date:string|null;kind:'plan'|'day';request:WorkflowModelRequest}[]) {
+async function reserveJobs(client:PoolClient,run:WorkflowRow,prepared:{date:string|null;kind:'manager'|'plan'|'day';request:WorkflowModelRequest|ManagerJobRequest}[]) {
   const amount=prepared.reduce((sum,item)=>sum+item.request.reservation,0);
   const pending=Number((await client.query("SELECT count(*) FROM study_workflow_jobs WHERE church_id=$1 AND run_id=$2 AND state IN ('pending','running')",[run.church_id,run.id])).rows[0].count);
   demand(run.attempts+pending+prepared.length<=32&&run.tokens_used+run.tokens_reserved+amount<=500000,422,'workflow_budget','This workflow exceeds its 32-attempt or 500,000-token ceiling. Reduce the source or number of days.');
@@ -193,8 +197,10 @@ export async function queuePlan(client:PoolClient,member:Membership,run:Workflow
   await releasePending(client,run);run.tokens_reserved=0;
   const scopedTask=conversationOnly?`Answer this question about the saved studies. This is conversation only: preserve the entire supplied plan and never claim to create, edit, approve or publish anything. ${task}`:run.sequential&&run.intent_confirmed?`Discuss and revise ONLY day ${run.mapping.length+1}. Preserve the number of days and all other day plans exactly. Respond to this feedback in the revised objective/direction or questions: ${task}`:task;
   const request=prepareWorkflowRequest({kind:'plan',originalRequest:run.conversation_source?(run.messages.find(message=>message.role==='user')?.text.split('\n')[0]??task):(run.messages.find(message=>message.role==='user')?.text??task),clarificationOnly:(!run.series_id&&!run.create_series&&!run.conversation_source)||!source.allowed_references.length,conversationOnly,task:scopedTask,sourceId:source.id,sourceText:source.text,allowedReferences:source.allowed_references,profile:run.profile,timeZone:run.time_zone,referenceSunday:String(run.reference_sunday),plan:run.plan,date:null,history:run.conversation_source?run.messages.slice(-8).map((message,index)=>({role:message.role,text:message.role==='user'?(index===0?'Original user notes and requirements are provided in sourceText.':message.text):(message.text.length>1000?message.text.slice(0,650)+'\n[Earlier reply shortened]\n'+message.text.slice(-300):message.text)})):run.messages.slice(-8)});
-  await reserveJobs(client,run,[{kind:'plan',date:null,request}]);
-  await client.query("UPDATE study_workflows SET state='plan_queued',confirmation=NULL,error=NULL,messages=messages||$3::jsonb,updated_at=now() WHERE church_id=$1 AND id=$2",[run.church_id,run.id,JSON.stringify([{role:'user',text:task}])]);
+  const managerEnabled=process.env.STUDY_COWRITER_MANAGER_ENABLED==='true'&&!conversationOnly&&source.allowed_references.length>0;
+  const managerRequest:ManagerJobRequest={input:{request:task,history:run.messages.slice(-8).map(message=>({role:message.role,text:message.text.slice(0,1000)})),scope:{selectedStudyId:null,seriesId:run.series_id,allowedStudyIds:run.mapping.map(item=>item.contentId),allowedSourceIds:[source.id],allowedDates:[],explicitPublishIntent:false}},reservation:13200};
+  await reserveJobs(client,run,managerEnabled?[{kind:'manager',date:null,request:managerRequest},{kind:'plan',date:null,request}]:[{kind:'plan',date:null,request}]);
+  await client.query("UPDATE study_workflows SET state='plan_queued',confirmation=NULL,error=NULL,manager_plan=NULL,manager_ledger='{\"rounds\":0,\"stalls\":0,\"completed\":[]}'::jsonb,messages=messages||$3::jsonb,updated_at=now() WHERE church_id=$1 AND id=$2",[run.church_id,run.id,JSON.stringify([{role:'user',text:task}])]);
 }
 export async function reviewPlan(client:PoolClient,member:Membership,run:WorkflowRow,plan:WorkflowPlan) {
   workflowPermission(member);demand(['direction_review','awaiting_generation_confirmation','failed','canceled','paused_conflict'].includes(run.state),409,'workflow_state','Wait or cancel before changing the plan');
@@ -267,7 +273,7 @@ async function commitDrafts(client:PoolClient,member:Membership,run:WorkflowRow)
   const mapping:WorkflowSummary['mapping']=[...run.mapping];
   for(const day of targets){
     const activity=run.orchestration.find(task=>task.id==='activity'&&task.errorCode!=='capability_unavailable');
-    const proposal=validateCompleteDay(jobs.find(job=>job.local_date===day.date)!.result!.value,day.date,source.id,day.references,!!activity&&!activity.label.includes('matching'),!!activity?.label.includes('matching'));
+    const proposal=validateCompleteDay((jobs.find(job=>job.local_date===day.date)!.result as WorkflowModelResult).value,day.date,source.id,day.references,!!activity&&!activity.label.includes('matching'),!!activity?.label.includes('matching'));
     const slotId=randomUUID(),planId=randomUUID();
     await client.query('INSERT INTO slots(church_id,id,series_id,local_date,local_time,time_zone,assignee_ids) VALUES($1,$2,$3,$4,$5,$6,$7)',[run.church_id,slotId,run.series_id,day.date,run.local_time,run.time_zone,[run.assignee_id]]);
     await client.query("INSERT INTO aggregates(church_id,id,kind,slot_id) VALUES($1,$2,'plan',$3)",[run.church_id,planId,slotId]);
@@ -301,7 +307,7 @@ async function commitDrafts(client:PoolClient,member:Membership,run:WorkflowRow)
 async function actorTransaction<T>(database:Database,churchId:string,actorId:string,action:(client:PoolClient)=>Promise<T>) {
   const client=await database.pool.connect();try{await client.query('BEGIN');await client.query("SELECT set_config('app.church_id',$1,true),set_config('app.user_id',$2,true)",[churchId,actorId]);const result=await action(client);await client.query('COMMIT');return result;}catch(error){await client.query('ROLLBACK');throw error;}finally{client.release();}
 }
-async function settleJob(client:PoolClient,job:JobRow,charged:number,state:string,error:string|null,result:WorkflowModelResult|null) {
+async function settleJob(client:PoolClient,job:JobRow,charged:number,state:string,error:string|null,result:WorkflowModelResult|ManagerPlannerResult|null) {
   const finished=await client.query('UPDATE study_workflow_jobs SET state=$3,charged=$4,error=$5,result=$6,usage=$7,provider_response_id=$8,lease_until=NULL,finished_at=now() WHERE church_id=$1 AND id=$2 AND state=\'running\' RETURNING id',[job.church_id,job.id,state,charged,error,result?JSON.stringify(result):null,result?JSON.stringify(result.usage):null,result?.responseId??null]);
   if(!finished.rowCount)return;
   await client.query('UPDATE provider_budgets SET reserved_tokens=reserved_tokens-$3,charged_tokens=charged_tokens+$4 WHERE church_id=$1 AND period=$2 AND reserved_tokens>=$3',[job.church_id,job.period,job.reservation,charged]);
@@ -316,7 +322,7 @@ export async function runStudyWorkflows(database:Database,runtime:WorkflowRuntim
     // Expired leases never submit inference automatically again.
     await actorTransaction(database,owner.church_id,owner.actor_id,async client=>{
       const expired=(await client.query("SELECT *,local_date::text AS local_date FROM study_workflow_jobs WHERE church_id=$1 AND state='running' AND lease_until<now() FOR UPDATE",[owner.church_id])).rows as JobRow[];
-      for(const job of expired){await settleJob(client,job,job.reservation,'submission_unknown','Worker interrupted. Submitted inference was not automatically retried.',null);const current=(await client.query('SELECT orchestration FROM study_workflows WHERE church_id=$1 AND id=$2',[job.church_id,job.run_id])).rows[0];if(current)await saveGraph(client,job.church_id,job.run_id,updateTask(current.orchestration??[],job.kind==='plan'?'plan':`draft:${job.local_date}`,'failed',undefined,'submission_unknown'));await client.query("UPDATE study_workflows SET state='failed',error='A submitted step was interrupted. Retry explicitly after reviewing usage.' WHERE church_id=$1 AND id=$2 AND state NOT IN ('canceled','erased','drafts_saved')",[job.church_id,job.run_id]);}
+      for(const job of expired){await settleJob(client,job,job.reservation,'submission_unknown','Worker interrupted. Submitted inference was not automatically retried.',null);const current=(await client.query('SELECT orchestration FROM study_workflows WHERE church_id=$1 AND id=$2',[job.church_id,job.run_id])).rows[0];if(current&&job.kind!=='manager')await saveGraph(client,job.church_id,job.run_id,updateTask(current.orchestration??[],job.kind==='plan'?'plan':`draft:${job.local_date}`,'failed',undefined,'submission_unknown'));await client.query("UPDATE study_workflows SET state='failed',error='A submitted step was interrupted. Retry explicitly after reviewing usage.' WHERE church_id=$1 AND id=$2 AND state NOT IN ('canceled','erased','drafts_saved')",[job.church_id,job.run_id]);}
     });
     let job:JobRow|null;
     try{
@@ -325,16 +331,16 @@ export async function runStudyWorkflows(database:Database,runtime:WorkflowRuntim
         const runRow=(await client.query("SELECT id FROM study_workflows WHERE church_id=$1 AND state IN ('plan_queued','queued','generating') AND expires_at>now() ORDER BY created_at FOR UPDATE SKIP LOCKED LIMIT 1",[owner.church_id])).rows[0];
         if(!runRow)return null;const run=await workflowRun(client,owner.church_id,runRow.id);await boundSource(client,run);
         if(run.confirmation&&run.plan)await assertDatesFree(client,run,pendingPlan(run,run.plan));
-        const next=(await client.query("SELECT j.*,j.local_date::text AS local_date FROM study_workflow_jobs j WHERE church_id=$1 AND run_id=$2 AND run_version=$3 AND state='pending' ORDER BY j.created_at,j.local_date,j.id FOR UPDATE SKIP LOCKED LIMIT 1",[owner.church_id,run.id,run.version])).rows[0] as JobRow|undefined;
+        const next=(await client.query("SELECT j.*,j.local_date::text AS local_date FROM study_workflow_jobs j WHERE church_id=$1 AND run_id=$2 AND run_version=$3 AND state='pending' ORDER BY CASE j.kind WHEN 'manager' THEN 0 WHEN 'plan' THEN 1 ELSE 2 END,j.created_at,j.local_date,j.id FOR UPDATE SKIP LOCKED LIMIT 1",[owner.church_id,run.id,run.version])).rows[0] as JobRow|undefined;
         if(!next){if(run.confirmation){await commitDrafts(client,member,run);}return null;}
         const taskId=next.kind==='plan'?'plan':`draft:${next.local_date}`;
-        demand(!run.orchestration?.length||readyToRun(run.orchestration,taskId),409,'task_dependencies','The required source, plan or calendar check has not completed');
+        demand(next.kind==='manager'||!run.orchestration?.length||readyToRun(run.orchestration,taskId),409,'task_dependencies','The required source, plan or calendar check has not completed');
         const budget=(await client.query('SELECT * FROM provider_budgets WHERE church_id=$1 FOR UPDATE',[owner.church_id])).rows[0];
         demand(budget&&budget.charged_tokens+budget.reserved_tokens<=budget.monthly_limit,422,'budget_changed','The church allowance was reduced. Review the workflow before continuing.');
         demand((await client.query('SELECT reserve_cowriter_allowance() AS allowed')).rows[0].allowed,429,'daily_limit','The daily model-call allowance has been reached.');
         demand(run.attempts<32,422,'workflow_attempt_limit','Workflow inference attempt limit reached');
         await client.query("UPDATE study_workflow_jobs SET state='running',lease_until=now()+interval '2 minutes' WHERE church_id=$1 AND id=$2",[next.church_id,next.id]);
-        await saveGraph(client,run.church_id,run.id,updateTask(run.orchestration??[],taskId,'running'));
+        if(next.kind!=='manager')await saveGraph(client,run.church_id,run.id,updateTask(run.orchestration??[],taskId,'running'));
         await client.query("UPDATE study_workflows SET attempts=attempts+1,state=$3,updated_at=now() WHERE church_id=$1 AND id=$2",[run.church_id,run.id,next.kind==='plan'?'planning':'generating']);
         return next;
       });
@@ -347,8 +353,8 @@ export async function runStudyWorkflows(database:Database,runtime:WorkflowRuntim
       });continue;
     }
     if(!job)continue;steps++;
-    let result:WorkflowModelResult|null=null;let failure:string|null=null;let charged=job.reservation;
-    try{result=await new WorkflowModel(config).generate(job.prepared);charged=result.usage.inputTokens+result.usage.outputTokens;demand(charged<=job.reservation,502,'usage_exceeded','Provider usage exceeded its conservative reservation');}catch(error){failure=error instanceof Error&&'statusCode' in error?error.message:'Generation failed; no draft set was saved. Retry only after reviewing the failed step.';const usage=(error as {usage?:{inputTokens:number;outputTokens:number}}).usage;if(usage&&Number.isSafeInteger(usage.inputTokens)&&Number.isSafeInteger(usage.outputTokens)&&usage.inputTokens+usage.outputTokens<=job.reservation)charged=usage.inputTokens+usage.outputTokens;}
+    let result:WorkflowModelResult|ManagerPlannerResult|null=null;let failure:string|null=null;let charged=job.reservation;
+    try{result=job.kind==='manager'?await new CowriterManagerPlanner(config).plan((job.prepared as ManagerJobRequest).input):await new WorkflowModel(config).generate(job.prepared as WorkflowModelRequest);charged=result.usage.inputTokens+result.usage.outputTokens;demand(charged<=job.reservation,502,'usage_exceeded','Provider usage exceeded its conservative reservation');}catch(error){failure=error instanceof Error&&'statusCode' in error?error.message:'Generation failed; no draft set was saved. Retry only after reviewing the failed step.';const usage=(error as {usage?:{inputTokens:number;outputTokens:number}}).usage;if(usage&&Number.isSafeInteger(usage.inputTokens)&&Number.isSafeInteger(usage.outputTokens)&&usage.inputTokens+usage.outputTokens<=job.reservation)charged=usage.inputTokens+usage.outputTokens;}
     const currentJob=job;
     try{
       await database.transaction(job.church_id,job.actor_id,async(client,member)=>{
@@ -356,14 +362,22 @@ export async function runStudyWorkflows(database:Database,runtime:WorkflowRuntim
         const live=(await client.query('SELECT state FROM study_workflow_jobs WHERE church_id=$1 AND id=$2 FOR UPDATE',[currentJob.church_id,currentJob.id])).rows[0];if(live?.state!=='running')return;
         if(run.state==='canceled'||run.version!==currentJob.run_version){await settleJob(client,currentJob,charged,'canceled',null,null);return;}
         await boundSource(client,run);
-        if(failure||!result){await settleJob(client,currentJob,charged,charged===currentJob.reservation?'submission_unknown':'failed',failure,null);await releasePending(client,run);await saveGraph(client,run.church_id,run.id,updateTask(run.orchestration??[],currentJob.kind==='plan'?'plan':`draft:${currentJob.local_date}`,'failed',undefined,'generation_failed'));await client.query("UPDATE study_workflows SET state=$4,error=$3 WHERE church_id=$1 AND id=$2",[run.church_id,run.id,failure,currentJob.prepared.input.conversationOnly?(run.orchestration.some(task=>task.errorCode==='capability_unavailable'||task.id==='publish')?'partially_completed':'drafts_saved'):'failed']);return;}
+        if(failure||!result){await settleJob(client,currentJob,charged,charged===currentJob.reservation?'submission_unknown':'failed',failure,null);await releasePending(client,run);if(currentJob.kind!=='manager')await saveGraph(client,run.church_id,run.id,updateTask(run.orchestration??[],currentJob.kind==='plan'?'plan':`draft:${currentJob.local_date}`,'failed',undefined,'generation_failed'));await client.query("UPDATE study_workflows SET state=$4,error=$3 WHERE church_id=$1 AND id=$2",[run.church_id,run.id,failure,currentJob.kind==='manager'?'failed':(currentJob.prepared as WorkflowModelRequest).input.conversationOnly?(run.orchestration.some(task=>task.errorCode==='capability_unavailable'||task.id==='publish')?'partially_completed':'drafts_saved'):'failed']);return;}
+        if(currentJob.kind==='manager'){
+          const managerResult=result as ManagerPlannerResult;
+          validateManagerPlan(managerResult.plan,(currentJob.prepared as ManagerJobRequest).input.scope);
+          await settleJob(client,currentJob,charged,'completed',null,managerResult);
+          await client.query('UPDATE study_workflows SET manager_plan=$3::jsonb,manager_ledger=$4::jsonb,state=\'plan_queued\',updated_at=now() WHERE church_id=$1 AND id=$2',[run.church_id,run.id,JSON.stringify(managerResult.plan),JSON.stringify(managerLedgerSchema.parse({rounds:1,stalls:0,completed:[]}))]);
+          return;
+        }
         await settleJob(client,currentJob,charged,'completed',null,result);
         if(currentJob.kind==='plan'){
-          if(currentJob.prepared.input.clarificationOnly){
+          result=result as WorkflowModelResult;
+          if((currentJob.prepared as WorkflowModelRequest).input.clarificationOnly){
             await client.query("UPDATE study_workflows SET state='direction_review',version=version+1,messages=messages||$3::jsonb,error=NULL,updated_at=now() WHERE church_id=$1 AND id=$2",[run.church_id,run.id,JSON.stringify([{role:'assistant',text:result.reply}])]);return;
           }
 
-          if(currentJob.prepared.input.conversationOnly){
+          if((currentJob.prepared as WorkflowModelRequest).input.conversationOnly){
             await client.query("UPDATE study_workflows SET state=$4,version=version+1,messages=messages||$3::jsonb,error=NULL,updated_at=now() WHERE church_id=$1 AND id=$2",[run.church_id,run.id,JSON.stringify([{role:'assistant',text:result.reply??'The saved studies remain unchanged. Open a study to review or edit it.'}]),run.orchestration.some(task=>task.errorCode==='capability_unavailable'||task.id==='publish')?'partially_completed':'drafts_saved']);return;
           }
 

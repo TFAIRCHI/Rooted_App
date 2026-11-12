@@ -12,6 +12,7 @@
 | 2026-11-12 | Standalone image pilot | `deploy/azure/study-image-rollout-20261111.md`; owner reports a successful live image generation in the content editor | Storage/model/API/worker/frontend path is partially verified. Co-Writer visual task remains `capability_unavailable`; full Magentic-style goal is incomplete. See `BuildPrompts/1.2.16/CURRENT_STATUS_20261112.md`. |
 | 2026-11-12 | Completion plan Step 1 of 11 | `BuildPrompts/1.2.16/COMPLETION_PLAN_20261112.md` and `ACCEPTANCE_MATRIX_20261112.md` | All 12 required journeys and authority tiers mapped. Typecheck, lint and unit suites passed: 58 frontend, 51 backend, 4 operations. **10 steps remain.** |
 | 2026-11-12 | Completion plan Step 2 in progress | `backend/src/modules/cowriter-manager-plan.ts` and unit tests | Bounded structured manager proposal, allowlisted actions/targets/dependencies, simple fallback and fake provider response pass backend typecheck/lint/54 unit tests. Worker persistence, quota reservation and live workflow integration remain; **10 steps still remain**. |
+| 2026-11-12 | Completion plan Step 2 worker increment | Migration `036_cowriter_manager_plan.sql`, workflow worker and isolated PostgreSQL test | Feature-gated manager job reserves allowance, runs before the plan job, persists a proposed plan and ledger, and settles usage. Backend typecheck/lint/55 unit tests and targeted workflow integration pass. Specialist execution and live acceptance remain; **10 steps still remain**. |
 
 ## Current research verdict
 
