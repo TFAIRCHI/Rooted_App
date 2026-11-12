@@ -12,7 +12,8 @@ import { config } from '../../src/infrastructure/config.js';
 import { studyWorkflowRoutes } from '../../src/api/study-workflow-routes.js';
 import { runStudyWorkflows } from '../../src/modules/study-workflows.js';
 import { canonical, hash } from '../../src/modules/revisions.js';
-import { executeManagerRead } from '../../src/modules/cowriter-manager-tools.js';
+import { executeManagerRead, executeManagerMove } from '../../src/modules/cowriter-manager-tools.js';
+import { slotEtag } from '../../src/modules/study-lifecycle.js';
 
 test('guided workflow plans, resumes, stages and atomically saves complete private drafts',async t=>{
   const base=new URL(process.env.TEST_MIGRATION_DATABASE_URL!);assert.ok(['localhost','127.0.0.1'].includes(base.hostname));
@@ -225,12 +226,13 @@ test('guided workflow plans, resumes, stages and atomically saves complete priva
   assert.equal(matchingPayload.matching.pairs.length,3);assert.equal(matchingPayload.matching.reference,'John 6:68');
   assert.equal(matching.reviews[0].checks.find((check:{code:string})=>check.code==='matching_structure_and_reference_valid').passed,true);
 
+  let managedId='';
   const previousManagerFlag=process.env.STUDY_COWRITER_MANAGER_ENABLED;
   process.env.STUDY_COWRITER_MANAGER_ENABLED='true';
   try{
     const managedCreated=await inject('contributor','',{...createBody,task:'Prepare three studies from John 6:68.',createNewSeries:true,seriesId:undefined,batch:true});
     assert.equal(managedCreated.statusCode,200,managedCreated.body);
-    const managedId=managedCreated.json().id;
+    managedId=managedCreated.json().id;
     await tick();
     let managed=(await inject('contributor','/'+managedId)).json();
     assert.equal(managed.jobs.find((job:{kind:string})=>job.kind==='manager')?.state,'completed');
@@ -247,5 +249,20 @@ test('guided workflow plans, resumes, stages and atomically saves complete priva
     assert.equal(managed.jobs.find((job:{kind:string})=>job.kind==='plan')?.state,'completed');
     assert.equal((await admin.query('SELECT reserved_tokens FROM provider_budgets WHERE church_id=$1',[graceId])).rows[0].reserved_tokens,0);
   }finally{if(previousManagerFlag===undefined)delete process.env.STUDY_COWRITER_MANAGER_ENABLED;else process.env.STUDY_COWRITER_MANAGER_ENABLED=previousManagerFlag;}
+
+  const moveTarget=run.mapping[0];
+  const movePlan={intent:'reschedule' as const,desiredEndState:'Move one reviewed study',assumptions:[],tasks:[{id:'move_one',action:'move_study' as const,dependsOn:[],targetId:moveTarget.contentId,date:'2035-01-06'}]};
+  await admin.query('UPDATE study_workflows SET manager_plan=$2::jsonb WHERE id=$1',[managedId,JSON.stringify(movePlan)]);
+  const beforeMove=(await admin.query('SELECT * FROM slots WHERE church_id=$1 AND id=$2',[graceId,moveTarget.slotId])).rows[0];
+  const moveKey=randomUUID();const expectedSlot=slotEtag(beforeMove);
+  const moved=await db.transaction(graceId,'contributor',(client,member)=>executeManagerMove(client,member,graceId,managedId,movePlan,'move_one',expectedSlot,moveKey));
+  assert.equal(moved.date,'2035-01-06');assert.ok(moved.revisionIds.length>=2);
+  const replay=await db.transaction(graceId,'contributor',(client,member)=>executeManagerMove(client,member,graceId,managedId,movePlan,'move_one',expectedSlot,moveKey));
+  assert.deepEqual(replay,moved);
+  await assert.rejects(db.transaction(graceId,'contributor',(client,member)=>executeManagerMove(client,member,graceId,managedId,movePlan,'move_one','different-etag',moveKey)),/different request/i);
+  await assert.rejects(db.transaction(graceId,'contributor',(client,member)=>executeManagerMove(client,member,graceId,managedId,movePlan,'move_one',expectedSlot,randomUUID())),/changed/i);
+  await assert.rejects(db.transaction(graceId,'second',(client,member)=>executeManagerMove(client,member,graceId,managedId,movePlan,'move_one',expectedSlot,randomUUID())),/unavailable/i);
+  await assert.rejects(db.transaction(riversideId,'admin',(client,member)=>executeManagerMove(client,member,riversideId,managedId,movePlan,'move_one',expectedSlot,randomUUID())),/unavailable|capability/i);
+  assert.equal((await admin.query('SELECT local_date::text AS date FROM slots WHERE id=$1',[moveTarget.slotId])).rows[0].date,'2035-01-06');
 
 });
