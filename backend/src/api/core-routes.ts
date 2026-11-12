@@ -10,6 +10,7 @@ import { idempotentCommand, type CommandResult } from './commands.js';
 import { aggregateDto, audit, createContent, etagFor, loadAggregate, lockAggregate, matchVersion, notify, requireEditor, revisionDto, verifyCanonical, type AggregateRow } from '../modules/editorial.js';
 import { blankPlan, insertRevision } from '../modules/revisions.js';
 import { saveRevision } from '../modules/save-revision.js';
+import { requestStudyReview } from '../modules/study-review-request.js';
 import { resolveCivilTime } from '../integrations/time.js';
 import { IANAZone } from 'luxon';
 import { publishOccurrence } from '../workers/publication.js';
@@ -190,20 +191,8 @@ export async function coreRoutes(app: FastifyInstance, database: Database, setti
       post('/content/:id/review-request',async(client,member,churchId,request,id)=>{
         const aggregate=await lockAggregate(client,churchId,id!,'content');
         matchVersion(aggregate,request.headers['if-match']);
-        await requireEditor(client,aggregate,member);
         const body=z.object({revisionId:uuid,approverId:z.string().min(1).max(200),note:z.string().max(10000).default('')}).strict().parse(request.body);
-        demand(['draft','changes_requested'].includes(aggregate.status),409,'invalid_transition','Approvers can only be assigned while the study is a draft or has requested changes');
-        demand(body.revisionId===aggregate.head_revision_id,409,'revision_changed','Choose an approver for the current revision');
-        const revision=(await client.query('SELECT * FROM revisions WHERE church_id=$1 AND id=$2',[churchId,body.revisionId])).rows[0];
-        verifyCanonical(revision,aggregate);
-        demand(body.approverId!==member.userId,422,'self_approval_forbidden','Choose another contributor as approver');
-        demand((await client.query("SELECT 1 FROM memberships WHERE church_id=$1 AND user_id=$2 AND active AND 'workspace:read'=ANY(capabilities) AND 'content:approve'=ANY(capabilities)",[churchId,body.approverId])).rowCount,422,'invalid_approver','Reviewer must be an active church team member with approval permission');
-        await client.query("UPDATE study_review_requests SET status='withdrawn',resolved_at=now() WHERE church_id=$1 AND content_id=$2 AND status='pending'",[churchId,id]);
-        const requestId=randomUUID();
-        await client.query('INSERT INTO study_review_requests(church_id,id,content_id,revision_id,revision_hash,requested_by,approver_id,note) VALUES($1,$2,$3,$4,$5,$6,$7,$8)',[churchId,requestId,id,revision.id,revision.hash,member.userId,body.approverId,body.note]);
-        await notify(client,churchId,body.approverId,'review_requested',id!);
-        await audit(client,churchId,member.userId,'content.approver_assigned',id!,{revisionId:revision.id,approverId:body.approverId});
-        return {status:201,body:{id:requestId,contentId:id,revisionId:revision.id,revisionHash:revision.hash,requestedBy:member.userId,approverId:body.approverId,status:'pending',note:body.note}};
+        return {status:201,body:await requestStudyReview(client,member,churchId,id!,body.revisionId,body.approverId,body.note)};
       });
     }
     post(`/${collection}/:id/submit`,async(client,member,churchId,request,id)=>{

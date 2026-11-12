@@ -12,7 +12,7 @@ import { config } from '../../src/infrastructure/config.js';
 import { studyWorkflowRoutes } from '../../src/api/study-workflow-routes.js';
 import { runStudyWorkflows } from '../../src/modules/study-workflows.js';
 import { canonical, hash } from '../../src/modules/revisions.js';
-import { executeManagerRead, executeManagerMove, executeManagerRevision, executeManagerImage, reconcileManagerImage, recoverManagerImageArtifacts, executeManagerTool } from '../../src/modules/cowriter-manager-tools.js';
+import { executeManagerRead, executeManagerMove, executeManagerRevision, executeManagerImage, executeManagerReviewRequest, reconcileManagerImage, recoverManagerImageArtifacts, executeManagerTool } from '../../src/modules/cowriter-manager-tools.js';
 import { slotEtag } from '../../src/modules/study-lifecycle.js';
 
 test('guided workflow plans, resumes, stages and atomically saves complete private drafts',async t=>{
@@ -348,6 +348,16 @@ test('guided workflow plans, resumes, stages and atomically saves complete priva
     const canceled=await inject('contributor',`/${managedId}/cancel`,{version:managedVersion});assert.equal(canceled.statusCode,200,canceled.body);
     assert.equal((await admin.query('SELECT state FROM study_image_tasks WHERE id=$1',[cancelCandidate.taskId])).rows[0].state,'canceled');
     assert.equal(canceled.json().managerLedger.canceled.includes('image_two'),true);
+    const reviewPlan={intent:'prepare_publication' as const,desiredEndState:'Request pastoral review',assumptions:[],tasks:[{id:'request_one',action:'request_review' as const,dependsOn:[],targetId:moveTarget.contentId,date:null}]};
+    await admin.query('UPDATE study_workflows SET manager_plan=$2::jsonb WHERE id=$1',[managedId,JSON.stringify(reviewPlan)]);
+    const reviewKey=randomUUID();
+    const requested=await db.transaction(graceId,'contributor',(client,member)=>executeManagerReviewRequest(client,member,graceId,managedId,reviewPlan,'request_one',attached.revisionId,'admin','Please review the current draft.',reviewKey));
+    assert.equal(requested.status,'pending');
+    assert.equal((await admin.query('SELECT status FROM study_review_requests WHERE id=$1',[requested.id])).rows[0].status,'pending');
+    assert.deepEqual(await db.transaction(graceId,'contributor',(client,member)=>executeManagerReviewRequest(client,member,graceId,managedId,reviewPlan,'request_one',attached.revisionId,'admin','Please review the current draft.',reviewKey)),requested);
+    await assert.rejects(db.transaction(graceId,'contributor',(client,member)=>executeManagerReviewRequest(client,member,graceId,managedId,reviewPlan,'request_one',edited.revisionId,'admin','Old draft',randomUUID())),/current revision/i);
+    await assert.rejects(db.transaction(graceId,'second',(client,member)=>executeManagerReviewRequest(client,member,graceId,managedId,reviewPlan,'request_one',attached.revisionId,'admin','Foreign actor',randomUUID())),/unavailable/i);
+    assert.equal((await admin.query('SELECT manager_ledger FROM study_workflows WHERE id=$1',[managedId])).rows[0].manager_ledger.completed.includes('request_one'),true);
   }finally{for(const [key,value] of Object.entries(imageEnv)){if(value===undefined)delete process.env[key];else process.env[key]=value;}}
 
 });
