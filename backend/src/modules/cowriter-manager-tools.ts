@@ -11,6 +11,7 @@ import { resolveKjv } from '../integrations/kjv.js';
 import { queueStudyImage, type StudyImageQueueInput } from './study-image-queue.js';
 import { requestStudyReview } from './study-review-request.js';
 import { publishApprovedStudy } from './study-publish.js';
+import { orchestrationGraph, readyToRun, saveGraph, updateTask } from './cowriter-orchestration.js';
 import { managerLedgerSchema } from './cowriter-manager-plan.js';
 import type { ProposedManagerPlan } from './cowriter-manager-plan.js';
 
@@ -141,7 +142,7 @@ export async function reconcileManagerImage(database:Database,churchId:string,ac
     requireCapability(member,'workspace:read');
     const asset=(await client.query("SELECT 1 FROM study_image_tasks t JOIN study_image_assets a ON a.church_id=t.church_id AND a.id=t.asset_id AND a.content_id=t.content_id WHERE t.church_id=$1 AND t.id=$2 AND t.asset_id=$3 AND t.content_id=$4 AND t.state='completed' AND a.status IN ('proposed','attached')",[churchId,imageTaskId,assetId,contentId])).rowCount;
     demand(asset,404,'image_asset_unavailable','Image asset unavailable');
-    const rows=(await client.query("SELECT id,manager_plan,manager_ledger FROM study_workflows WHERE church_id=$1 AND actor_id=$2 AND state<>'erased' AND manager_ledger @> $3::jsonb FOR UPDATE",[churchId,actorId,JSON.stringify({artifacts:[{artifactId:imageTaskId}]})])).rows;
+    const rows=(await client.query("SELECT id,manager_plan,manager_ledger,orchestration FROM study_workflows WHERE church_id=$1 AND actor_id=$2 AND state<>'erased' AND manager_ledger @> $3::jsonb FOR UPDATE",[churchId,actorId,JSON.stringify({artifacts:[{artifactId:imageTaskId}]})])).rows;
     for(const row of rows){
       const ledger=managerLedgerSchema.parse(row.manager_ledger);
       const matching=ledger.artifacts?.find(item=>item.artifactId===imageTaskId);
@@ -150,6 +151,8 @@ export async function reconcileManagerImage(database:Database,churchId:string,ac
       if(!matching||task?.action!=='generate_image'||task.targetId!==contentId||ledger.completed.includes(task.id))continue;
       const next=managerLedgerSchema.parse({...ledger,completed:[...ledger.completed,task.id],artifacts:[...(ledger.artifacts??[]),{taskId:task.id,artifactId:assetId}]});
       await client.query('UPDATE study_workflows SET manager_ledger=$3::jsonb WHERE church_id=$1 AND id=$2',[churchId,row.id,JSON.stringify(next)]);
+      const graph=orchestrationGraph.parse(row.orchestration??[]);
+      if(graph.some(item=>item.id==='visual')&&readyToRun(graph,'visual'))await saveGraph(client,churchId,row.id,updateTask(graph,'visual','completed',assetId));
     }
   });
 }
@@ -159,7 +162,7 @@ export async function reconcileManagerImageTerminal(database:Database,churchId:s
     requireCapability(member,'workspace:read');
     const image=(await client.query("SELECT state,error_code FROM study_image_tasks WHERE church_id=$1 AND id=$2 AND actor_id=$3 AND content_id=$4 AND state IN ('failed','canceled')",[churchId,imageTaskId,actorId,contentId])).rows[0] as {state:'failed'|'canceled';error_code:string|null}|undefined;
     demand(image,404,'image_task_unavailable','Terminal image task unavailable');
-    const rows=(await client.query("SELECT id,manager_plan,manager_ledger FROM study_workflows WHERE church_id=$1 AND actor_id=$2 AND state<>'erased' AND manager_ledger @> $3::jsonb FOR UPDATE",[churchId,actorId,JSON.stringify({artifacts:[{artifactId:imageTaskId}]})])).rows;
+    const rows=(await client.query("SELECT id,manager_plan,manager_ledger,orchestration FROM study_workflows WHERE church_id=$1 AND actor_id=$2 AND state<>'erased' AND manager_ledger @> $3::jsonb FOR UPDATE",[churchId,actorId,JSON.stringify({artifacts:[{artifactId:imageTaskId}]})])).rows;
     for(const row of rows){
       const ledger=managerLedgerSchema.parse(row.manager_ledger);
       const matching=ledger.artifacts?.find(item=>item.artifactId===imageTaskId);
@@ -168,10 +171,14 @@ export async function reconcileManagerImageTerminal(database:Database,churchId:s
       if(image.state==='canceled'){
         if(ledger.canceled?.includes(task.id))continue;
         await client.query('UPDATE study_workflows SET manager_ledger=$3::jsonb WHERE church_id=$1 AND id=$2',[churchId,row.id,JSON.stringify(managerLedgerSchema.parse({...ledger,canceled:[...(ledger.canceled??[]),task.id]}))]);
+        const graph=orchestrationGraph.parse(row.orchestration??[]);
+        if(graph.some(item=>item.id==='visual'))await saveGraph(client,churchId,row.id,updateTask(graph,'visual','canceled',undefined,'image_canceled'));
       }else{
         if(ledger.failed?.some(item=>item.taskId===task.id))continue;
         const code=(image.error_code??'image_task_failed').toLowerCase().replace(/[^a-z0-9_]/g,'_').slice(0,80);
         await client.query('UPDATE study_workflows SET manager_ledger=$3::jsonb WHERE church_id=$1 AND id=$2',[churchId,row.id,JSON.stringify(managerLedgerSchema.parse({...ledger,failed:[...(ledger.failed??[]),{taskId:task.id,code}]}))]);
+        const graph=orchestrationGraph.parse(row.orchestration??[]);
+        if(graph.some(item=>item.id==='visual'))await saveGraph(client,churchId,row.id,updateTask(graph,'visual','failed',undefined,code));
       }
     }
   });

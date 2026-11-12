@@ -13,6 +13,7 @@ import { studyWorkflowConfig } from '../integrations/workflow-runtime.js';
 import { transcriptText } from '../integrations/cowriter.js';
 import { sourceReferences } from '../integrations/study-workflow.js';
 import { executeManagerRevision } from '../modules/cowriter-manager-tools.js';
+import { managerLedgerSchema } from '../modules/cowriter-manager-plan.js';
 
 const uuid=z.string().uuid();
 const versioned=z.object({version:z.number().int().positive()});
@@ -106,6 +107,8 @@ export async function studyWorkflowRoutes(app:FastifyInstance,database:Database,
     const payload={...base.payload,image:{assetId:input.assetId,altText:input.altText}};
     const result=await executeManagerRevision(client,member,ctx.churchId,run.id,plan,input.taskId,input.baseRevisionId,payload,z.string().parse(request.headers['idempotency-key']));
     await client.query('UPDATE study_workflows SET mapping=$3::jsonb WHERE church_id=$1 AND id=$2',[ctx.churchId,run.id,JSON.stringify(run.mapping.map(item=>item.contentId===result.contentId?{...item,revisionId:result.revisionId}:item))]);
+    const current=managerLedgerSchema.parse((await client.query('SELECT manager_ledger FROM study_workflows WHERE church_id=$1 AND id=$2',[ctx.churchId,run.id])).rows[0].manager_ledger);
+    if(run.state==='partially_completed'&&plan.tasks.every(item=>current.completed.includes(item.id))&&!run.orchestration.some(item=>item.errorCode==='capability_unavailable'||item.id==='publish'))await client.query("UPDATE study_workflows SET state='drafts_saved',messages=messages||$3::jsonb WHERE church_id=$1 AND id=$2",[ctx.churchId,run.id,JSON.stringify([{role:'assistant',text:'The reviewed image was attached to the saved draft. The new revision is ready for pastoral review.'}])]);
     return run.id;
   });
   command('/:id/retry',async(client,member,ctx,request)=>{const input=versioned.strict().parse(request.body);const run=await workflowRun(client,ctx.churchId,ctx.id!);demand(input.version===run.version,409,'workflow_version','Reload the current workflow before retrying');await retryWorkflow(client,member,run);return run.id;});
