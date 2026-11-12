@@ -4,6 +4,7 @@ import type { Database } from '../infrastructure/database.js';
 import { AzureImageObjectStore, imageBlobKey, studyImageStorageConfig, type ImageObjectStore } from '../integrations/study-image-storage.js';
 import { StudyImageProvider, studyImageConfig } from '../integrations/study-images.js';
 import { IntegrationError } from '../integrations/errors.js';
+import { reconcileManagerImage } from './cowriter-manager-tools.js';
 
 interface ImageTask {church_id:string;id:string;content_id:string;actor_id:string;kind:'generate'|'edit';prompt:string;source_asset_id:string|null;attempts:number}
 
@@ -51,6 +52,7 @@ export async function runStudyImageTasks(database:Database,provider?:StudyImageP
         await client.query("UPDATE study_image_tasks SET state='completed',asset_id=$3,input_tokens=$4,output_tokens=$5,updated_at=now() WHERE church_id=$1 AND id=$2",[churchId,task.id,assetId,image.usage?.inputTokens??null,image.usage?.outputTokens??null]);return true;
       });
       if(!committed){await store.remove(blobKey);uploadedKey=null;}
+      else try{await reconcileManagerImage(database,churchId,task.actor_id,task.id,assetId,task.content_id);}catch{console.error('Manager image reconciliation failed');}
     }catch(error){
       if(uploadedKey){try{await store.remove(uploadedKey);}catch{/* Log without source data; orphan cleanup is an operator task. */}}
       const rateLimited=error instanceof IntegrationError&&error.code==='IMAGE_RATE_LIMITED';

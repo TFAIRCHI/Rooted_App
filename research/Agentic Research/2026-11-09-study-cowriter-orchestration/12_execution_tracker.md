@@ -17,6 +17,7 @@
 | 2026-11-12 | Step 2 gate complete | Manager plan contract, migration 036 and isolated PostgreSQL worker fixture | Planning selection, validation, budget reservation, persistence and usage settlement pass. **9 steps remain.** Step 3 write tools and all later acceptance gates remain. |
 | 2026-11-12 | Step 3 first write tool | Migration 037, `executeManagerMove`, isolated PostgreSQL workflow test | A selected-study move uses current actor, tenant, slot etag and domain checks; replay returns stored result, stale/foreign requests fail. Further actions and dispatch remain; **9 steps remain**. |
 | 2026-11-12 | Step 3 revision write tool | `executeManagerRevision`, isolated PostgreSQL workflow test | Authorized revision save preserves source snapshot, validates exact base and payload, audits through domain service and returns a persisted revision ID. Replay and stale/other-actor paths pass. **9 steps remain**. |
+| 2026-11-12 | Step 3 gate complete; Step 4 underway | Typed manager dispatcher, image queue/reconciliation, workflow ledger and isolated PostgreSQL tests | Known read/move/revision/image commands enforce tenant/actor authority, exact versions, replay and verified IDs. Worker now dispatches dependency-ready reads and checkpoints plan/image results. Durable write scheduling and replan remain. **8 steps remain.** |
 
 ## Current research verdict
 

@@ -12,7 +12,7 @@ import { config } from '../../src/infrastructure/config.js';
 import { studyWorkflowRoutes } from '../../src/api/study-workflow-routes.js';
 import { runStudyWorkflows } from '../../src/modules/study-workflows.js';
 import { canonical, hash } from '../../src/modules/revisions.js';
-import { executeManagerRead, executeManagerMove, executeManagerRevision, executeManagerImage } from '../../src/modules/cowriter-manager-tools.js';
+import { executeManagerRead, executeManagerMove, executeManagerRevision, executeManagerImage, reconcileManagerImage, executeManagerTool } from '../../src/modules/cowriter-manager-tools.js';
 import { slotEtag } from '../../src/modules/study-lifecycle.js';
 
 test('guided workflow plans, resumes, stages and atomically saves complete private drafts',async t=>{
@@ -240,8 +240,9 @@ test('guided workflow plans, resumes, stages and atomically saves complete priva
     assert.deepEqual(managed.managerPlan.tasks.map((task:{action:string})=>task.action),['read_calendar','verify_scripture','read_source','plan_series']);
     assert.deepEqual(managed.managerLedger.completed,['source','calendar','scripture']);
     assert.equal(managed.managerLedger.artifacts[0].artifactId,managed.sourceId);
-    const sourceRead=await db.transaction(graceId,'contributor',(client,member)=>executeManagerRead(client,member,graceId,managed.managerPlan,'source'));
+    const sourceRead=await db.transaction(graceId,'contributor',(client,member)=>executeManagerTool(client,member,graceId,managedId,managed.managerPlan,{kind:'read',taskId:'source'})) as Awaited<ReturnType<typeof executeManagerRead>>;
     assert.equal(sourceRead.artifactId,managed.sourceId);
+    await assert.rejects(db.transaction(graceId,'contributor',(client,member)=>executeManagerTool(client,member,graceId,managedId,managed.managerPlan,{kind:'revision',taskId:'source',baseRevisionId:randomUUID(),payload:{},idempotencyKey:randomUUID()})),/not a study revision/i);
     assert.match(sourceRead.text??'',/John 6:68/);
     await assert.rejects(db.transaction(riversideId,'admin',(client,member)=>executeManagerRead(client,member,riversideId,managed.managerPlan,'source')),/capability/i);
     await admin.query("UPDATE memberships SET capabilities=array_append(capabilities,'ai:use') WHERE church_id=$1 AND user_id='admin'",[riversideId]);
@@ -260,6 +261,7 @@ test('guided workflow plans, resumes, stages and atomically saves complete priva
   const moveKey=randomUUID();const expectedSlot=slotEtag(beforeMove);
   const moved=await db.transaction(graceId,'contributor',(client,member)=>executeManagerMove(client,member,graceId,managedId,movePlan,'move_one',expectedSlot,moveKey));
   assert.equal(moved.date,'2035-01-06');assert.ok(moved.revisionIds.length>=2);
+  assert.equal((await admin.query('SELECT manager_ledger FROM study_workflows WHERE id=$1',[managedId])).rows[0].manager_ledger.completed.includes('move_one'),true);
   const replay=await db.transaction(graceId,'contributor',(client,member)=>executeManagerMove(client,member,graceId,managedId,movePlan,'move_one',expectedSlot,moveKey));
   assert.deepEqual(replay,moved);
   await assert.rejects(db.transaction(graceId,'contributor',(client,member)=>executeManagerMove(client,member,graceId,managedId,movePlan,'move_one','different-etag',moveKey)),/different request/i);
@@ -273,6 +275,7 @@ test('guided workflow plans, resumes, stages and atomically saves complete priva
   const editedPayload={...currentEdit.payload,title:'A revised study title'};const editKey=randomUUID();
   const edited=await db.transaction(graceId,'contributor',(client,member)=>executeManagerRevision(client,member,graceId,managedId,editPlan,'edit_one',currentEdit.head_revision_id,editedPayload,editKey));
   assert.notEqual(edited.revisionId,currentEdit.head_revision_id);
+  assert.equal((await admin.query('SELECT manager_ledger FROM study_workflows WHERE id=$1',[managedId])).rows[0].manager_ledger.completed.includes('edit_one'),true);
   assert.deepEqual(await db.transaction(graceId,'contributor',(client,member)=>executeManagerRevision(client,member,graceId,managedId,editPlan,'edit_one',currentEdit.head_revision_id,editedPayload,editKey)),edited);
   await assert.rejects(db.transaction(graceId,'contributor',(client,member)=>executeManagerRevision(client,member,graceId,managedId,editPlan,'edit_one',currentEdit.head_revision_id,editedPayload,randomUUID())),/changed/i);
   await assert.rejects(db.transaction(graceId,'second',(client,member)=>executeManagerRevision(client,member,graceId,managedId,editPlan,'edit_one',currentEdit.head_revision_id,editedPayload,randomUUID())),/unavailable/i);
@@ -290,10 +293,28 @@ test('guided workflow plans, resumes, stages and atomically saves complete priva
     const imageKey=randomUUID(),imageInput={prompt:'A warm sunrise over a quiet path'};
     const queued=await db.transaction(graceId,'contributor',(client,member)=>executeManagerImage(client,member,graceId,managedId,imagePlan,'image_one',imageInput,imageKey));
     assert.equal(queued.state,'queued');
+    const imageLedger=(await admin.query('SELECT manager_ledger FROM study_workflows WHERE id=$1',[managedId])).rows[0].manager_ledger;
+    assert.equal(imageLedger.artifacts.find((item:{taskId:string})=>item.taskId==='image_one')?.artifactId,queued.taskId);
+    assert.equal(imageLedger.completed.includes('image_one'),false);
     assert.deepEqual(await db.transaction(graceId,'contributor',(client,member)=>executeManagerImage(client,member,graceId,managedId,imagePlan,'image_one',imageInput,imageKey)),queued);
     assert.equal((await admin.query('SELECT count(*) FROM study_image_tasks WHERE id=$1',[queued.taskId])).rows[0].count,'1');
     await assert.rejects(db.transaction(graceId,'contributor',(client,member)=>executeManagerImage(client,member,graceId,managedId,imagePlan,'image_one',{prompt:'Different image'},imageKey)),/another image task/i);
     await assert.rejects(db.transaction(riversideId,'admin',(client,member)=>executeManagerImage(client,member,riversideId,managedId,imagePlan,'image_one',imageInput,randomUUID())),/unavailable|capability/i);
+    const imageAssetId=randomUUID();
+    await assert.rejects(reconcileManagerImage(db,graceId,'contributor',queued.taskId,imageAssetId,moveTarget.contentId),/unavailable/i);
+    await admin.query('INSERT INTO study_image_assets(church_id,id,content_id,actor_id,blob_key,sha256,mime_type,width,height) VALUES($1,$2,$3,$4,$5,$6,\'image/png\',512,512)',[graceId,imageAssetId,moveTarget.contentId,'contributor',`${graceId}/${imageAssetId}.png`,'a'.repeat(64)]);
+    await admin.query("UPDATE study_image_tasks SET state='completed',asset_id=$2 WHERE id=$1",[queued.taskId,imageAssetId]);
+    await reconcileManagerImage(db,graceId,'contributor',queued.taskId,imageAssetId,moveTarget.contentId);
+    const completedImageLedger=(await admin.query('SELECT manager_ledger FROM study_workflows WHERE id=$1',[managedId])).rows[0].manager_ledger;
+    assert.equal(completedImageLedger.completed.includes('image_one'),true);
+    assert.equal(completedImageLedger.artifacts.find((item:{artifactId:string})=>item.artifactId===imageAssetId)?.taskId,'image_one');
+    const attachPlan={intent:'add_visual' as const,desiredEndState:'Attach selected image',assumptions:[],tasks:[{id:'image_one',action:'generate_image' as const,dependsOn:[],targetId:moveTarget.contentId,date:null},{id:'attach_one',action:'attach_image' as const,dependsOn:['image_one'],targetId:moveTarget.contentId,date:null}]};
+    await admin.query('UPDATE study_workflows SET manager_plan=$2::jsonb WHERE id=$1',[managedId,JSON.stringify(attachPlan)]);
+    await assert.rejects(db.transaction(graceId,'contributor',(client,member)=>executeManagerRevision(client,member,graceId,managedId,attachPlan,'attach_one',edited.revisionId,{...editedPayload,image:{assetId:randomUUID(),altText:'A warm sunrise over a quiet path'}},randomUUID())),/candidate/i);
+    const attached=await db.transaction(graceId,'contributor',(client,member)=>executeManagerRevision(client,member,graceId,managedId,attachPlan,'attach_one',edited.revisionId,{...editedPayload,image:{assetId:imageAssetId,altText:'A warm sunrise over a quiet path'}},randomUUID()));
+    assert.notEqual(attached.revisionId,edited.revisionId);
+    assert.equal((await admin.query('SELECT manager_ledger FROM study_workflows WHERE id=$1',[managedId])).rows[0].manager_ledger.completed.includes('attach_one'),true);
+    assert.equal((await admin.query('SELECT status FROM study_image_assets WHERE id=$1',[imageAssetId])).rows[0].status,'attached');
   }finally{for(const [key,value] of Object.entries(imageEnv)){if(value===undefined)delete process.env[key];else process.env[key]=value;}}
 
 });
