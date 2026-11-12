@@ -11,7 +11,7 @@ Source commit `2aa39ae`; tag `study-image-20261111-1`. The owner supplied Docker
 | `rooted-backend:study-image-20261111-1` | `sha256:e057faf4510a81ae24f1666fb13ede7d4e6f754d56892303cc83461468181757` |
 | `rooted-frontend:study-image-20261111-1` | `sha256:5977e09ddd379aa193f86ca494d79a347aa2dfc502586ad4c8f787a0ddb3b6c3` |
 
-The owner supplied a Portal screenshot of `rooted-migrate` execution `rooted-migrate-x1xavd5`, started 2026-11-12 04:02:06 UTC and marked **Succeeded** after 28 seconds. The execution's console log and applied migration names have not yet been independently reviewed. A later Portal screenshot shows one active `rooted-api` revision `rooted-api--study-image-202611` in **Running (at max)** state, one replica, and **100% traffic**. The image tag, environment variables, and `/health/ready` response have not yet been independently verified. Worker and frontend rollout remain pending.
+The owner supplied a Portal screenshot of `rooted-migrate` execution `rooted-migrate-x1xavd5`, started 2026-11-12 04:02:06 UTC and marked **Succeeded** after 28 seconds. The execution's console log and applied migration names have not yet been independently reviewed. A later Portal screenshot shows one active `rooted-api` revision `rooted-api--study-image-202611` in **Running (at max)** state, one replica, and **100% traffic**. Its Console returned `HTTP 200` from `/health/ready` with `database:"connected"`, `schema:"current"`, and `tenantIsolation:"enforced"`. The image tag and environment variables have not yet been independently verified. Worker and frontend rollout remain pending.
 
 ## Release order
 
