@@ -29,9 +29,9 @@ test('manager rejects duplicate, dangling and cyclic dependencies',()=>{
   assert.throws(()=>validateGraph(graph.map(task=>task.id==='source'?{...task,dependsOn:['plan']}:task)));
 });
 
-test('requested unavailable capabilities remain explicit and unverified',()=>{
+test('requested connected capabilities remain queued until verified artifacts exist',()=>{
   const graph=initialGraph('Replace the illustration and create a quiz before publishing');
-  assert.deepEqual(graph.filter(task=>task.state==='failed').map(task=>task.role),['visual']);
+  assert.equal(graph.find(task=>task.role==='visual')?.state,'queued');
   assert.equal(graph.find(task=>task.role==='activities')?.state,'queued');
   assert.equal(graph.find(task=>task.role==='publishing')?.state,'queued');
   assert.deepEqual(initialGraph('Ask about the saved study',false).map(task=>task.role),['curriculum']);

@@ -207,6 +207,7 @@ export async function queuePlan(client:PoolClient,member:Membership,run:Workflow
   if(!run.plan&&!run.conversation_source&&!run.series_id&&(prepareConversation||(run.messages.length>0&&requestsStudyCreation(task)&&sourceReferences(run.messages.filter(message=>message.role==='user').map(message=>message.text).join('\n')+'\n'+task).length>0)))await bindConversationNotes(client,run,task);
   const source=await boundSource(client,run);
   let graph=run.orchestration?.length?extendGraph(run.orchestration,task):initialGraph(task,source.allowed_references.length>0);
+  graph=graph.map(item=>item.role==='visual'&&item.errorCode==='capability_unavailable'?{...item,state:'queued' as const,errorCode:null,revision:item.revision+1}:item);
   if(source.allowed_references.length&&!graph.some(item=>item.id==='source')){
     const sourceNode=initialGraph(task)[0]!;
     graph=[sourceNode,...graph.map(item=>item.id==='plan'?{...item,dependsOn:['source']}:item)];
@@ -234,7 +235,7 @@ export async function queuePlan(client:PoolClient,member:Membership,run:Workflow
   demand(!managerRetry||stalls<=3,422,'manager_stall_limit','This Co-Writer request failed repeatedly. Start a new request after reviewing the cause.');
   const allowedStudyIds=[...new Set([...run.mapping.map(item=>item.contentId),...(run.selected_content_id?[run.selected_content_id]:[])])];
   const selectedStudies=[...run.mapping.map(item=>({id:item.contentId,date:item.date,title:run.plan?.days.find(day=>day.date===item.date)?.title??'Saved study'})),...(run.selected_content_id&&selectedDate?[{id:run.selected_content_id,date:selectedDate,title:'Selected scheduled study'}]:[])];
-  const managerRequest:ManagerJobRequest={input:{request:task,history:run.messages.slice(-8).map(message=>({role:message.role,text:message.text.slice(0,1000)})),scope:{selectedStudyId:run.selected_content_id,seriesId:run.series_id,allowedStudyIds,allowedSourceIds:[source.id],allowedDates,explicitPublishIntent:explicitPublish},selectedStudies,teachingProfile:run.profile.slice(0,4000)},reservation:13200};
+  const managerRequest:ManagerJobRequest={input:{request:task,history:run.messages.slice(-8).map(message=>({role:message.role,text:message.text.slice(0,1000)})),scope:{selectedStudyId:run.selected_content_id,seriesId:run.series_id,allowedStudyIds,allowedSourceIds:[source.id],allowedDates,explicitPublishIntent:explicitPublish},selectedStudies,teachingProfile:run.profile.slice(0,4000),selectedWriteFallback:!!run.selected_content_id},reservation:13200};
   await reserveJobs(client,run,managerEnabled?[{kind:'manager',date:null,request:managerRequest},{kind:'plan',date:null,request}]:[{kind:'plan',date:null,request}]);
   await client.query("UPDATE study_workflows SET state='plan_queued',confirmation=NULL,error=NULL,manager_plan=NULL,manager_ledger=$4::jsonb,messages=messages||$3::jsonb,updated_at=now() WHERE church_id=$1 AND id=$2",[run.church_id,run.id,JSON.stringify([{role:'user',text:task}]),JSON.stringify({rounds,stalls,completed:[]})]);
 }
@@ -378,6 +379,11 @@ async function commitDrafts(client:PoolClient,member:Membership,run:WorkflowRow)
       if(task.action==='create_activity'&&done&&(task.targetId===null||task.targetId===run.selected_content_id)&&mapping.some(item=>!task.targetId||item.contentId===task.targetId)){
         for(const item of mapping.filter(item=>!task.targetId||item.contentId===task.targetId))if(!artifacts.some(artifact=>artifact.taskId===task.id&&artifact.artifactId===item.revisionId))artifacts.push({taskId:task.id,artifactId:item.revisionId});
         completed.add(task.id);
+      }
+      if(task.action==='check_readiness'&&done&&task.targetId&&task.dependsOn.every(id=>completed.has(id))){
+        const item=mapping.find(mapped=>mapped.contentId===task.targetId);
+        if(item&&!artifacts.some(artifact=>artifact.taskId===task.id&&artifact.artifactId===item.revisionId))artifacts.push({taskId:task.id,artifactId:item.revisionId});
+        if(item)completed.add(task.id);
       }
       if(task.action==='review_theology'&&done&&(task.targetId===null||task.targetId===run.selected_content_id)){
         const reviews=(await client.query('SELECT id FROM study_workflow_reviews WHERE church_id=$1 AND run_id=$2 ORDER BY local_date,id',[run.church_id,run.id])).rows as {id:string}[];

@@ -40,13 +40,13 @@ function node(id:string,role:OrchestrationTask['role'],label:string,dependsOn:st
 export function initialGraph(request:string,sourceRequired=true):OrchestrationGraph {
   const tasks:OrchestrationGraph=[...(sourceRequired?[node('source','research','Check source references and permitted Scripture')]:[]),node('plan','curriculum','Plan study progression',sourceRequired?['source']:[])];
   const excludesVisual=/\b(?:no|without|exclude|skip|avoid|do not add|don't add)\s+(?:an?\s+|any\s+)?(?:image|picture|artwork|graphic|illustration)\b/i.test(request);
-  if(!excludesVisual&&(/\b(?:image|picture|artwork|graphic)\b|\b(?:create|replace|edit|generate|attach)\s+(?:an?\s+|the\s+)?illustration\b/i.test(request)))tasks.push(node('visual','visual','Prepare a study image',['plan'],'failed'));
+  if(!excludesVisual&&(/\b(?:image|picture|artwork|graphic)\b|\b(?:create|replace|edit|generate|attach)\s+(?:an?\s+|the\s+)?illustration\b/i.test(request)))tasks.push(node('visual','visual','Prepare a study image',['plan']));
   const excludesQuiz=/\b(?:no|without|exclude|skip|avoid|do not add|don't add)\s+(?:an?\s+|any\s+)?(?:quiz|activity|review questions?)\b/i.test(request);
   const excludesMatching=/\b(?:no|without|exclude|skip|avoid|do not add|don't add)\s+(?:an?\s+|any\s+)?matching\b/i.test(request);
   if(!excludesMatching&&/\bmatching\b/i.test(request))tasks.push(node('activity','activities','Create a passage-based matching activity',['plan']));
   else if(!excludesQuiz&&(/\b(?:activity|quiz|review questions?)\b/i.test(request)||!excludesMatching&&/\bgame\b/i.test(request)))tasks.push(node('activity','activities','Create a passage-based review quiz',['plan']));
   if(/\b(?:publish|publishing|publication|release)\b/i.test(request))tasks.push(node('publish','publishing','Prepare publication handoff for human review',['plan']));
-  return validateGraph(tasks.map(task=>task.state==='failed'?{...task,errorCode:'capability_unavailable'}:task));
+  return validateGraph(tasks);
 }
 
 export function extendGraph(graph:OrchestrationGraph,request:string):OrchestrationGraph {
