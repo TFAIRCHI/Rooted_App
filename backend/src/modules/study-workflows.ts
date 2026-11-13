@@ -148,7 +148,8 @@ export async function newWorkflow(client:PoolClient,member:Membership,churchId:s
     demand(source?.rights.confirmed&&Array.isArray(source.payload.spans),422,'reviewed_source_required','Choose a church-owned reviewed source with confirmed rights');
     sourceText=source.payload.spans.map((span:{text:string})=>span.text).join('\n');libraryHash=hash(canonical(source.payload));
   }
-  sourceText=selected||selectedDateMismatch?transcriptText(input.task):input.clarificationOnly?'':transcriptText(sourceText);const refs=sourceReferences(sourceText);
+  const directCreation=!!input.clarificationOnly&&requestsStudyCreation(input.task)&&sourceReferences(input.task).length>0;
+  sourceText=selected||selectedDateMismatch||directCreation?transcriptText(input.task):input.clarificationOnly?'':transcriptText(sourceText);const refs=sourceReferences(sourceText);
   demand((input.clarificationOnly&&!selected)||refs.length,422,'source_passage_required','Add the sermon passage reference to the reviewed outline before planning; references will not be invented.');
   await client.query("INSERT INTO provider_budgets(church_id,monthly_limit,period,profile,profile_version) VALUES($1,200000,to_char(now() AT TIME ZONE 'UTC','YYYY-MM'),$2,'demo-collaborator-v1') ON CONFLICT DO NOTHING",[churchId,demoProfile]);
   const profile=await profileSnapshot(client,churchId);const id=randomUUID(),sourceId=randomUUID();
@@ -156,7 +157,9 @@ export async function newWorkflow(client:PoolClient,member:Membership,churchId:s
   await client.query('INSERT INTO study_workflows(church_id,id,actor_id,series_id,selected_content_id,assignee_id,time_zone,local_time,source_id,source_hash,profile,profile_hash,reference_sunday,sequential,create_series,conversation_source,source_reviewed) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17)',[churchId,id,member.userId,selectedDateMismatch?null:selected?.seriesId??input.seriesId??null,selected?.contentId??null,input.assigneeId,zone,selected?.localTime??input.localTime,sourceId,hash(sourceText),profile.profile,profile.hash,requestedDate?sundayOf(requestedDate,zone):weekSunday(now,zone),!input.batch,selected?false:createSeries,!!selected||selectedDateMismatch,!selected&&!selectedDateMismatch]);
   await client.query('INSERT INTO study_workflow_sources(church_id,id,run_id,actor_id,text,sha256,allowed_references,library_source_id,library_hash) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9)',[churchId,sourceId,id,member.userId,sourceText,hash(sourceText),JSON.stringify(refs),input.librarySourceId??null,libraryHash]);
   await saveGraph(client,churchId,id,initialGraph(input.task,!input.clarificationOnly));
-  const run=await workflowRun(client,churchId,id);await queuePlan(client,member,run,input.task);
+  const run=await workflowRun(client,churchId,id);
+  if(directCreation){await client.query('UPDATE study_workflows SET conversation_source=true,source_reviewed=false WHERE church_id=$1 AND id=$2',[churchId,id]);run.conversation_source=true;run.source_reviewed=false;}
+  await queuePlan(client,member,run,input.task);
   await audit(client,churchId,member.userId,'workflow.created',id,{sourceHash:run.source_hash});return id;
 }
 async function reserveJobs(client:PoolClient,run:WorkflowRow,prepared:{date:string|null;kind:'manager'|'plan'|'day';request:WorkflowModelRequest|ManagerJobRequest}[]) {
@@ -196,7 +199,7 @@ async function releasePending(client:PoolClient,run:WorkflowRow) {
   for(const job of jobs.rows){await client.query('UPDATE provider_budgets SET reserved_tokens=reserved_tokens-$3 WHERE church_id=$1 AND period=$2 AND reserved_tokens>=$3',[run.church_id,job.period,job.reservation]);await client.query('UPDATE study_workflows SET tokens_reserved=tokens_reserved-$3 WHERE church_id=$1 AND id=$2',[run.church_id,run.id,job.reservation]);}
 }
 export function requestsStudyCreation(task:string) {
-  return /\b(?:create|build|generate|prepare)\s+(?:(?:these|those|the|our|my|all|three|3)\s+)*(?:studies|devotionals|drafts|plan|now|them)\b/i.test(task);
+  return /\b(?:create|build|generate|prepare)\s+(?:(?:a|an|these|those|the|agreed|discussed|our|my|all|three|3)\s+)*(?:study|studies|devotional|devotionals|draft|drafts|plan|now|them)\b/i.test(task);
 }
 async function bindConversationNotes(client:PoolClient,run:WorkflowRow,task:string) {
   const notes=[...run.messages.filter(message=>message.role==='user').map(message=>message.text),task].join('\n\n');
@@ -251,7 +254,8 @@ export async function queuePlan(client:PoolClient,member:Membership,run:Workflow
   demand(!managerRetry||stalls<=3,422,'manager_stall_limit','This Co-Writer request failed repeatedly. Start a new request after reviewing the cause.');
   const allowedStudyIds=[...new Set([...run.mapping.map(item=>item.contentId),...(run.selected_content_id?[run.selected_content_id]:[])])];
   const selectedStudies=[...run.mapping.map(item=>({id:item.contentId,date:item.date,title:run.plan?.days.find(day=>day.date===item.date)?.title??'Saved study'})),...(run.selected_content_id&&selectedDate?[{id:run.selected_content_id,date:selectedDate,title:'Selected scheduled study'}]:[])];
-  const managerRequest:ManagerJobRequest={input:{request:task,history:run.messages.slice(-8).map(message=>({role:message.role,text:message.text.slice(0,1000)})),scope:{selectedStudyId:run.selected_content_id,seriesId:run.series_id,allowedStudyIds,allowedSourceIds:[source.id],allowedDates,explicitPublishIntent:explicitPublish},selectedStudies,teachingProfile:run.profile.slice(0,4000),selectedWriteFallback:!!run.selected_content_id},reservation:13200};
+  const managerTask=!conversationOnly&&run.conversation_source?[...run.messages.filter(message=>message.role==='user').map(message=>message.text),task].join('\n').slice(0,2000):task;
+  const managerRequest:ManagerJobRequest={input:{request:managerTask,history:run.messages.slice(-8).map(message=>({role:message.role,text:message.text.slice(0,1000)})),scope:{selectedStudyId:run.selected_content_id,seriesId:run.series_id,allowedStudyIds,allowedSourceIds:[source.id],allowedDates,explicitPublishIntent:explicitPublish},selectedStudies,teachingProfile:run.profile.slice(0,4000),selectedWriteFallback:!!run.selected_content_id},reservation:13200};
   await reserveJobs(client,run,managerEnabled?[{kind:'manager',date:null,request:managerRequest},{kind:'plan',date:null,request}]:[{kind:'plan',date:null,request}]);
   await client.query("UPDATE study_workflows SET state='plan_queued',confirmation=NULL,error=NULL,manager_plan=NULL,manager_ledger=$4::jsonb,messages=messages||$3::jsonb,updated_at=now() WHERE church_id=$1 AND id=$2",[run.church_id,run.id,JSON.stringify([{role:'user',text:task}]),JSON.stringify({rounds,stalls,completed:[]})]);
 }
@@ -505,7 +509,7 @@ export async function runStudyWorkflows(database:Database,runtime:WorkflowRuntim
           const managerResult=result as ManagerPlannerResult;
           const managerRequest=(currentJob.prepared as ManagerJobRequest).input;
           validateManagerPlan(managerResult.plan,managerRequest.scope);
-           const explicitImage=/\b(?:generate|create|make|include|add|replace|edit)\b.{0,120}\b(?:image|visual|illustration|picture)\b/i.test(managerRequest.request);
+          const explicitImage=initialGraph(managerRequest.request).some(task=>task.role==='visual');
           const explicitMove=/\b(?:move|reschedule|change (?:the )?date)\b/i.test(managerRequest.request);
           const explicitActivity=/\b(?:add|create|make|include|replace)\b.{0,80}\b(?:quiz|matching|activity|review questions?)\b/i.test(managerRequest.request);
           demand(explicitImage||!managerResult.plan.tasks.some(task=>task.action==='generate_image'),422,'image_intent_required','Image generation requires an explicit user request');

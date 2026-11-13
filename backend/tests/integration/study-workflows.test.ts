@@ -156,7 +156,7 @@ test('guided workflow plans, resumes, stages and atomically saves complete priva
   const selectedContentId=guided.mapping[0]!.contentId;
   await admin.query("UPDATE slots SET local_date='2026-11-14' WHERE id=(SELECT slot_id FROM aggregates WHERE id=$1)",[selectedContentId]);
   const selectedHead=(await admin.query('SELECT head_revision_id FROM aggregates WHERE id=$1',[selectedContentId])).rows[0].head_revision_id;
-  const dateRequest='For November 15th, create a study covering Romans 1:6. Coordinate research, Scripture, theology, curriculum, activity, visual, calendar, and review specialists. Include one passage-based activity and one image candidate. Save the draft and verify it.';
+  const dateRequest='For November 15th, create a study covering Luke 15:11–32 for adults. There should be an image included where the reader can get a visual for the story. I also want you to include a couple of quiz-type questions.';
   const previousImageFlags={EXTERNAL_SERVICES_ENABLED:process.env.EXTERNAL_SERVICES_ENABLED,STUDY_IMAGE_ENABLED:process.env.STUDY_IMAGE_ENABLED,AZURE_STUDY_IMAGE_STORAGE_ACCOUNT:process.env.AZURE_STUDY_IMAGE_STORAGE_ACCOUNT};
   Object.assign(process.env,{EXTERNAL_SERVICES_ENABLED:'true',STUDY_IMAGE_ENABLED:'true',AZURE_STUDY_IMAGE_STORAGE_ACCOUNT:'rootedstudyimages'});
   const previousDateManagerFlag=process.env.STUDY_COWRITER_MANAGER_ENABLED;process.env.STUDY_COWRITER_MANAGER_ENABLED='true';
@@ -184,6 +184,16 @@ test('guided workflow plans, resumes, stages and atomically saves complete priva
   guided=(await call('contributor','/'+guidedId)).json();assert.equal(guided.state,'drafts_saved');assert.equal(JSON.stringify(guided.mapping),savedMapping);assert.equal(JSON.stringify(guided.plan),savedDirection);assert.equal(Number((await admin.query('SELECT count(*) FROM slots')).rows[0].count),existingCount+4);
 
 
+  // Singular creation with a supplied passage enters execution without a prepare-discussion loop.
+  process.env.STUDY_COWRITER_MANAGER_ENABLED='true';
+  let direct=(await call('contributor','/chat',{task:'Create a study covering the Prodigal Son in Luke 15:11–32 for November 16th, 2027 for adults. There should be an image included where the reader can get a visual for the story. Include quiz-type questions.'})).json();
+  delete process.env.STUDY_COWRITER_MANAGER_ENABLED;
+  await tick();await tick();direct=(await call('contributor','/'+direct.id)).json();
+  assert.ok(direct.plan,JSON.stringify({state:direct.state,error:direct.error,jobs:direct.jobs}));assert.equal(direct.plan.days[0].date,'2027-11-16');
+  direct=(await call('contributor',`/${direct.id}/intent`,{version:direct.version,planHash:direct.planHash,confirmed:true,reviewedSource:true})).json();
+  direct=(await call('contributor',`/${direct.id}/plan`,{version:direct.version,plan:direct.plan})).json();
+  const directConfirmed=await call('contributor',`/${direct.id}/confirm`,{version:direct.version,planHash:direct.planHash,sourceHash:direct.sourceHash,profileHash:direct.profileHash,confirmed:true});assert.equal(directConfirmed.statusCode,200,directConfirmed.body);
+  await tick();await tick();direct=(await call('contributor','/'+direct.id)).json();assert.equal(direct.mapping.length,1,JSON.stringify({state:direct.state,error:direct.error,jobs:direct.jobs}));
   // Sending an unconfigured request creates only private discussion, never a study.
   const countBeforeChat=Number((await admin.query('SELECT count(*) FROM slots')).rows[0].count);
   const initialTask='Create a study for Wednesday next week about the life of Paul.';
@@ -206,7 +216,7 @@ test('guided workflow plans, resumes, stages and atomically saves complete priva
 
   await call('contributor',`/${chatId}/cancel`,{version:configured.json().version});
   // A user's create instruction bridges supplied notes into a plan without menu setup.
-  let bridge=(await call('contributor','/chat',{task:'Bridge: Create three devotional studies. John 6:68. These are my sermon summary notes about trust and questions.'})).json();await tick();bridge=(await call('contributor','/'+bridge.id)).json();
+  let bridge=(await call('contributor','/chat',{task:'Bridge: Discuss three devotional studies. John 6:68. These are my sermon summary notes about trust and questions.'})).json();await tick();bridge=(await call('contributor','/'+bridge.id)).json();
   const beforeSeries=Number((await admin.query('SELECT count(*) FROM series')).rows[0].count);
   assert.equal((await call('contributor',`/${bridge.id}/discuss`,{version:bridge.version,task:'Okay sounds great. Create these now.'})).statusCode,200);await tick();bridge=(await call('contributor','/'+bridge.id)).json();
   assert.ok(bridge.plan);assert.equal(bridge.seriesId,null);assert.equal(bridge.sourceReviewed,false);assert.equal(bridge.conversationSource,true);assert.ok(!bridge.sourceText.includes('Which audience'));
