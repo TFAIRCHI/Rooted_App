@@ -1,6 +1,6 @@
 # Study Co-Writer target status — 2026-11-12
 
-**Verdict: local implementation is complete and the agentic candidate is deployed; signed-in production acceptance is not.** Rooted-together.com now runs the new backend/API/worker/frontend images, migrations 036–040 and `STUDY_COWRITER_MANAGER_ENABLED=true`. The remaining gate is one owner-observed broad request with real provider usage, pastoral review/publication, restart recovery and flag rollback as recorded in the [production rollout record](PRODUCTION_ROLLOUT_RECORD_20261112.md).
+**Verdict: local implementation plus the selected-study routing correction are complete and deployed; signed-in production acceptance is not.** The first selected-study pilot exposed an ordinary-chat routing defect and correctly failed acceptance. Rooted-together.com now runs the corrective API/worker/frontend revisions, migrations 036–041 and `STUDY_COWRITER_MANAGER_ENABLED=true`. Repeat the pilot in the [correction record](SELECTED_STUDY_CORRECTION_20261113.md), then complete the remaining live gates in the [production rollout record](PRODUCTION_ROLLOUT_RECORD_20261112.md).
 
 | Target capability | Candidate evidence | Production gate |
 |---|---|---|
@@ -14,7 +14,7 @@
 
 ## Local gate
 
-On 2026-11-12 the candidate passed root typecheck/contracts, lint, 59 frontend unit tests, 56 backend unit tests, 4 operations unit tests, 66 isolated PostgreSQL integration tests, 27 Playwright journeys, and both production builds. External services were disabled; provider calls used fixtures. The optional 2,000-reader whole-app laptop drill completed publication and backup/restore but missed its historical 500 ms read target, so it is not claimed as live provider latency evidence.
+On 2026-11-13 the corrective candidate passed root typecheck/contracts, lint, 60 frontend unit tests, 56 backend unit tests, 4 operations unit tests, 66 isolated PostgreSQL integration tests, and both production builds. The prior 27-journey browser gate remains the baseline; the correction adds a focused selected-study UI test and a database-backed acceptance path. External services were disabled for local tests; provider calls used fixtures.
 
 ## Remaining action
 

@@ -37,6 +37,8 @@ The current runtime therefore contains the agentic Co-Writer implementation. Thi
 
 ## Remaining owner acceptance — required before Step 11 is complete
 
+The first selected-study attempt failed this gate: it returned ordinary advisory chat, displayed no executing manager plan, and saved nothing. That result is not accepted evidence. The routing/persistence defect and corrective deployment are recorded in [SELECTED_STUDY_CORRECTION_20261113.md](SELECTED_STUDY_CORRECTION_20261113.md). Repeat the same selected-study request on the corrective release before proceeding with the remainder of this checklist.
+
 Use the signed-in contributor UI at `https://rooted-together.com`. Keep the first run private and use reviewed source material.
 
 1. Open **Create a Study → AI Co-Writer** and submit one broad request for six sermon-grounded studies that also asks for one supported activity and one image candidate. Confirm the visible plan chooses relevant specialists without asking you to select agents.
