@@ -37,13 +37,15 @@ export function GuidedStudyCowriter({ data, session }: { data: WorkspaceData; se
   const accept = useCallback((value: WorkflowSummary) => { if (!alive.current) return; setRun(value); setSeriesId(value.seriesId??"new"); remember(value.id); setPlan(structuredClone(value.plan)); }, [remember]);
   useEffect(() => {
     function launch(event:Event) {
-      const detail=(event as CustomEvent<{task?:string;selectedStudyId?:string}>).detail;
+      const detail=(event as CustomEvent<{task?:string;selectedStudyId?:string;workflow?:WorkflowSummary}>).detail;
       setRun(null);setPlan(null);setSelected("");setShowConversation(false);setMenuOpen(false);setError("");
-      setTask(detail?.task??"");setSelectedStudyId(detail?.selectedStudyId??"");setOpen(true);
+      if(detail?.workflow){accept(detail.workflow);setShowConversation(true);setTask("");setSelectedStudyId("");}
+      else{setTask(detail?.task??"");setSelectedStudyId(detail?.selectedStudyId??"");}
+      setOpen(true);
     }
     window.addEventListener("rooted:plan-studies", launch);
     return () => window.removeEventListener("rooted:plan-studies", launch);
-  }, []);
+  }, [accept]);
   useEffect(() => {
     if (!open || !allowed) return;
     let current = true; closeButton.current?.focus();

@@ -103,7 +103,13 @@ it("opens from the floating launcher and preserves writing when closed and reope
 });
 
 it("hands a coordinated selected-study request to the durable manager workflow", async () => {
-  vi.spyOn(globalThis, "fetch").mockImplementation(async input => Response.json(String(input).endsWith("/conversations") ? { items: [] } : { configured: true }));
+  Object.defineProperty(HTMLElement.prototype,"scrollTo",{configurable:true,value:vi.fn()});
+  const workflow={id:"workflow",state:"plan_queued"};
+  const fetch=vi.spyOn(globalThis, "fetch").mockImplementation(async (input,init) => {
+    const url=String(input);
+    if(url.endsWith("/study-workflows/chat")&&init?.method==="POST")return Response.json(workflow);
+    return Response.json(url.endsWith("/conversations") ? { items: [] } : { configured: true });
+  });
   const managed=vi.fn();
   window.addEventListener("rooted:plan-studies",managed,{once:true});
   render(<StudyCowriter {...cowriterProps} />);
@@ -113,8 +119,9 @@ it("hands a coordinated selected-study request to the durable manager workflow",
   await waitFor(()=>expect(screen.getByRole("button", { name: "Send message" })).toBeEnabled());
   fireEvent.click(screen.getByRole("button", { name: "Send message" }));
   await waitFor(()=>expect(managed).toHaveBeenCalledOnce());
-  const event=managed.mock.calls[0]![0] as CustomEvent<{task:string;selectedStudyId:string}>;
-  expect(event.detail).toEqual({task:prompt,selectedStudyId:"study"});
+  const event=managed.mock.calls[0]![0] as CustomEvent<{workflow:typeof workflow}>;
+  expect(event.detail).toEqual({workflow});
+  expect(fetch).toHaveBeenCalledWith(expect.stringContaining("/study-workflows/chat"),expect.objectContaining({method:"POST",body:JSON.stringify({task:prompt,selectedStudyId:"study"})}));
   expect(screen.queryByRole("dialog",{name:"Study co-writer"})).toBeNull();
 });
 

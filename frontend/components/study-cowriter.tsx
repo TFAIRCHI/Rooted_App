@@ -105,8 +105,14 @@ export function StudyCowriter({ date, title, active = true, churchId, study, ses
   async function send() {
     if (!input.trim() || sending.current) return;
     if(requiresManagedWorkflow(input)){
-      setOpen(false);setInput("");setKind("chat");
-      window.dispatchEvent(new CustomEvent("rooted:plan-studies",{detail:{task:input.trim(),selectedStudyId:study.id}}));
+      sending.current=true;setBusy(true);setError("");setNotice("");
+      try{
+        const body={task:input.trim(),selectedStudyId:study.id},fingerprint=JSON.stringify(body);
+        if(attempt.current?.fingerprint!==fingerprint)attempt.current={fingerprint,key:crypto.randomUUID()};
+        const {data}=await api<WorkflowSummary>(`/churches/${churchId}/study-workflows/chat`,{method:"POST",csrf:session.csrfToken,key:attempt.current.key,body});
+        attempt.current=null;
+        if(alive.current){setOpen(false);setInput("");setKind("chat");window.dispatchEvent(new CustomEvent("rooted:plan-studies",{detail:{workflow:data}}));}
+      }catch(failure){failureMessage(failure);}finally{sending.current=false;if(alive.current)setBusy(false);}
       return;
     }
     sending.current = true; setBusy(true); setError(""); setNotice("");
