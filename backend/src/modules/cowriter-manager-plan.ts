@@ -118,7 +118,7 @@ export class CowriterManagerPlanner {
     const parts:string[]=[];
     for(const output of response.output){const message=object(output);if(message.type==='reasoning')continue;if(message.type!=='message'||message.role!=='assistant'||!Array.isArray(message.content))throw new IntegrationError('INVALID_MANAGER_PLAN','Unexpected manager response',502);for(const part of message.content){const content=object(part);if(content.type!=='output_text'||typeof content.text!=='string')throw new IntegrationError('INVALID_MANAGER_PLAN','Unexpected manager response',502);parts.push(content.text);}}
     let value:unknown;try{value=JSON.parse(parts.join(''));}catch{throw new IntegrationError('INVALID_MANAGER_PLAN','Manager returned invalid JSON',502);}
-    const selectedFallback=input.selectedWriteFallback?selectedStudyManagerFallback(input.request,input.scope):null;
+    const selectedFallback=input.selectedWriteFallback?selectedStudyManagerFallback(input.request,input.scope):newStudyManagerFallback(input);
     let plan:ProposedManagerPlan;
     try{
       plan=validateManagerPlan(value,input.scope);
@@ -131,6 +131,22 @@ export class CowriterManagerPlanner {
     if(!Number.isSafeInteger(usage.input_tokens)||!Number.isSafeInteger(usage.output_tokens)||Number(usage.input_tokens)<0||Number(usage.input_tokens)>12000||Number(usage.output_tokens)<0||Number(usage.output_tokens)>1200)throw new IntegrationError('INVALID_MANAGER_USAGE','Manager usage is missing or exceeds the limit',502);
     return {plan,responseId:response.id,usage:{inputTokens:Number(usage.input_tokens),outputTokens:Number(usage.output_tokens)}};
   }
+}
+
+function newStudyManagerFallback(input:ManagerPlannerInput):ProposedManagerPlan|null {
+  const source=input.scope.allowedSourceIds[0];
+  const request=[...input.history.filter(item=>item.role==='user').map(item=>item.text),input.request].join('\n');
+  if(input.scope.selectedStudyId||input.scope.allowedStudyIds.length||!source||!/\b(?:create|write|prepare|develop)\b/i.test(request)||!/\b(?:study|studies|devotional|lesson|draft)\b/i.test(request)||/\b(?:publish|move|reschedule|delete)\b/i.test(input.request))return null;
+  const tasks:ProposedManagerPlan['tasks']=[
+    {id:'source',action:'read_source',dependsOn:[],targetId:source,date:null},
+    {id:'calendar',action:'read_calendar',dependsOn:[],targetId:null,date:null},
+    {id:'scripture',action:'verify_scripture',dependsOn:['source'],targetId:null,date:null},
+    {id:'series',action:'plan_series',dependsOn:['source','calendar','scripture'],targetId:null,date:null},
+    {id:'draft',action:'draft_study',dependsOn:['series'],targetId:null,date:null},
+    {id:'review',action:'review_theology',dependsOn:['draft'],targetId:null,date:null},
+  ];
+  if(/\b(?:image|visual|illustration|picture)\b/i.test(request))tasks.push({id:'image',action:'generate_image',dependsOn:['draft'],targetId:null,date:null},{id:'attach',action:'attach_image',dependsOn:['image'],targetId:null,date:null});
+  return validateManagerPlan({intent:'create_series',desiredEndState:'Create and verify the requested private study drafts',tasks,assumptions:[]},input.scope);
 }
 
 export function selectedStudyManagerFallback(request:string,scope:ManagerScope):ProposedManagerPlan|null {
