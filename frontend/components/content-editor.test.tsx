@@ -6,6 +6,8 @@ import { ContentEditorWithPreview } from "./content-editor-with-preview";
 import type { Aggregate } from "../lib/types";
 import type { Session } from "../lib/api";
 
+vi.mock('./study-images',()=>({StudyImages:()=> <section aria-label="Study images">Generated image candidates</section>}));
+
 const payload = { schemaVersion: 1, title: "Original study", body: "Original body", reflection: "Reflect", discussionQuestion: "Discuss?", application: "Practice", outboundPreview: "Read with us", references: ["John 6:68"] };
 const initial: Aggregate = { id: "content", kind: "content", slotId: "monday", planId: "plan", status: "draft", version: 1, etag: '"1"', headRevisionId: "revision-1", head: { id: "revision-1", number: 1, hash: "hash-1", authorId: "contributor", payload, planApprovalId: "plan-approval", createdAt: new Date().toISOString() }, approvalId: null };
 const plan: Aggregate = { ...initial, id: "plan", kind: "plan", planId: null, status: "approved", approvalId: "plan-approval" };
@@ -56,6 +58,7 @@ describe("independent content draft", () => {
   });
   it("updates the member phone preview from controlled editor state on every edit", () => {
     const view = render(<ContentEditorWithPreview initial={initial} plan={plan} slot={slot} churchId="grace" session={session} refresh={refresh} />);
+    expect(screen.getByRole('region',{name:'Study images'})).toBeVisible();
     fireEvent.change(screen.getByTestId("content-title"), { target: { value: "Live changed title" } });
     fireEvent.change(screen.getByTestId("content-body"), { target: { value: "Live changed body" } });
     expect(view.container.querySelector(".iphone-study h3")).toHaveTextContent("Live changed title");

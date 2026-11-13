@@ -23,7 +23,7 @@ export function StudyImages({churchId,content,csrf,canEdit,beforeAttach,onAttach
     setAssets(assetList.data.items);setConfigured(assetList.data.configured);setTasks(taskList.data.items);
   },[path]);
   useEffect(()=>{let active=true;const refresh=async()=>{try{if(active)await load();}catch{/* Keep editing available if this optional feature is unavailable. */}};void refresh();return()=>{active=false;};},[load]);
-  useEffect(()=>{if(!tasks.some(task=>task.state==="queued"||task.state==="running"))return;const timer=setInterval(()=>void load().catch(()=>{}),5000);return()=>clearInterval(timer);},[tasks,load]);
+  useEffect(()=>{const timer=setInterval(()=>{if(document.visibilityState==='visible')void load().catch(()=>{});},5000);return()=>clearInterval(timer);},[load]);
   async function submit(){
     setBusy(true);setError("");
     try{
