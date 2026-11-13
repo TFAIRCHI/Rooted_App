@@ -30,6 +30,7 @@ export interface WorkflowSummary {
   conversationSource: boolean; sourceReviewed: boolean;
   sequential: boolean; intentConfirmed: boolean;
   id: string; state: WorkflowState; version: number; sourceHash: string; profileHash: string; planHash:string|null;
+  selectedStudyId: string|null;
   seriesId: string | null; createNewSeries:boolean; assigneeId: string; localTime: string; timeZone: string; plan: WorkflowPlan | null;
   sourceId: string; sourceText: string; selectedSourceExcerpt: string|null; messages: {role:'user'|'assistant';text:string}[];
   jobs: {id:string;kind:string;date:string|null;state:string;error:string|null;usage:{inputTokens:number;outputTokens:number}|null}[];

@@ -23,6 +23,16 @@ function moveDestination(task: string, selectedDate: string): string | null {
   const parsed = new Date(`${value}T00:00:00Z`);
   return Number.isFinite(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value ? value : null;
 }
+function requiresManagedWorkflow(task: string): boolean {
+  const coordinated=/\b(?:coordinate|orchestrate|manager|specialists?|agents?|workflow)\b/i.test(task);
+  const creation=/\b(?:create|build|generate|prepare|write|complete)\b/i.test(task);
+  const requestedCapabilities=[
+    /\bresearch\b/i,/\bscripture\b/i,/\btheolog(?:y|ical)\b/i,/\bcurriculum\b/i,
+    /\bactivit(?:y|ies)\b/i,/\b(?:image|visual|illustration)\b/i,/\bcalendar\b/i,
+    /\breview\b/i,/\bsave\b/i,/\bverif(?:y|ication)\b/i,
+  ].filter(pattern=>pattern.test(task)).length;
+  return coordinated||creation&&requestedCapabilities>=2;
+}
 const actions: { icon: IconName; label: string; hint: string; kind: "chat" | "weekly" | "draft" | "clip"; prompt: string }[] = [
   { icon: "file", label: "Read sermon transcript", hint: "Paste or attach a text transcript", kind: "chat", prompt: "Identify the central theme and supporting passage references in my reviewed sermon transcript. Ask a focused question if context is missing." },
   { icon: "video", label: "Examine sermon clip", hint: "Transcript analysis available", kind: "clip", prompt: "" },
@@ -93,7 +103,13 @@ export function StudyCowriter({ date, title, active = true, churchId, study, ses
     } catch (failure) { failureMessage(failure); } finally { sending.current = false; if (alive.current) setBusy(false); }
   }
   async function send() {
-    if (!input.trim() || sending.current) return; sending.current = true; setBusy(true); setError(""); setNotice("");
+    if (!input.trim() || sending.current) return;
+    if(requiresManagedWorkflow(input)){
+      setOpen(false);setInput("");setKind("chat");
+      window.dispatchEvent(new CustomEvent("rooted:plan-studies",{detail:{task:input.trim(),selectedStudyId:study.id}}));
+      return;
+    }
+    sending.current = true; setBusy(true); setError(""); setNotice("");
     try {
       const current = prepare();
       const destinationDate = moveDestination(input, date);

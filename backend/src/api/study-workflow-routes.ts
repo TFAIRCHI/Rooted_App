@@ -70,8 +70,8 @@ export async function studyWorkflowRoutes(app:FastifyInstance,database:Database,
     return run.id;
   });
   command('/chat',async(client,member,ctx,request)=>{
-    const input=z.object({task:z.string().trim().min(1).max(2000),batch:z.boolean().optional()}).strict().parse(request.body);
-    return newWorkflow(client,member,ctx.churchId,{task:input.task,assigneeId:member.userId,localTime:'08:00',clarificationOnly:true,createNewSeries:true,batch:input.batch},clock());
+    const input=z.object({task:z.string().trim().min(1).max(2000),batch:z.boolean().optional(),selectedStudyId:uuid.optional()}).strict().parse(request.body);
+    return newWorkflow(client,member,ctx.churchId,{task:input.task,assigneeId:member.userId,localTime:'08:00',clarificationOnly:true,createNewSeries:true,batch:input.batch,selectedStudyId:input.selectedStudyId},clock());
   });
   command('/:id/setup',async(client,member,ctx,request)=>{
     const input=versioned.extend({seriesId:uuid.optional(),createNewSeries:z.boolean().optional(),localTime:z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/),task:z.string().trim().max(2000).optional(),sourceText:z.string().max(6*1024*1024).optional(),librarySourceId:uuid.optional(),reviewed:z.literal(true),rightsConfirmed:z.literal(true)}).strict().parse(request.body);

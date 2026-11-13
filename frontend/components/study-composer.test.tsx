@@ -102,6 +102,22 @@ it("opens from the floating launcher and preserves writing when closed and reope
   expect(screen.queryByRole("dialog")).toBeNull();
 });
 
+it("hands a coordinated selected-study request to the durable manager workflow", async () => {
+  vi.spyOn(globalThis, "fetch").mockImplementation(async input => Response.json(String(input).endsWith("/conversations") ? { items: [] } : { configured: true }));
+  const managed=vi.fn();
+  window.addEventListener("rooted:plan-studies",managed,{once:true});
+  render(<StudyCowriter {...cowriterProps} />);
+  fireEvent.click(screen.getByRole("button", { name: "Open study co-writer" }));
+  const prompt="Create a study covering Romans 1:6. Coordinate research, Scripture, theology, curriculum, activity, visual, calendar, and review specialists. Include one activity and image, save the draft, and verify it.";
+  fireEvent.change(screen.getByRole("textbox", { name: "Message the study co-writer" }),{target:{value:prompt}});
+  await waitFor(()=>expect(screen.getByRole("button", { name: "Send message" })).toBeEnabled());
+  fireEvent.click(screen.getByRole("button", { name: "Send message" }));
+  await waitFor(()=>expect(managed).toHaveBeenCalledOnce());
+  const event=managed.mock.calls[0]![0] as CustomEvent<{task:string;selectedStudyId:string}>;
+  expect(event.detail).toEqual({task:prompt,selectedStudyId:"study"});
+  expect(screen.queryByRole("dialog",{name:"Study co-writer"})).toBeNull();
+});
+
 it("previews a selected study Scripture action and waits for confirmation before saving", async () => {
   Object.defineProperty(HTMLElement.prototype, "scrollTo", { configurable: true, value: vi.fn() });
   const onAdopt = vi.fn();

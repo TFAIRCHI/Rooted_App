@@ -16,6 +16,7 @@ export function GuidedStudyCowriter({ data, session }: { data: WorkspaceData; se
   const [list, setList] = useState<RunList>({ items: [], configured: false }), [selected, setSelected] = useState("");
   const [seriesId, setSeriesId] = useState("new"), [localTime, setLocalTime] = useState("08:00");
   const [task, setTask] = useState("");
+  const [selectedStudyId,setSelectedStudyId]=useState("");
   const [existingStudyId, setExistingStudyId] = useState("");
   const [sourceText, setSourceText] = useState(""), [filename, setFilename] = useState(""), [reviewed, setReviewed] = useState(false);
   const [sources, setSources] = useState<LibrarySource[]>([]), [libraryId, setLibraryId] = useState("");
@@ -35,7 +36,11 @@ export function GuidedStudyCowriter({ data, session }: { data: WorkspaceData; se
   const remember = useCallback((value: string) => { setSelected(value); try { if (value) localStorage.setItem(scopeKey, value); else localStorage.removeItem(scopeKey); } catch { /* Server state still persists. */ } }, [scopeKey]);
   const accept = useCallback((value: WorkflowSummary) => { if (!alive.current) return; setRun(value); setSeriesId(value.seriesId??"new"); remember(value.id); setPlan(structuredClone(value.plan)); }, [remember]);
   useEffect(() => {
-    function launch() { setRun(null); setPlan(null); setSelected(""); setShowConversation(false); setMenuOpen(false); setError(""); setOpen(true); }
+    function launch(event:Event) {
+      const detail=(event as CustomEvent<{task?:string;selectedStudyId?:string}>).detail;
+      setRun(null);setPlan(null);setSelected("");setShowConversation(false);setMenuOpen(false);setError("");
+      setTask(detail?.task??"");setSelectedStudyId(detail?.selectedStudyId??"");setOpen(true);
+    }
     window.addEventListener("rooted:plan-studies", launch);
     return () => window.removeEventListener("rooted:plan-studies", launch);
   }, []);
@@ -84,7 +89,7 @@ export function GuidedStudyCowriter({ data, session }: { data: WorkspaceData; se
       if (!alive.current) return;
       if (erased) { setRun(null); setPlan(null); remember(""); setEraseConfirm(false); }
       else { accept(result.data); setShowConversation(true); setMenuOpen(false); }
-      if (path === "" || path === "/chat") setTask("");
+      if (path === "" || path === "/chat") { setTask(""); setSelectedStudyId(""); }
       if ((path === "" || path.endsWith("/setup")) && attachment && attachment.status !== "success") setAttachment({ ...attachment, status:"success", detail:"Added to conversation; replies use an opening excerpt" });
       setReply("");
       requestAnimationFrame(()=>composer.current?.focus());
@@ -100,6 +105,7 @@ export function GuidedStudyCowriter({ data, session }: { data: WorkspaceData; se
   }
   function sendInitialMessage() {
     if(!task.trim()||sending.current)return;
+    if(selectedStudyId){void command("/chat",{task:task.trim(),selectedStudyId});return;}
     if (/\b(edit|revise|adjust|rewrite|change|improve|move|reschedule|show|display|attach)\b/i.test(task) && /\b(study|verse|verses|passage|scripture)\b/i.test(task)) {
       const iso = /\b\d{4}-\d{2}-\d{2}\b/.exec(task)?.[0];
       const named = /\b(January|February|March|April|May|June|July|August|September|October|November|December)\s+(\d{1,2})(?:st|nd|rd|th)?(?:,?\s+(\d{4}))?/i.exec(task);
@@ -155,9 +161,9 @@ export function GuidedStudyCowriter({ data, session }: { data: WorkspaceData; se
   const chosenStudy = existingStudies.find(item => item.content.id === existingStudyId);
   const managerTargetHref = (targetId: string | null, taskId: string) => { const artifactIds = run?.managerLedger?.artifacts?.filter(item => item.taskId === taskId).map(item => item.artifactId) ?? []; const day = run?.mapping.find(item => item.contentId === targetId || artifactIds.includes(item.revisionId)); return day ? `/studies?church=${data.church.id}&month=${day.date.slice(0, 7)}&slot=${day.slotId}&cowriter=1` : undefined; };
   return createPortal(<>
-    <button ref={launcher} type="button" className="cowriter-launcher workflow-launcher" aria-label="Plan studies with co-writer" aria-expanded={open} aria-controls={id} hidden={open} onClick={() => { setRun(null); setPlan(null); setSelected(""); setShowConversation(false); setMenuOpen(false); setError(""); setOpen(true); }}><CreatorIcon name="sparkles" size={26} /></button>
+    <button ref={launcher} type="button" className="cowriter-launcher workflow-launcher" aria-label="Plan studies with co-writer" aria-expanded={open} aria-controls={id} hidden={open} onClick={() => { setRun(null); setPlan(null); setSelected(""); setSelectedStudyId(""); setShowConversation(false); setMenuOpen(false); setError(""); setOpen(true); }}><CreatorIcon name="sparkles" size={26} /></button>
     <aside id={id} className={`study-cowriter cowriter-popup workflow-popup${expanded ? " cowriter-expanded" : ""}`} role="dialog" aria-label="Study planning co-writer" hidden={!open}>
-      <header className="cowriter-header"><div className="cowriter-identity"><span><CreatorIcon name="sparkles" /></span><div><h2>Study Co-writer</h2><p>Plan studies · {data.church.name}</p></div></div><div className="cowriter-header-actions"><CowriterMenu open={menuOpen} onOpenChange={setMenuOpen}><section><h3>Conversations</h3>        <div className="workflow-toolbar"><label>Previous conversations<select aria-label="Previous planning conversations" value={selected} onChange={event => { setRun(null); setPlan(null); remember(event.target.value); setShowConversation(!!event.target.value); setMenuOpen(false); setError(""); }}>{<option value="">New conversation</option>}{list.items.map(item => <option key={item.id} value={item.id}>{item.theme || "Planning request"} · {(item.id===run?.id?run.state:item.state).replaceAll("_", " ")}</option>)}</select></label><button type="button" disabled={busy} onClick={() => { setRun(null); setPlan(null); remember(""); setShowConversation(false); setTask(""); setError(""); }}>New conversation</button></div>
+      <header className="cowriter-header"><div className="cowriter-identity"><span><CreatorIcon name="sparkles" /></span><div><h2>Study Co-writer</h2><p>Plan studies · {data.church.name}</p></div></div><div className="cowriter-header-actions"><CowriterMenu open={menuOpen} onOpenChange={setMenuOpen}><section><h3>Conversations</h3>        <div className="workflow-toolbar"><label>Previous conversations<select aria-label="Previous planning conversations" value={selected} onChange={event => { setRun(null); setPlan(null); setSelectedStudyId(""); remember(event.target.value); setShowConversation(!!event.target.value); setMenuOpen(false); setError(""); }}>{<option value="">New conversation</option>}{list.items.map(item => <option key={item.id} value={item.id}>{item.theme || "Planning request"} · {(item.id===run?.id?run.state:item.state).replaceAll("_", " ")}</option>)}</select></label><button type="button" disabled={busy} onClick={() => { setRun(null); setPlan(null); setSelectedStudyId(""); remember(""); setShowConversation(false); setTask(""); setError(""); }}>New conversation</button></div>
 </section><section><h3>Series destination</h3><button type="button" onClick={()=>{setSeriesId("new");setMenuOpen(false);}}>Create new series from this conversation</button><p className="fine">The series is created only when you confirm and save the first study day.</p></section><section>        {((!run && !selected)||(run&&!run.plan&&!working)) && <form onSubmit={event => { event.preventDefault(); submitSetup(); }}>
           <h3>Study planning</h3><label>Your request<textarea aria-label="Study planning request" value={task} maxLength={2000} onChange={event => setTask(event.target.value)} /></label>
           <label>Study series<select aria-label="Planning study series" value={seriesId} onChange={event => setSeriesId(event.target.value)}><option value="new">Create new series from this conversation</option>{data.series.map(series => <option key={series.id} value={series.id}>{series.title}</option>)}</select></label>
@@ -213,6 +219,7 @@ export function GuidedStudyCowriter({ data, session }: { data: WorkspaceData; se
         </>}
         {(busy||(showConversation&&working)) && <p className="cowriter-thinking" role="status">Co-writer is working…</p>}{error && <p role="alert">{error}</p>}
       </div>
+      {selectedStudyId&&!showConversation&&<p role="status">This managed workflow will update the selected scheduled study after you review and confirm its specialist plan.</p>}
       <form className="cowriter-composer" onSubmit={event=>{event.preventDefault();followLatest.current=true;if(showConversation&&run){if(reply.trim())void command(`/${run.id}/discuss`,{version:run.version,task:reply.trim()});}else sendInitialMessage();}}>
         <textarea ref={composer} aria-label="Message the planning co-writer" placeholder="Message your co-writer…" value={showConversation?reply:task} maxLength={2000} disabled={busy||!!(showConversation&&working)} onChange={event=>{if(showConversation)setReply(event.target.value);else setTask(event.target.value);}} onKeyDown={event=>{if(event.key==="Enter"&&!event.shiftKey&&!event.nativeEvent.isComposing){event.preventDefault();event.currentTarget.form?.requestSubmit();}}} />
         <div><span><button type="button" aria-label="Attach Word document or PDF" disabled={busy||!!working} onClick={() => file.current?.click()}><CreatorIcon name="paperclip" /></button></span><button className="cowriter-send" type="submit" aria-label="Send planning message" disabled={busy||!!(showConversation&&(working||!run))||!(showConversation?reply:task).trim()}><CreatorIcon name="send" /></button></div>
