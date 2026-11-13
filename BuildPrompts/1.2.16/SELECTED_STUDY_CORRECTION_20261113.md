@@ -36,3 +36,11 @@ The corrective candidate passed contract verification, TypeScript, lint, 60 fron
 ## Remaining owner observation
 
 Repeat the same selected November 14 request. One click on **Send** should open the shared managed conversation for the persisted run. The interface should show the specialist plan and live statuses before content generation. After the required source and direction confirmations, generation should revise the existing November 14 draft. The image should appear as a private candidate requiring review and alt text before attachment. Record the workflow and revision IDs in the production rollout record.
+
+## Live invalid-plan finding and recovery
+
+The first run on the corrective route reached the durable workflow but the routine model returned an invalid or unauthorized manager plan. The server correctly stopped before any write. The displayed visual failure was also a retained legacy marker from when image execution was not connected.
+
+Recovery source `993106a` adds a server-scoped fallback only for durable selected-study writing. If the model's proposal is invalid or omits an explicitly requested selected-study action, the fallback may reference only the server-supplied selected study and reviewed source. It cannot publish, move, delete, add targets, or expand permissions. It selects source/study reads, Scripture verification, theology review, selected revision, requested activity, readiness, requested image, and attachment dependencies. Retry also converts the obsolete visual capability marker back to queued.
+
+Backend image `cowriter-selected-20261113-3`, registry digest `sha256:4779697c07e961ffa7b7c6ba3fe38c2bb8116056a62835d8f782a26a0e6ad034`, is deployed to healthy revisions `rooted-api--selected3-111326` and `rooted-worker--selected3-111326`. The superseded worker was deactivated and exactly one worker replica remains. The recovery passed 58 backend unit/adapter tests plus the selected Co-Writer and durable workflow PostgreSQL integrations; the earlier complete gate remained green except for the legacy selected-composer fixture, which was then corrected by limiting fallback use to the durable workflow and passed on rerun.
