@@ -2,10 +2,11 @@
 
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import type { ContentDraft } from "../lib/content";
+import { DraftStudyPreview } from './draft-study-preview';
 
 type PreviewMode = "member" | "message";
 
-export function MemberPhonePreview({ draft, churchName, logoUrl }: { draft: ContentDraft; churchName: string; logoUrl?: string | null }) {
+export function MemberPhonePreview({ draft, churchName, logoUrl,churchId,contentId,localDate,existingPayload }: { draft: ContentDraft; churchName: string; logoUrl?: string | null;churchId?:string;contentId?:string;localDate?:string;existingPayload?:Record<string,unknown> }) {
   const [mode, setMode] = useState<PreviewMode>("member");
   const [expanded, setExpanded] = useState(true);
   const previewId = useId();
@@ -18,7 +19,6 @@ export function MemberPhonePreview({ draft, churchName, logoUrl }: { draft: Cont
     setMode(next); (next === "member" ? memberTab : messageTab).current?.focus();
   }
   const title = draft.title || "Your study title";
-  const passage = draft.referencesText?.split("\n").map(value => value.trim()).find(Boolean) || "Primary Scripture";
   const message = draft.outboundPreview || `${title} · Read this week's study with ${churchName}.`;
 
   return <aside className="live-preview-panel" aria-label="Live member preview">
@@ -33,15 +33,7 @@ export function MemberPhonePreview({ draft, churchName, logoUrl }: { draft: Cont
       <div className="iphone-speaker" aria-hidden="true" />
       <div className="iphone-screen">
         <div className="iphone-status-bar"><span>9:41</span><span aria-hidden="true">● ● ▰</span></div>
-        <div className="iphone-member-header">{logoUrl ? <img src={logoUrl} alt="" /> : <span className="iphone-logo-fallback">R</span>}<div><strong>{churchName}</strong><small>Growing Deeper Together</small></div></div>
-        {mode === "member" ? <article className="iphone-study">
-          <small className="iphone-kicker">This week · {passage}</small>
-          <h3>{title}</h3>
-          <section><strong>Read</strong><p>{draft.body || "Your study body will appear here as you write."}</p></section>
-          <section><strong>Reflect</strong><p>{draft.reflection || "Add a reflection to help members slow down and notice."}</p></section>
-          <section><strong>Discuss</strong><p>{draft.discussionQuestion || "Add a question members can answer together."}</p></section>
-          <section><strong>Practice</strong><p>{draft.application || "Add one simple step for the week."}</p></section>
-        </article> : <div className="iphone-message"><small>SMS preview</small><div className="iphone-message-bubble">{message}</div><span>Rooted link will be added when published.</span></div>}
+        {mode === "member" ? <div className="iphone-reader"><DraftStudyPreview draft={draft} churchName={churchName} logoUrl={logoUrl} churchId={churchId} contentId={contentId} localDate={localDate} existingPayload={existingPayload} /></div> : <div className="iphone-message"><small>SMS preview</small><div className="iphone-message-bubble">{message}</div><span>Rooted link will be added when published.</span></div>}
         <div className="iphone-home-indicator" aria-hidden="true" />
       </div>
     </div>

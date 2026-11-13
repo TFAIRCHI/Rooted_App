@@ -7,7 +7,10 @@ const draft = { title: "To Whom Shall We Go?", body: "Stay close to Jesus.", ref
 describe("member phone preview", () => {
   it("shows the member draft and switches to the message view", () => {
     render(<MemberPhonePreview draft={draft} churchName="Grace Community Church" />);
-    expect(screen.getByText("To Whom Shall We Go?")).toBeVisible();
+    const reader=(screen.getByTitle('Draft preview using the published reader') as HTMLIFrameElement).contentDocument!;
+    expect(reader.querySelector('.study-title-row h1')).toHaveTextContent('To Whom Shall We Go?');
+    expect(reader.querySelector('.scripture-card')).toHaveTextContent('John 6:68');
+    expect(reader.querySelector('.study-community')).toBeNull();
     fireEvent.click(screen.getByRole("tab", { name: "Message view" }));
     expect(screen.getByText("Read today's study with us.")).toBeVisible();
     expect(screen.getByText("Draft only")).toBeVisible();

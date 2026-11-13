@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import type { WorkspaceData } from "../lib/types";
 import type { ContentDraft } from "../lib/content";
 import { ContentEditor, type ContentEditorProps } from "./content-editor";
@@ -12,6 +12,7 @@ export function ContentEditorWithPreview({
   data,
   ...props
 }: ContentEditorProps & { data?: WorkspaceData }) {
+  const [previewPayload,setPreviewPayload]=useState(props.initial.head?.payload??{});
   const [draft, setDraft] = useState<ContentDraft>(() => {
     const payload = props.initial.head?.payload ?? {};
     return {
@@ -29,6 +30,7 @@ export function ContentEditorWithPreview({
   const church =
     data?.church ??
     props.session.churches.find((item) => item.id === props.churchId);
+  const updatePreview=useCallback((value:ContentDraft,payload?:Record<string,unknown>)=>{setDraft(value);if(payload)setPreviewPayload(payload);},[]);
   const weekStart = new Date(props.slot.localDate + "T12:00:00Z");
   weekStart.setUTCDate(
     weekStart.getUTCDate() - ((weekStart.getUTCDay() + 6) % 7),
@@ -102,12 +104,16 @@ export function ContentEditorWithPreview({
             </nav>
           </div>
         )}
-        <ContentEditor {...props} onDraftChange={setDraft} />
+        <ContentEditor {...props} onDraftChange={updatePreview} />
       </div>
       <MemberPhonePreview
         draft={draft}
         churchName={church?.name ?? "Your church"}
         logoUrl={church?.theme?.logoUrl}
+        churchId={props.churchId}
+        contentId={props.initial.id}
+        localDate={props.slot.localDate}
+        existingPayload={previewPayload}
       />
     </div>
   );

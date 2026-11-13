@@ -1,0 +1,50 @@
+/* Reader and draft frames share these reflow rules. Keep browser text scaling enabled. */
+.member-theme-root { font-size: 1rem; }
+.member-landing,.member-study-root { overflow: visible; min-width: 0; overflow-wrap: anywhere; }
+.member-landing *, .member-study-root *, .member-navigation * { min-width: 0; }
+.member-theme-root .member-navigation { flex-wrap: wrap; height: auto; gap: .75rem; }
+.member-theme-root .member-navigation .actions { flex-wrap: wrap; }
+.member-theme-root .member-navigation a,.member-theme-root .member-navigation button { font-size: .875rem; white-space: normal; }
+.member-theme-root .member-navigation .brand { display: block; font-size: 2rem; white-space: normal; overflow-wrap: anywhere; max-width: 100%; }
+.member-theme-root .member-navigation-name { font-size: .875rem; overflow-wrap: anywhere; }
+.member-landing .hero-copy h1,.member-study-root .study-title-row h1 { font-size: clamp(2.25rem, calc(1.5rem + 4vw), 6rem); line-height: 1.1; overflow-wrap: anywhere; }
+.member-study-root .study-title-row { flex-wrap: wrap; align-items: start; }
+.member-study-root .study-title-row > div:first-child { flex: 1 1 25rem; }
+.member-study-root .reading-time { flex: 0 1 auto; min-width: 0; max-width: 100%; flex-wrap: wrap; }
+.member-study-root .study-layout { grid-template-columns: minmax(0,12.5rem) minmax(0,1fr); gap: clamp(1.5rem,5vw,5rem); }
+.member-study-root .study-article { width: 100%; }
+.member-study-root .reading-copy { font-size: 1.125rem; line-height: 1.8; }
+.member-study-root .study-article h2,.member-landing .section-heading h2 { font-size: clamp(1.75rem,calc(1.25rem + 2vw),3.25rem); line-height: 1.25; }
+.member-study-root blockquote { overflow-wrap: anywhere; }
+.member-study-root .study-audio,.member-study-root .study-finish,.member-study-root .scripture-heading { flex-wrap: wrap; }
+.member-study-root button,.member-landing button,.member-landing a.primary-action { white-space: normal; height: auto; max-width: 100%; overflow-wrap: anywhere; }
+.member-study-root .study-audio strong { font-size: .9375rem; }
+.member-study-root .study-audio p,.member-study-root .study-audio button,.member-study-root .study-quiz [role=status] span,.member-study-root .study-community label.check { font-size: .875rem; }
+.member-study-root .study-finish button,.member-study-root .study-quiz button,.member-landing .primary-action { font-size: 1rem; }
+.member-study-root .study-quiz select { min-width: 0; width: 100%; font-size: 1rem; }
+.member-landing .featured-main > p { display: block; overflow: visible; -webkit-line-clamp: unset; }
+.member-landing .featured-main h3 { font-size: clamp(1.75rem,calc(1.25rem + 2vw),3.5rem); line-height: 1.15; }
+.member-landing .past-card { grid-template-columns: minmax(0,4rem) minmax(0,1fr); }
+.member-landing .primary-action { flex-wrap: wrap; }
+.member-study-root img,.member-landing img { max-width: 100%; }
+.draft-reader-frame { display: block; width: 100%; height: 50rem; min-height: 30rem; border: 1px solid var(--line); background: var(--cream); }
+.iphone-reader .draft-reader-frame { height: 34rem; min-height: 0; border: 0; }
+.iphone-reader { padding: 0; }
+@media (max-width: 60rem) {
+  .member-study-root .study-layout { grid-template-columns: minmax(0,1fr); }
+  .member-study-root .study-aside { position: static; }
+  .member-study-root .study-aside nav { display: flex; flex-wrap: wrap; gap: .5rem 1rem; }
+  .member-landing .featured-card { grid-template-columns: minmax(0,1fr); }
+  .member-landing .featured-art { display: none; }
+}
+@media (max-width: 40rem) {
+  .member-study-root .study-hero-inner,.member-study-root .study-layout,.member-landing .hero-inner,.member-landing .library-content { width: calc(100% - 2 * min(1.25rem,5vw)); }
+  .member-study-root .scripture-card,.member-study-root .questions-card { margin-inline: 0; padding-inline: min(1.25rem,5vw); }
+  .member-study-root .scripture-card blockquote,.member-study-root .opening-copy { font-size: 1.375rem; line-height: 1.6; }
+  .member-study-root .study-finish,.member-study-root .study-quiz { padding-inline: min(1.25rem,5vw); }
+  .member-study-root .questions-card li { grid-template-columns: minmax(0,1fr); }
+  .member-landing .featured-main,.member-landing .past-card > div { padding-inline: min(1.25rem,5vw); }
+  .member-landing .hero-inner { min-height: 0; }
+  .member-landing .hero-mark-wrap { display: none; }
+  .member-study-root .site-footer,.member-landing .site-footer { grid-template-columns: minmax(0,1fr); }
+}

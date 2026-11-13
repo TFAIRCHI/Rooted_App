@@ -61,8 +61,9 @@ describe("independent content draft", () => {
     expect(screen.getByRole('region',{name:'Study images'})).toBeVisible();
     fireEvent.change(screen.getByTestId("content-title"), { target: { value: "Live changed title" } });
     fireEvent.change(screen.getByTestId("content-body"), { target: { value: "Live changed body" } });
-    expect(view.container.querySelector(".iphone-study h3")).toHaveTextContent("Live changed title");
-    expect(view.container.querySelector(".iphone-study")).toHaveTextContent("Live changed body");
+    const reader=view.container.querySelector('iframe')!.contentDocument!;
+    expect(reader.querySelector('.study-title-row h1')).toHaveTextContent('Live changed title');
+    expect(reader.querySelector('.study-article')).toHaveTextContent('Live changed body');
   });
   it("drains in-flight edits, preserves source references, and submits only the latest exact revision", async () => {
     let resolveFirst: ((value: Response) => void) | undefined;

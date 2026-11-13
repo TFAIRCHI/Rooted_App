@@ -13,6 +13,7 @@ import { legacyRecoveryKey } from "../lib/drafts";
 import { StudyComposer } from "./study-composer";
 import { StudyCowriter } from "./study-cowriter";
 import { StudyImages } from "./study-images";
+import { DraftStudyPreview } from './draft-study-preview';
 import type { ContentPayload } from "../lib/generated/contracts";
 
 const fields = [
@@ -52,7 +53,7 @@ export type ContentEditorProps = {
   session: Session;
   refresh: () => Promise<void>;
   workflow?: boolean;
-  onDraftChange?: (draft: ContentDraft) => void;
+  onDraftChange?: (draft: ContentDraft, payload?:Record<string,unknown>) => void;
   onAggregateChange?: (aggregate: Aggregate) => void;
   beforeSubmit?: () => Promise<boolean>;
   workflowStep?: number;
@@ -110,8 +111,8 @@ export function ContentEditor({
   const [approverId, setApproverId] = useState("");
   const [reviewNote, setReviewNote] = useState("");
   useEffect(() => {
-    onDraftChange?.(draft);
-  }, [draft, onDraftChange]);
+    onDraftChange?.(draft,content.head?.payload);
+  }, [draft, onDraftChange,content.head?.payload]);
   useEffect(() => {
     onAggregateChange?.(content);
   }, [content, onAggregateChange]);
@@ -603,17 +604,10 @@ export function ContentEditor({
             )}
           </div>
           {preview && (
-            <article className="reading-preview">
-              <Badge>Unpublished staff preview</Badge>
-              <h1>{draft.title || "Untitled study"}</h1>
-              <p>{draft.body}</p>
-              <h2>Reflect</h2>
-              <p>{draft.reflection}</p>
-              <h2>Discuss</h2>
-              <p>{draft.discussionQuestion}</p>
-              <h2>Put it into practice</h2>
-              <p>{draft.application}</p>
-            </article>
+            <section className="reading-preview" aria-label="Published reader draft preview">
+              <p>Unpublished staff preview · published reader layout</p>
+              <DraftStudyPreview draft={draft} existingPayload={content.head?.payload} churchId={churchId} contentId={content.id} localDate={slot.localDate} churchName={session.churches.find(church=>church.id===churchId)?.name??'Your church'} logoUrl={session.churches.find(church=>church.id===churchId)?.theme?.logoUrl} />
+            </section>
           )}
         </div>
         <StudyCowriter
