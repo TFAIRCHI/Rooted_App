@@ -1,11 +1,11 @@
 # Study Co-Writer target status — 2026-11-12
 
-**Verdict: local implementation and acceptance are complete; controlled production rollout is not.** The remaining difference on rooted-together.com is expected until the new backend/API/worker/frontend images, migrations 036–040 and `STUDY_COWRITER_MANAGER_ENABLED=true` are deployed together. The currently deployed image release predates these changes.
+**Verdict: local implementation is complete and the agentic candidate is deployed; signed-in production acceptance is not.** Rooted-together.com now runs the new backend/API/worker/frontend images, migrations 036–040 and `STUDY_COWRITER_MANAGER_ENABLED=true`. The remaining gate is one owner-observed broad request with real provider usage, pastoral review/publication, restart recovery and flag rollback as recorded in the [production rollout record](PRODUCTION_ROLLOUT_RECORD_20261112.md).
 
 | Target capability | Candidate evidence | Production gate |
 |---|---|---|
-| One Co-Writer experience | Guided and selected-study entry paths use the same persisted specialist-plan/status component, with preview/diff, deep links, approvals, retry/cancel and refresh-resume. | Deploy the frontend candidate and verify both entry paths on the real domain. |
-| Magentic-style manager | Structured model plan, allowlisted dynamic specialists, PostgreSQL dependency ledger, bounded rounds/stalls/attempts, typed tools and verified synthesis. | Enable the manager flag after migration and inspect one live plan. |
+| One Co-Writer experience | Guided and selected-study entry paths use the same persisted specialist-plan/status component, with preview/diff, deep links, approvals, retry/cancel and refresh-resume. | Frontend is deployed; verify both signed-in entry paths on the real domain. |
+| Magentic-style manager | Structured model plan, allowlisted dynamic specialists, PostgreSQL dependency ledger, bounded rounds/stalls/attempts, typed tools and verified synthesis. | Manager flag is enabled; inspect one live plan from a broad request. |
 | Research/theology/Scripture | Reviewed source, same-church approved studies, pinned KJV and teaching-profile hash feed explicit pastoral-review artifacts. | Pastor evaluates live synthesis quality; the model never self-approves doctrine. |
 | Curriculum/activity/calendar | Six/nine-study batches, selected rewrite, passage quiz and coordinated moves persist exact revisions and isolate conflicts. | Run the controlled broad request and inspect saved IDs/dates. |
 | Visual specialist | Co-Writer generate/edit uses the existing private Blob/image worker and attaches only a reviewed candidate through a new revision. | Authorize one paid live edit/attach and record provider/storage usage. |
@@ -18,4 +18,4 @@ On 2026-11-12 the candidate passed root typecheck/contracts, lint, 59 frontend u
 
 ## Remaining action
 
-Follow [DEPLOYMENT_HANDOFF.md](DEPLOYMENT_HANDOFF.md). Step 11 requires Tyler's ACR/Container Apps access and authorization for the paid live pilot. Until that occurs, the production site will continue to show the previously deployed Co-Writer behavior.
+Follow the signed-in acceptance section of [the production rollout record](PRODUCTION_ROLLOUT_RECORD_20261112.md). The deployment and unauthenticated smoke tests are complete. Step 11 now requires Tyler's contributor/pastor sessions and authorization for the paid live pilot; the site no longer runs the previous Co-Writer image.

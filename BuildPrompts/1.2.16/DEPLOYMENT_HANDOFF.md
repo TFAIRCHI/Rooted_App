@@ -37,6 +37,10 @@ Use a nonpublic pilot series in the intended church with a reviewed sermon outli
 
 Step 11 is complete only after these observations are added to this folder and the completion plan is updated.
 
+## 2026-11-12 deployment status
+
+The build, registry publication, migrations and runtime cutover in this handoff have been completed. The exact source, digests, migration execution, healthy revision names and remaining signed-in acceptance are recorded in [the production rollout record](PRODUCTION_ROLLOUT_RECORD_20261112.md). Do not repeat the deployment sequence or create additional worker revisions before checking that record and confirming no task is in flight.
+
 ## Rollback
 
 First set `STUDY_COWRITER_MANAGER_ENABLED=false` on API and worker to stop new manager jobs. Wait for, cancel or reconcile in-flight jobs; never blindly resubmit `submission_unknown` inference or image work. If needed, route API/frontend to the recorded compatible revisions and restore the recorded worker image with exactly one consumer. Keep additive migrations 036–040 and their data. Recheck `/health/ready`, existing draft read, image preview, approval and publication guards. Database restore is not the first rollback response.
