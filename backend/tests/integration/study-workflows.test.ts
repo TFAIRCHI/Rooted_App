@@ -190,9 +190,10 @@ test('guided workflow plans, resumes, stages and atomically saves complete priva
   delete process.env.STUDY_COWRITER_MANAGER_ENABLED;
   await tick();await tick();direct=(await call('contributor','/'+direct.id)).json();
   assert.ok(direct.plan,JSON.stringify({state:direct.state,error:direct.error,jobs:direct.jobs}));assert.equal(direct.plan.days[0].date,'2027-11-16');
-  direct=(await call('contributor',`/${direct.id}/intent`,{version:direct.version,planHash:direct.planHash,confirmed:true,reviewedSource:true})).json();
-  direct=(await call('contributor',`/${direct.id}/plan`,{version:direct.version,plan:direct.plan})).json();
-  const directConfirmed=await call('contributor',`/${direct.id}/confirm`,{version:direct.version,planHash:direct.planHash,sourceHash:direct.sourceHash,profileHash:direct.profileHash,confirmed:true});assert.equal(directConfirmed.statusCode,200,directConfirmed.body);
+  const directKey=randomUUID();
+  const directBody={version:direct.version,planHash:direct.planHash,confirmed:true,reviewedSource:true,createDraft:true};
+  const directConfirmed=await call('contributor',`/${direct.id}/intent`,directBody,directKey);assert.equal(directConfirmed.statusCode,200,directConfirmed.body);assert.equal(directConfirmed.json().state,'queued');
+  assert.equal((await call('contributor',`/${direct.id}/intent`,directBody,directKey)).statusCode,200);
   await tick();await tick();direct=(await call('contributor','/'+direct.id)).json();assert.equal(direct.mapping.length,1,JSON.stringify({state:direct.state,error:direct.error,jobs:direct.jobs}));
   // Sending an unconfigured request creates only private discussion, never a study.
   const countBeforeChat=Number((await admin.query('SELECT count(*) FROM slots')).rows[0].count);

@@ -88,8 +88,16 @@ export async function studyWorkflowRoutes(app:FastifyInstance,database:Database,
     demand(run.version===input.version,409,'workflow_version','A newer workflow version exists. Reload before changing direction.');await reviewPlan(client,member,run,input.plan);return run.id;
   });
   command('/:id/intent',async(client,member,ctx,request)=>{
-    const input=versioned.extend({planHash:z.string().length(64),confirmed:z.literal(true),reviewedSource:z.boolean().optional()}).strict().parse(request.body);const run=await workflowRun(client,ctx.churchId,ctx.id!);
-    demand(run.version===input.version,409,'workflow_version','Review the latest understanding before confirming');await confirmIntent(client,member,run,input.planHash,input.reviewedSource);return run.id;
+    const input=versioned.extend({planHash:z.string().length(64),confirmed:z.literal(true),reviewedSource:z.boolean().optional(),createDraft:z.boolean().optional()}).strict().parse(request.body);const run=await workflowRun(client,ctx.churchId,ctx.id!);
+    demand(run.version===input.version,409,'workflow_version','Review the latest understanding before confirming');await confirmIntent(client,member,run,input.planHash,input.reviewedSource);
+    if(input.createDraft){
+      let current=await workflowRun(client,ctx.churchId,run.id);
+      demand(current.plan,409,'direction_required','Review the proposed plan before creating the draft');
+      await reviewPlan(client,member,current,current.plan);
+      current=await workflowRun(client,ctx.churchId,run.id);
+      await confirmWorkflow(client,member,current,{planHash:hash(canonical(current.plan)),sourceHash:current.source_hash,profileHash:current.profile_hash});
+    }
+    return run.id;
   });
   command('/:id/confirm',async(client,member,ctx,request)=>{
     const input=versioned.extend({planHash:z.string().length(64),sourceHash:z.string().length(64),profileHash:z.string().length(64),confirmed:z.literal(true)}).strict().parse(request.body);const run=await workflowRun(client,ctx.churchId,ctx.id!);
