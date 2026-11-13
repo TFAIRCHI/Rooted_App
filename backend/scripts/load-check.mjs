@@ -166,8 +166,11 @@ async function run(settings) {
     await database.pool.query('SELECT 1');
     let clock = new Date();
     const due = new Date(Math.ceil((Date.now() + 120000) / 60000) * 60000);
-    const dueLater = new Date(due.getTime() + 60000);
-    const recoveryDue = new Date(dueLater.getTime() + 60000);
+    // A church date can hold only one active study. Use distinct dates and
+    // advance the controlled clock to make the three load schedules due.
+    const loadDueOne = new Date(due.getTime() + 86400000);
+    const dueLater = new Date(due.getTime() + 2 * 86400000);
+    const recoveryDue = new Date(due.getTime() + 3 * 86400000);
     app = await buildApp({ database, clock: () => clock, settings: {
       production: false, databaseUrl: runtimeUrl(name), issuer: 'http://127.0.0.1:1', appOrigin: 'http://127.0.0.1',
       clientId: 'gather-local', callbackUrl: 'http://127.0.0.1/v1/auth/callback', port: 0,
@@ -180,7 +183,7 @@ async function run(settings) {
       return { cookie: `gather_session=${token}`, 'x-csrf-token': csrf };
     };
     for (let index = 0; index < 20; index++) {
-      const tenant = { id: randomUUID(), slug: `load-${index}`, contributorId: `${index}-contributor`, members: [], editors: [] };
+      const tenant = { id: randomUUID(), slug: `load-${index}`, contributorId: `${index}-contributor`, pastorId: `${index}-pastor`, members: [], editors: [] };
       await administrative.query("INSERT INTO churches(id,slug,name,time_zone,reading_policy) VALUES($1,$2,$2,'UTC','public')", [tenant.id, tenant.slug]);
       for (const persona of ['contributor', 'pastor']) {
         const userId = `${index}-${persona}`;
@@ -208,7 +211,7 @@ async function run(settings) {
       return { plan: await request(tenant, 'contributor', 'GET', `/plans/${slot.planId}`), calendar };
     }
     async function approve(tenant, kind, aggregate) {
-      const submitted = await request(tenant, 'contributor', 'POST', `/${kind}/${aggregate.id}/submit`, { revisionId: aggregate.headRevisionId }, aggregate.etag);
+      const submitted = await request(tenant, 'contributor', 'POST', `/${kind}/${aggregate.id}/submit`, { revisionId: aggregate.headRevisionId, ...(kind === 'content' ? { approverId: tenant.pastorId, note: 'Capacity drill exact-revision review' } : {}) }, aggregate.etag);
       return request(tenant, 'pastor', 'POST', `/${kind}/${aggregate.id}/decisions`, { revisionId: submitted.headRevisionId, expectedHash: submitted.head.hash, decision: 'approve', reason: 'Reviewed exact fictional revision' }, submitted.etag, 201);
     }
     console.log('Preparing 20 tenants, 10,000 members, 60 load schedules, 20 recovery schedules and 40 independent save chains');
@@ -217,7 +220,7 @@ async function run(settings) {
       const series = await request(tenant, 'contributor', 'POST', '/series', { title: 'Local capacity fixture', weekAnchor: due.toISOString().slice(0, 10), timeZone: 'UTC', sermonIds: [sermon.id] }, undefined, 201);
       tenant.seriesId = series.id;
       for (let study = 0; study < 4; study++) {
-        let { plan, calendar } = await newPlan(tenant, study === 0 ? due : study === 3 ? recoveryDue : dueLater);
+        let { plan, calendar } = await newPlan(tenant, study === 0 ? due : study === 1 ? loadDueOne : study === 2 ? dueLater : recoveryDue);
         plan = await request(tenant, 'contributor', 'POST', `/plans/${plan.id}/revisions`, { baseRevisionId: plan.headRevisionId, payload: planPayload }, plan.etag, 201);
         plan = await approve(tenant, 'plans', plan);
         let content = await request(tenant, 'contributor', 'POST', `/plans/${plan.id}/content`, { planApprovalId: plan.approvalId, mode: 'manual' }, plan.etag, 201);
@@ -225,7 +228,7 @@ async function run(settings) {
         content = await approve(tenant, 'content', content);
         await request(tenant, 'pastor', 'POST', `/content/${content.id}/schedules`, { revisionId: content.headRevisionId, approvalId: content.approvalId, ...calendar }, content.etag, 201);
       }
-      for (let editor = 0; editor < 2; editor++) tenant.editors.push((await newPlan(tenant, dueLater)).plan);
+      for (let editor = 0; editor < 2; editor++) tenant.editors.push((await newPlan(tenant, new Date(recoveryDue.getTime() + (editor + 1) * 86400000))).plan);
     }));
     const preparationFailure = prepared.find(result => result.status === 'rejected');
     if (preparationFailure) throw preparationFailure.reason;
@@ -276,6 +279,7 @@ async function run(settings) {
     };
     const publicationLoad = async () => {
       const since = performance.now();
+      await runLocalWork(database, loadDueOne);
       await runLocalWork(database, dueLater);
       const observed = await Promise.all(tenants.map(async tenant => {
         const response = await fetch(`${origin}/v1/public/churches/${tenant.slug}/studies`, { signal: globalThis.AbortSignal.timeout(60000) });

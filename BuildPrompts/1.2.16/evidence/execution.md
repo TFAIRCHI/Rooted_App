@@ -39,7 +39,21 @@ The second complete browser run passed 26 of 27 tests, including both guided wor
 
 ## Limits
 
-The graph presently coordinates the existing guided study workflow. Image generation/editing, automated theological claim review, and cross-feature natural-language publishing actions are not implemented. The reference checks are deterministic and do not certify theological claims or activity answer truth. No Azure resource, deployment, image API, member message, or publication was changed. The test uses a fake model transport and isolated PostgreSQL, so live model output quality remains unverified.
+The local manager now coordinates the implemented study, research, theology-evidence, activity, image, calendar, review and guarded-publication tools. Deterministic source/KJV/structure checks and model-produced theology artifacts do not certify doctrinal claims or activity answer truth; pastoral review remains mandatory. No Azure resource, paid provider call, member message or production publication was changed by this gate. Model and image transports were fixtures, so live output quality and cost remain unverified.
+
+## 2026-11-12 final local agentic gate
+
+| Command | Result |
+|---|---|
+| `npm run typecheck` | Passed; payload contracts plus frontend/backend TypeScript |
+| `npm run lint` | Passed; frontend, backend and tooling |
+| `npm run test:unit` | Passed; 59 frontend, 56 backend, 4 operations |
+| `npm run test:integration` | Passed; 66 restricted-PostgreSQL tests |
+| `npm run test:e2e` | Passed; 27 Playwright journeys |
+| `npm run build` | Passed; optimized Next.js and backend TypeScript/assets |
+| `npm run test:capacity` | Drill executed after updating its explicit-reviewer and unique-date fixtures; publication and backup/restore passed without errors, but the 2,000-reader laptop run missed the historical 500 ms read target. This is not recorded as a passing production capacity or live provider result. |
+
+The agentic coverage includes six/nine-study batches, selected revision adoption, approved-study/KJV/theology evidence, passage activity, image generation/edit/attach with a fake provider, multi-study reschedule and conflict isolation, separate review, guarded publication, tenant/actor denial, stale writes, bounded retry/usage, interrupted-worker handling, cancellation, terminal recovery, shared UI status and refresh-resume. External providers remained disabled. Live model/image quality, token cost, latency and production rollback remain Step 11 owner gates.
 
 ## Rollback
 

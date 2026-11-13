@@ -1,25 +1,21 @@
 # Study Co-Writer target status — 2026-11-12
 
-**Verdict: the master-prompt outcome is incomplete.** The `study-image-20261111-1` release adds an independently usable study image generator to the content editor. The owner generated one live image. That proves the image path can reach the provider and display a candidate; it does not prove image editing, attachment, approval, public rendering, or Co-Writer orchestration. The owner reports no visible Co-Writer change after rollout.
+**Verdict: local implementation and acceptance are complete; controlled production rollout is not.** The remaining difference on rooted-together.com is expected until the new backend/API/worker/frontend images, migrations 036–040 and `STUDY_COWRITER_MANAGER_ENABLED=true` are deployed together. The currently deployed image release predates these changes.
 
-The 1.2.16 orchestration increment added a persisted typed graph, task progress, three-week draft batches, reference checks, and supported quiz/matching activities. These are useful foundations. They do not yet satisfy the master prompt's success definition: one broad request in the existing Co-Writer that dynamically coordinates specialists and performs all authorized operations with verified results.
-
-| Target capability | Present source evidence | Remaining gap |
+| Target capability | Candidate evidence | Production gate |
 |---|---|---|
-| One Co-Writer experience | `guided-study-cowriter.tsx` handles planning; `study-cowriter.tsx` handles a selected study. | Unify intent, context, actions, progress, and result cards in one conversational surface. |
-| Magentic-style manager | `cowriter-orchestration.ts` persists a graph and chooses a few roles with regular expressions; `study-workflows.ts` advances known source/plan/draft checks. | Model-assisted intent/decomposition and structured progress ledger, dynamic specialist selection, bounded replan/stall detection, safe parallel reads, serial writes, and verified final synthesis. |
-| Specialist coverage | Curriculum drafting, allowlisted KJV/source checks, quiz/matching, calendar date check, and publication readiness exist in limited form. | Approved-study retrieval and claim provenance; actual theological/answer review with human holds; memory verse selection; authorized multi-study edit and reschedule tools; complete publishing handoff. |
-| Visual agent | Private image tasks, Azure provider, Blob assets, revision attachment, and public image route exist in `study-image-routes.ts` and the editor `StudyImages` component. | The Co-Writer graph still creates a visual task as `failed/capability_unavailable`; it cannot request, preview, edit, or attach an image through the Co-Writer. |
-| Approval/publishing | Readiness is read from persisted study and approval state; existing study UI contains guarded approval/publication actions. | Co-Writer cannot create a review request or invoke authorized publish from a natural-language instruction. Publication must remain behind existing human review rules. |
-| Durability and UX | PostgreSQL jobs, task status, retry/cancel, refresh/resume and a progress list exist for guided work. | General manager checkpoints, dynamic partial recovery and coherent changed-object links/diffs across all tools are incomplete. |
-| Release evidence | Migration, API/worker/frontend revision health, managed-identity Blob access, provider preflight, and one live image generation were reported by the owner. | No recorded end-to-end broad Co-Writer journey, image edit/attach/publication, live multi-role quality review, adversarial/cost evaluation, or rollback drill. |
+| One Co-Writer experience | Guided and selected-study entry paths use the same persisted specialist-plan/status component, with preview/diff, deep links, approvals, retry/cancel and refresh-resume. | Deploy the frontend candidate and verify both entry paths on the real domain. |
+| Magentic-style manager | Structured model plan, allowlisted dynamic specialists, PostgreSQL dependency ledger, bounded rounds/stalls/attempts, typed tools and verified synthesis. | Enable the manager flag after migration and inspect one live plan. |
+| Research/theology/Scripture | Reviewed source, same-church approved studies, pinned KJV and teaching-profile hash feed explicit pastoral-review artifacts. | Pastor evaluates live synthesis quality; the model never self-approves doctrine. |
+| Curriculum/activity/calendar | Six/nine-study batches, selected rewrite, passage quiz and coordinated moves persist exact revisions and isolate conflicts. | Run the controlled broad request and inspect saved IDs/dates. |
+| Visual specialist | Co-Writer generate/edit uses the existing private Blob/image worker and attaches only a reviewed candidate through a new revision. | Authorize one paid live edit/attach and record provider/storage usage. |
+| Review/publication | Exact readiness, separate reviewer request and explicit current-approval publication are guarded, audited and replay-safe. | Separate pastor and publisher complete the pilot handoff. |
+| Durability/security | Unknown inference is not auto-resubmitted; terminal image recovery, stale writes, tenant/actor denial, quota and partial results pass. | Observe one worker restart/rollback drill and monitor errors/cost. |
 
-## Remaining implementation sequence
+## Local gate
 
-1. Build the manager/tool boundary on the existing TypeScript, PostgreSQL, and worker path: typed authorized reads/writes, bounded plan revisions, artifact verification, checkpoint/retry semantics, and manager tests.
-2. Connect the visual task to the current private image workflow. A Co-Writer image request must create a task, show its candidate, and attach a chosen asset through a guarded new study revision.
-3. Connect other requested specialist actions: approved-study research, doctrinal and answer checks, memory verse, activity, multi-study edit/calendar, approval request, and guarded publication. Preserve current permissions and human review.
-4. Present one Co-Writer flow with live plan/progress, saved object links, preview/diff, partial results, and refresh/resume. Remove misleading `capability_unavailable` for connected tools.
-5. Pass the master prompt's representative journeys and failure cases in local integration/browser tests, then run a controlled live church pilot with pastoral review, usage/cost observation, and rollback evidence.
+On 2026-11-12 the candidate passed root typecheck/contracts, lint, 59 frontend unit tests, 56 backend unit tests, 4 operations unit tests, 66 isolated PostgreSQL integration tests, 27 Playwright journeys, and both production builds. External services were disabled; provider calls used fixtures. The optional 2,000-reader whole-app laptop drill completed publication and backup/restore but missed its historical 500 ms read target, so it is not claimed as live provider latency evidence.
 
-The separate image pilot is valuable progress, but **do not mark phase 4 visual orchestration or phase 7 master-prompt acceptance complete** based on a standalone image generation.
+## Remaining action
+
+Follow [DEPLOYMENT_HANDOFF.md](DEPLOYMENT_HANDOFF.md). Step 11 requires Tyler's ACR/Container Apps access and authorization for the paid live pilot. Until that occurs, the production site will continue to show the previously deployed Co-Writer behavior.

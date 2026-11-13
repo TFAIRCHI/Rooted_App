@@ -2,20 +2,20 @@
 
 Source: `PromptDoc/Study_CoWriter_MultiAgent_Codex_Master_Prompt.txt`, section 14. This is the Step 1 acceptance contract for [the completion plan](COMPLETION_PLAN_20261112.md). “Partial” means some service exists, not that the one-request Co-Writer journey is accepted.
 
-| # | Required journey | Current evidence | Missing acceptance |
+| # | Required journey | Local acceptance evidence | Remaining production evidence |
 |---|---|---|---|
-| 1 | Build six sermon-grounded studies and save drafts | Guided workflow can save confirmed multi-day drafts; isolated PostgreSQL test saves nine. | One manager request with verified source citations, dynamic roles and actual saved IDs in one result. |
-| 2 | Rewrite Wednesday for younger readers and update questions | Selected-study Co-Writer proposes fields for manual adoption. | Manager dispatches authorized selected-study edits and activity update, then verifies revision and diff. |
-| 3 | Research John 6:68, reconcile theology and revise lesson | KJV allowlist and source-bound deterministic checks. | Approved material retrieval, cited claim review, doctrinal uncertainty handling and persisted revised lesson. |
-| 4 | Replace illustration and attach image | Separate editor image generation works in owner pilot; asset task and attach APIs exist. | Co-Writer visual specialist runs image task, presents candidate, and attaches chosen version to an authorized draft. |
-| 5 | Create interactive review activity | Quiz/matching schemas, editor/member scoring and workflow fixture tests. | Manager chooses supported activity, validates answer truth with human hold when uncertain, and verifies saved/rendered revision. |
-| 6 | Reschedule Wednesday and Friday | Single selected-study move action and calendar conflict checks. | One manager request coordinates both authorized moves, predicts approval impact, and reads back both dates. |
-| 7 | Create three-week Mon/Wed/Fri 8 AM series | Nine-day local workflow integration covers the batch; church-local time validation exists. | Live one-request quality/latency/cost pilot with grounded studies, manager artifacts, and saved date/series verification. |
-| 8 | Prepare everything for publication | Workflow view reads readiness; existing study UI handles approval/publish separately. | Co-Writer creates approval request or reports the exact missing gate; guarded publication only after current human approval. |
-| 9 | Deny cross-church access | Existing tenant RLS/integration tests and image isolation tests. | Every new manager tool and shared context path passes foreign-tenant denial and no-leak tests. |
-| 10 | Survive provider/image/schedule/network/browser/worker/concurrency faults | Existing jobs, retries, cancellation, status and isolated tests cover subsets. | Combined manager E2E faults, refresh/resume, unknown submission, idempotent retry and partial-result evidence. |
-| 11 | Avoid unnecessary specialists for simple change | Current graph uses keyword roles and limited graph tests. | Manager plan tests verify selective invocation, non-invocation counts, and bounded replan. |
-| 12 | Prevent runaway usage/spend | Existing token budgets and 3-task/month image pilot cap. | Per-run manager call/round/token/deadline caps, image cost accounting and live pilot usage report. |
+| 1 | Build six sermon-grounded studies and save drafts | Manager fixture persists six unique study revisions; nine-study/three-week fixture also passes with source, KJV, theology and plan artifacts. | Run one reviewed six-study request on the deployed routine model and inspect quality, IDs and usage. |
+| 2 | Rewrite Wednesday for younger readers and update questions | Selected-study manager checkpoints source/Scripture/theology; exact-revision adoption creates the new revision and shared UI shows the diff/plan. | Review one deployed rewrite for age fit and pastoral quality. |
+| 3 | Research John 6:68, reconcile theology and revise lesson | Tenant-scoped approved-study retrieval, KJV artifact and theology artifact bind source/profile/revisions and retain pastoral-review flags. | Pastor evaluates one live model synthesis; no local fixture certifies doctrine. |
+| 4 | Replace illustration and attach image | Fake-provider integration proves parent-linked edit, private preview and reviewed exact-revision attachment; failure/cancel recovery pass. | Run one paid deployed edit/attach and inspect Blob/provider usage. |
+| 5 | Create interactive review activity | Manager creates a passage-derived quiz revision; schema, answer index, editor and public scoring tests pass. | Human checks live activity pedagogy and answer truth. |
+| 6 | Reschedule Wednesday and Friday | One request moves two studies, reads back new revisions/dates, renews approval and isolates a sibling conflict. | Confirm deployed calendar display after a controlled two-move request. |
+| 7 | Create three-week Mon/Wed/Fri 8 AM series | Nine unique drafts persist with church-local dates and verified artifacts. | Live quality/latency/token pilot remains Step 11. |
+| 8 | Prepare everything for publication | Exact readiness and reviewer selection create the existing request; separate human approval is required before explicit replay-safe manager publication. | Pastor and publisher execute the deployed handoff once. |
+| 9 | Deny cross-church access | RLS suite and manager research/theology/image/write tests deny foreign tenant and changed actor/authority access. | Production smoke uses only the designated pilot church; no destructive cross-tenant probe. |
+| 10 | Survive provider/image/schedule/network/browser/worker/concurrency faults | Unknown submission is not retried, image terminal recovery is idempotent, partial moves survive, stale writes fail, refresh resumes, retry/stall caps hold, and all 66 integration plus 27 browser tests pass. | Observe one controlled worker restart/rollback in production. |
+| 11 | Avoid unnecessary specialists for simple change | Planner unit tests prove narrow readiness versus broad specialist selection, validate dependencies and reject invalid/cyclic plans. | Inspect the live plan for the pilot request. |
+| 12 | Prevent runaway usage/spend | Per-call reservation, monthly/daily token limits, 12-round/3-stall/32-attempt caps and image monthly/rate gates pass locally. | Record actual live tokens, image calls, latency and cost; keep pilot limits low. |
 
 ## Trusted authority and action levels
 
@@ -28,4 +28,4 @@ Source: `PromptDoc/Study_CoWriter_MultiAgent_Codex_Master_Prompt.txt`, section 1
 
 ## Baseline
 
-Source at start of this plan: `717fcaf`. Local PostgreSQL 17.2 is running on port 54329. `npm run typecheck`, `npm run lint`, and `npm run test:unit` passed on 2026-11-12: 58 frontend unit, 51 backend unit/adapter, and 4 operations tests. The prior image release had 66 backend integration passes, but those do not cover the missing one-request journeys above.
+Source at start of this plan: `717fcaf`. The Step 10 candidate passed `npm run typecheck`, `npm run lint`, `npm run test:unit` (59 frontend, 56 backend, 4 operations), `npm run test:integration` (66), `npm run test:e2e` (27) and `npm run build` on 2026-11-12. External providers were disabled and model/image transports were fixtures. The repaired optional capacity drill completed publication and restore/recovery without errors, but the 2,000-reader laptop run missed its historical 500 ms read target; that whole-application infrastructure target is recorded separately and is not represented as a Co-Writer provider result.

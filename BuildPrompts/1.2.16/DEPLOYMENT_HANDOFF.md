@@ -1,35 +1,42 @@
-# 1.2.16 deployment handoff
+# 1.2.16 agentic Co-Writer deployment handoff
 
 ## Release boundary
 
-This source is a local deployment candidate for the study workflow, quiz and matching activities, reference-check, and readiness features. It is **not accepted for production** until the account-specific and content-quality gates below pass. Azure image generation/editing remains unavailable in the product; no image deployment is assumed. This handoff does not authorize a cloud change or paid provisioning.
+The source candidate has completed the local Step 10 gate. It is not a production release until Tyler performs the owner-controlled ACR and Azure Container Apps actions below and records the live acceptance. Follow the existing [manual Azure process](../../deploy/azure/ci-cd-process.md). Use a new immutable tag; do not overwrite `study-image-20261111-1`.
 
-Use the existing [manual Azure process](../../deploy/azure/ci-cd-process.md). Tyler performs Azure Portal changes. Build and registry push are separate operations; do not reuse or overwrite a prior accepted image tag.
+The backend image must be shared by the migration job, API and worker. Deploy the matching frontend image. Preserve all current secrets, managed identities, virtual-network/storage settings, ingress, health probes, resource allocation and scale settings. Keep exactly one worker replica/consumer.
 
-## Source and image scope
+## Candidate contents
 
-- Backend API and worker must use the same 1.2.16 backend image. The frontend must use the corresponding generated payload contract.
-- The local `linux/amd64` build produced `rooted-backend:orchestration-20261110-2` (`sha256:bbf227b8a5ac533f82d34f7cc02360c7e001c9168768c9a27693b383f8f52c9c`) and `rooted-frontend:orchestration-20261110-2` (`sha256:3ec68a1a0a56b39c5e83d14db90ad620774201a14ad5e02700661913b594b959`). These are local image IDs, not registry digests. The frontend image was built with `BACKEND_URL=http://rooted-api` and `ROOTED_PUBLIC_ORIGIN=https://rooted-together.com`; verify both against the target Container App environment before registry push.
-- Apply migrations **033** and **034** before activating the new API/worker. Both are additive. Migration 034 creates a tenant and actor isolated review table. Keep the prior image revisions for rollback.
-- New optional environment variable: `AZURE_OPENAI_ROUTINE_DEPLOYMENT`. It falls back to the existing `AZURE_OPENAI_DEPLOYMENT`. Keep the current verified deployment name if no alternative has been approved. Do not set an unverified advanced or image deployment.
-- Preserve existing `EXTERNAL_SERVICES_ENABLED`, `STUDY_COWRITER_ENABLED`, credentials, runtime database role, worker command, ingress, identity, and scale settings. No new cloud resource is required for the local candidate.
+- Additive migrations `036_cowriter_manager_plan.sql` through `040_cowriter_request_manager.sql`; prior image migration 035 remains required.
+- New backend flag `STUDY_COWRITER_MANAGER_ENABLED`; it defaults off.
+- Existing image settings remain as recorded in [the image rollout](../../deploy/azure/study-image-rollout-20261111.md). Do not change the verified image endpoint from its resource-root form.
+- No new Azure resource or new secret is required.
 
-## Local release checks
+## Owner deployment sequence
 
-From this exact source snapshot, require `npm run lint`, `npm run typecheck`, `npm run test:unit`, `npm run test:integration`, `npm run build`, and `npm run test:e2e` against isolated local test data. Record the source revision or a source snapshot ID, test exit codes, local image IDs, and registry digests. A local Docker build does not prove a registry push or Portal revision exists.
+1. Record the current accepted API, worker and frontend revision names, image tags/digests, traffic, replica counts and manager flag state. These are the rollback targets.
+2. From the committed candidate, choose a unique tag such as `cowriter-agentic-20261112-1`, build the backend/frontend Linux AMD64 images with the existing production build arguments, push both to the existing ACR, and record registry digests.
+3. Run `rooted-migrate` once with the new backend image and existing migration command. Require **Succeeded** and confirm migrations 036, 037, 038, 039 and 040 are recorded.
+4. Create a new API revision using the backend tag. Initially leave `STUDY_COWRITER_MANAGER_ENABLED=false`. Preserve Blob Reader identity and all current settings. Require Running, one healthy replica, intended traffic and `/health/ready` HTTP 200 with current schema and tenant isolation.
+5. Create a new worker revision using the same backend tag and existing worker command. Initially leave the manager flag false. Preserve Blob Contributor identity and image-provider secret reference. Deactivate the prior worker only when the new revision is healthy; verify exactly one active consumer.
+6. Create the matching frontend revision, preserve `BACKEND_URL=http://rooted-api` and `ROOTED_PUBLIC_ORIGIN=https://rooted-together.com`, then verify sign-in, Create a Study and existing editor/image behavior.
+7. Set `STUDY_COWRITER_MANAGER_ENABLED=true` on both API and worker in new revisions. Do not broaden `EXTERNAL_SERVICES_ENABLED`, image limits, token budgets or network access.
 
-## Production gates requiring owner evidence
+## Live pilot and acceptance
 
-1. Record the current Portal inventory: deployed routine model and quota, Foundry region, image generation/editing availability, existing storage, active API/worker/frontend revisions, worker replica count, and monitoring. Redact secrets. Confirm the current routine deployment works with this app's Responses JSON schema and conservatively budget a nine-day test.
-2. Run reviewed quality cases with an approved doctrinal statement and pastor/reviewer. The new deterministic checks verify reference allowlists, full KJV text, required fields, quiz structure, and provenance binding. They do **not** certify theological claims or quiz answer truth.
-3. Check actual provider responses, latency, token use, 429 behavior, and content filtering for single-day and nine-day runs in a nonproduction church. Do not infer live quality from the fixture transport.
-4. Confirm migration success and `/health/ready` on the new API revision. Cut over one worker consumer at a time. Verify no duplicate worker revisions are active.
-5. In fresh contributor and member sessions, verify tenant isolation, quiz rendering/scoring, one reviewed series, draft links and dates, reference-check report, approval request/decision through the existing study UI, publication only after approval, and member visibility. Record the actual published ID only after the guarded service succeeds.
+Use a nonpublic pilot series in the intended church with a reviewed sermon outline and pastor-approved teaching profile.
+
+1. Contributor submits one broad request for six grounded studies including research, a supported activity and an image candidate. Confirm the visible specialist plan is selective, status survives refresh and exact saved study/revision IDs open correctly.
+2. Record routine-model calls, input/output tokens, elapsed time, 429/filter behavior, image calls and estimated cost. Stop if the existing church budget or image cap is approached.
+3. Review source citations, KJV text, theological flags, age/audience fit, quiz answer, dates and image rights/quality. Edit or reject unsafe/weak output; do not treat model output as pastoral approval.
+4. Test one image edit and reviewed attachment. Confirm the Blob object remains private and the new draft revision renews approval.
+5. Request review through the Co-Writer. A separate eligible pastor approves the exact current revision. An authorized publisher then explicitly confirms publication. Record the review request, approval, publication ID and member rendering.
+6. Start a harmless second draft task, restart the worker once, and confirm submitted-unknown work is not automatically duplicated. Cancel or explicitly retry only after checking usage.
+7. Exercise rollback: turn the manager flag off, verify new manager work is refused/uses the legacy-safe path, then restore it only if the pilot remains accepted. Record the result.
+
+Step 11 is complete only after these observations are added to this folder and the completion plan is updated.
 
 ## Rollback
 
-Stop new Co-Writer tasks, wait for or safely cancel in-flight jobs, then restore compatible API/worker/frontend images together. Keep migrations 033/034 and their data; do not run a destructive down migration as first response. Cut the worker back to exactly one active consumer. Recheck `/health/ready`, existing draft read, and approval/publication guards. An old frontend may ignore the optional `quiz` field; a prior backend should be tested against the additive schema before production rollback is relied on.
-
-## Open feature scope
-
-The general manager still does not execute image generation/editing or cross-feature publishing commands. The current publication handoff reports stored readiness and links to the existing approval UI; it does not create an approval request automatically. Production release of the **full master-prompt outcome** remains blocked on these capabilities and the owner evidence above.
+First set `STUDY_COWRITER_MANAGER_ENABLED=false` on API and worker to stop new manager jobs. Wait for, cancel or reconcile in-flight jobs; never blindly resubmit `submission_unknown` inference or image work. If needed, route API/frontend to the recorded compatible revisions and restore the recorded worker image with exactly one consumer. Keep additive migrations 036–040 and their data. Recheck `/health/ready`, existing draft read, image preview, approval and publication guards. Database restore is not the first rollback response.
