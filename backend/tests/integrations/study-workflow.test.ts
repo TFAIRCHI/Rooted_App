@@ -7,6 +7,20 @@ import type { WorkflowPlan } from '../../contracts/study-workflow.js';
 export const fixtureDirection={audience:'Adults of varied familiarity',takeaway:'Bring honest questions to Jesus',depth:'Simple through intermediate',translation:'Use supplied references; no quotations',illustrations:'A daily decision',application:'Name one question and one faithful next step'};
 export function fixtureDay(date:string,sourceId:string){return {date,content:{schemaVersion:1,title:'Trust with questions',references:['John 6:68'],body:'Synthetic devotional explanation grounded in the outline.',reflection:'Where do you feel uncertain?',discussionQuestion:'How can trust and questions coexist?',application:'Name one question and speak with a trusted friend.',outboundPreview:'Explore trust with honest questions.'},evidence:['title','references','body','reflection','discussionQuestion','application','outboundPreview'].map(field=>({field,sourceId,spanId:'outline'})),warnings:['References require human verification.']};}
 export const fixturePlan:WorkflowPlan={theme:'Trust amid uncertainty',progression:'Observe, reflect, act',weekStart:'2026-11-01',direction:fixtureDirection,questions:[],assumptions:['Three proposed dates for your confirmation'],days:[2,4,6].map(day=>({date:`2026-11-0${day}`,title:'Trust with questions',objective:'Explore honest faith',theme:'Trust',references:['John 6:68']}))};
+test('every draft output variant satisfies Azure strict required-field rules and excludes image attachment authority',()=>{
+  for(const variant of [{},{quizRequested:true},{matchingRequested:true}]){
+    const prepared=prepareWorkflowRequest({kind:'day',task:'Write a study',sourceId:randomUUID(),sourceText:'John 6:68. Trust Jesus.',allowedReferences:['John 6:68'],profile:'Adults',timeZone:'America/New_York',referenceSunday:'2026-11-15',plan:null,date:'2026-11-16',history:[],...variant});
+    function check(node:unknown){
+      if(!node||typeof node!=='object')return;
+      const schema=node as Record<string,unknown>;
+      if(schema.type==='object')assert.deepEqual([...(schema.required as string[])].sort(),Object.keys(schema.properties as object).sort());
+      for(const value of Object.values(schema))if(Array.isArray(value))value.forEach(check);else check(value);
+    }
+    check(prepared.schema);
+    const content=(prepared.schema.properties as Record<string,{properties:Record<string,unknown>}>).content!;
+    assert.equal(content.properties.image,undefined);
+  }
+});
 test('workflow dates use the church timezone, Sunday boundaries and cross-month weeks',()=>{
   assert.equal(weekSunday(new Date('2026-11-01T03:30:00Z'),'America/New_York'),'2026-10-25');
   assert.equal(weekSunday(new Date('2026-11-01T07:30:00Z'),'America/New_York'),'2026-11-01');
