@@ -41,6 +41,8 @@ Step 11 is complete only after these observations are added to this folder and t
 
 The build, registry publication, migrations and runtime cutover in this handoff have been completed. The exact source, digests, migration execution, healthy revision names and remaining signed-in acceptance are recorded in [the production rollout record](PRODUCTION_ROLLOUT_RECORD_20261112.md). Do not repeat the deployment sequence or create additional worker revisions before checking that record and confirming no task is in flight.
 
+**Unreleased follow-up:** the local explicit-requested-date correction is documented in [DATE_REQUEST_ROUTING_FIX_20261113.md](DATE_REQUEST_ROUTING_FIX_20261113.md). Include that source in a new immutable candidate build before calling the November 14/15 acceptance complete. The correction currently has no deployed digest or revision; retain the existing production revisions as rollback targets and follow the owner-operated sequence above.
+
 ## Rollback
 
 First set `STUDY_COWRITER_MANAGER_ENABLED=false` on API and worker to stop new manager jobs. Wait for, cancel or reconcile in-flight jobs; never blindly resubmit `submission_unknown` inference or image work. If needed, route API/frontend to the recorded compatible revisions and restore the recorded worker image with exactly one consumer. Keep additive migrations 036–040 and their data. Recheck `/health/ready`, existing draft read, image preview, approval and publication guards. Database restore is not the first rollback response.

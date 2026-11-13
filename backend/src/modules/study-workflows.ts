@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { DateTime } from 'luxon';
 import type { PoolClient } from 'pg';
 import { Database, requireCapability, type Membership } from '../infrastructure/database.js';
 import { demand } from '../api/errors.js';
@@ -32,6 +33,16 @@ interface SourceRow {id:string;text:string;sha256:string;allowed_references:stri
 interface ManagerJobRequest {input:ManagerPlannerInput;reservation:number}
 interface JobRow {church_id:string;id:string;run_id:string;actor_id:string;kind:'manager'|'plan'|'day';local_date:string|null;run_version:number;prepared:WorkflowModelRequest|ManagerJobRequest;reservation:number;period:string;state:string;result:WorkflowModelResult|ManagerPlannerResult|null}
 export type WorkflowRuntime=()=>OpenAIConfig;
+const monthNames=['january','february','march','april','may','june','july','august','september','october','november','december'];
+function explicitStudyDate(request:string,defaultYear:number):string|null {
+  const iso=request.match(/\b(20\d{2})-(\d{2})-(\d{2})\b/);
+  if(iso){const value=DateTime.fromISO(iso[0],{zone:'UTC'});return value.isValid&&value.toISODate()===iso[0]?iso[0]:null;}
+  const named=request.match(new RegExp(`\\b(${monthNames.join('|')})\\s+(\\d{1,2})(?:st|nd|rd|th)?(?:,?\\s+(20\\d{2}))?\\b`,'i'));
+  if(!named)return null;
+  const value=DateTime.fromObject({year:Number(named[3]??defaultYear),month:monthNames.indexOf(named[1]!.toLowerCase())+1,day:Number(named[2])},{zone:'UTC'});
+  return value.isValid&&value.toFormat('M')===String(monthNames.indexOf(named[1]!.toLowerCase())+1)&&value.toFormat('d')===String(Number(named[2]))?value.toISODate():null;
+}
+function sundayOf(date:string,zone:string):string {const day=DateTime.fromISO(date,{zone}).startOf('day');return day.minus({days:day.weekday%7}).toISODate()!;}
 function activityPayload(payload:Record<string,unknown>,request:string){
   const references=Array.isArray(payload.references)?payload.references.filter((item):item is string=>typeof item==='string'):[];
   const reference=references.find(item=>!!resolveKjv(item));
@@ -127,18 +138,22 @@ export async function newWorkflow(client:PoolClient,member:Membership,churchId:s
     demand(slot,404,'study_not_found','The selected study schedule is unavailable');
     selected={contentId:aggregate.id,seriesId:slot.series_id,localDate:slot.local_date,localTime:slot.local_time,timeZone:slot.time_zone};
   }
-  if(!input.clarificationOnly&&!selected){demand(Boolean(input.seriesId)!==Boolean(input.createNewSeries),422,'series_choice','Choose an existing series or create a new series from this conversation');if(input.seriesId)demand((await client.query('SELECT 1 FROM series WHERE church_id=$1 AND id=$2',[churchId,input.seriesId])).rowCount,404,'series_not_found','Choose an existing study series');}
+  const requestedDate=explicitStudyDate(input.task,selected?Number(selected.localDate.slice(0,4)):DateTime.fromJSDate(now,{zone:church.time_zone}).year);
+  const selectedDateMismatch=!!selected&&!!requestedDate&&requestedDate!==selected.localDate;
+  if(selectedDateMismatch)selected=null;
+  if(!input.clarificationOnly&&!selected){demand(selectedDateMismatch||Boolean(input.seriesId)!==Boolean(input.createNewSeries),422,'series_choice','Choose an existing series or create a new series from this conversation');if(input.seriesId&&!selectedDateMismatch)demand((await client.query('SELECT 1 FROM series WHERE church_id=$1 AND id=$2',[churchId,input.seriesId])).rowCount,404,'series_not_found','Choose an existing study series');}
   let sourceText=input.sourceText??'';let libraryHash:string|null=null;
   if(input.librarySourceId){
     const source=(await client.query('SELECT s.payload,s.rights FROM sources s JOIN provider_source_reviews r ON r.church_id=s.church_id AND r.source_id=s.id WHERE s.church_id=$1 AND s.id=$2',[churchId,input.librarySourceId])).rows[0];
     demand(source?.rights.confirmed&&Array.isArray(source.payload.spans),422,'reviewed_source_required','Choose a church-owned reviewed source with confirmed rights');
     sourceText=source.payload.spans.map((span:{text:string})=>span.text).join('\n');libraryHash=hash(canonical(source.payload));
   }
-  sourceText=selected?transcriptText(input.task):input.clarificationOnly?'':transcriptText(sourceText);const refs=sourceReferences(sourceText);
+  sourceText=selected||selectedDateMismatch?transcriptText(input.task):input.clarificationOnly?'':transcriptText(sourceText);const refs=sourceReferences(sourceText);
   demand((input.clarificationOnly&&!selected)||refs.length,422,'source_passage_required','Add the sermon passage reference to the reviewed outline before planning; references will not be invented.');
   await client.query("INSERT INTO provider_budgets(church_id,monthly_limit,period,profile,profile_version) VALUES($1,200000,to_char(now() AT TIME ZONE 'UTC','YYYY-MM'),$2,'demo-collaborator-v1') ON CONFLICT DO NOTHING",[churchId,demoProfile]);
   const profile=await profileSnapshot(client,churchId);const id=randomUUID(),sourceId=randomUUID();
-  await client.query('INSERT INTO study_workflows(church_id,id,actor_id,series_id,selected_content_id,assignee_id,time_zone,local_time,source_id,source_hash,profile,profile_hash,reference_sunday,sequential,create_series,conversation_source,source_reviewed) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17)',[churchId,id,member.userId,selected?.seriesId??input.seriesId??null,selected?.contentId??null,input.assigneeId,selected?.timeZone??church.time_zone,selected?.localTime??input.localTime,sourceId,hash(sourceText),profile.profile,profile.hash,weekSunday(now,selected?.timeZone??church.time_zone),!input.batch,selected?false:!!input.createNewSeries||!!input.clarificationOnly,!!selected,!selected]);
+  const zone=selected?.timeZone??church.time_zone;const createSeries=selectedDateMismatch||(!selected&&(!!input.createNewSeries||!!input.clarificationOnly));
+  await client.query('INSERT INTO study_workflows(church_id,id,actor_id,series_id,selected_content_id,assignee_id,time_zone,local_time,source_id,source_hash,profile,profile_hash,reference_sunday,sequential,create_series,conversation_source,source_reviewed) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17)',[churchId,id,member.userId,selectedDateMismatch?null:selected?.seriesId??input.seriesId??null,selected?.contentId??null,input.assigneeId,zone,selected?.localTime??input.localTime,sourceId,hash(sourceText),profile.profile,profile.hash,requestedDate?sundayOf(requestedDate,zone):weekSunday(now,zone),!input.batch,selected?false:createSeries,!!selected||selectedDateMismatch,!selected&&!selectedDateMismatch]);
   await client.query('INSERT INTO study_workflow_sources(church_id,id,run_id,actor_id,text,sha256,allowed_references,library_source_id,library_hash) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9)',[churchId,sourceId,id,member.userId,sourceText,hash(sourceText),JSON.stringify(refs),input.librarySourceId??null,libraryHash]);
   await saveGraph(client,churchId,id,initialGraph(input.task,!input.clarificationOnly));
   const run=await workflowRun(client,churchId,id);await queuePlan(client,member,run,input.task);
@@ -225,7 +240,8 @@ export async function queuePlan(client:PoolClient,member:Membership,run:Workflow
   const explicitActivity=/\b(?:add|create|make|include|replace)\b.{0,80}\b(?:quiz|matching|activity|review questions?)\b/i.test(task);
   const explicitResearch=/\b(?:research|compare|reconcile|investigate)\b/i.test(task);
   const selectedDate=run.selected_content_id?(await client.query('SELECT s.local_date::text AS date FROM aggregates a JOIN slots s ON s.church_id=a.church_id AND s.id=a.slot_id WHERE a.church_id=$1 AND a.id=$2',[run.church_id,run.selected_content_id])).rows[0]?.date as string|undefined:undefined;
-  const allowedDates=[...new Set([...task.matchAll(/\b\d{4}-\d{2}-\d{2}\b/g)].map(match=>match[0]).concat(selectedDate?[selectedDate]:[]))].filter(date=>{const parsed=Date.parse(date+'T00:00:00Z');return Number.isFinite(parsed)&&new Date(parsed).toISOString().slice(0,10)===date;}).slice(0,21);
+  const namedDate=explicitStudyDate(task,selectedDate?Number(selectedDate.slice(0,4)):DateTime.fromISO(String(run.reference_sunday),{zone:run.time_zone}).year);
+  const allowedDates=[...new Set([...task.matchAll(/\b\d{4}-\d{2}-\d{2}\b/g)].map(match=>match[0]).concat(namedDate?[namedDate]:[],selectedDate?[selectedDate]:[]))].filter(date=>{const parsed=Date.parse(date+'T00:00:00Z');return Number.isFinite(parsed)&&new Date(parsed).toISOString().slice(0,10)===date;}).slice(0,21);
   const managerEnabled=process.env.STUDY_COWRITER_MANAGER_ENABLED==='true'&&source.allowed_references.length>0&&(!conversationOnly||explicitImage||explicitMove||explicitResearch||run.mapping.length>0&&(explicitReview||explicitPublish||explicitActivity));
   const previousLedger=managerLedgerSchema.parse(run.manager_ledger);
   const managerRetry=managerEnabled&&['failed','paused_conflict'].includes(run.state);
@@ -612,6 +628,10 @@ export async function runStudyWorkflows(database:Database,runtime:WorkflowRuntim
             demand(selectedDate,404,'selected_study_unavailable','The selected scheduled study is unavailable');
             const sunday=new Date(selectedDate+'T12:00:00Z');sunday.setUTCDate(sunday.getUTCDate()-sunday.getUTCDay());
             plan={...plan,weekStart:sunday.toISOString().slice(0,10),days:[{...plan.days[0]!,date:selectedDate}]};
+          }
+          const requestedDate=explicitStudyDate((currentJob.prepared as WorkflowModelRequest).input.originalRequest??(currentJob.prepared as WorkflowModelRequest).input.task,DateTime.fromISO(String(run.reference_sunday),{zone:run.time_zone}).year);
+          if(requestedDate&&(!run.selected_content_id||requestedDate!==(await client.query('SELECT s.local_date::text AS date FROM aggregates a JOIN slots s ON s.church_id=a.church_id AND s.id=a.slot_id WHERE a.church_id=$1 AND a.id=$2',[run.church_id,run.selected_content_id])).rows[0]?.date)){
+            plan={...plan,weekStart:sundayOf(requestedDate,run.time_zone),days:[{...plan.days[0]!,date:requestedDate}]};
           }
           if(run.sequential&&run.intent_confirmed&&run.plan&&plan.days.length===run.plan.days.length)plan={...plan,days:plan.days.map((day,index)=>index===run.mapping.length?day:run.plan!.days[index]!)};
           assertGuidedPlan(run,plan);const version=run.version+1;
