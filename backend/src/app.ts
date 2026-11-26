@@ -1,3 +1,4 @@
+import { designPreviewRoutes } from './api/design-preview-routes.js';
 import Fastify from 'fastify';
 import cookie from '@fastify/cookie';
 import multipart from '@fastify/multipart';
@@ -42,6 +43,7 @@ export async function buildApp(options: AppOptions = {}) {
   app.get('/health/live',async()=>({status:'ok'}));
   app.get('/health/ready',async()=>{await database.assertSchema();return {status:'ok',database:'connected',schema:'current',tenantIsolation:'enforced'};});
   await authRoutes(app,database,settings);
+  designPreviewRoutes(app,database);
   await coreRoutes(app,database,settings,options.clock ?? (()=>new Date()));
   await registerProviderRoutes(app,database,settings);
   await cowriterRoutes(app,database,settings);

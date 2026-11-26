@@ -1,0 +1,35 @@
+import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { test } from 'node:test';
+import Fastify from 'fastify';
+import cookie from '@fastify/cookie';
+import type { Database } from '../../src/infrastructure/database.js';
+import { designPreviewRoutes, previewAdministrators } from '../../src/api/design-preview-routes.js';
+import { safeContinuation } from '../../src/auth/continuation.js';
+const admin = 'entra:10000000-0000-4000-8000-000000000001:20000000-0000-4000-8000-000000000002';
+test('platform grants fail closed for missing, malformed and noncanonical configuration', () => {
+  for (const raw of [undefined, '', 'null', '{}', '[1]', '["*"]', JSON.stringify([admin, null]), JSON.stringify([admin.toUpperCase()]), JSON.stringify([` ${admin}`])]) assert.equal(previewAdministrators(raw).size, 0);
+  assert.deepEqual([...previewAdministrators(JSON.stringify([admin]))], [admin]);
+  assert.equal(safeContinuation('/admin/design-preview'), '/admin/design-preview');
+  assert.equal(safeContinuation('/admin/design-preview-other'), undefined);
+});
+test('direct preview API enforces database session, fresh MFA, explicit identity and revocation', async t => {
+  const original = process.env.ROOTED_PREVIEW_ADMIN_USER_IDS;
+  process.env.ROOTED_PREVIEW_ADMIN_USER_IDS = JSON.stringify([admin]);
+  t.after(() => { if (original === undefined) delete process.env.ROOTED_PREVIEW_ADMIN_USER_IDS; else process.env.ROOTED_PREVIEW_ADMIN_USER_IDS = original; });
+  let row: Record<string,unknown> | undefined;
+  const database = { pool: { query: async (_sql: string, params: string[]) => { assert.equal(params[0], createHash('sha256').update('opaque-test-token').digest('hex')); return { rows: row ? [row] : [] }; } } } as unknown as Database;
+  const app = Fastify(); await app.register(cookie); app.decorate('rootedProduction', true);
+  app.setErrorHandler((error, _request, reply) => { const e = error as Error & {statusCode?:number}; return reply.code(e.statusCode ?? 500).send({message:e.message}); });
+  designPreviewRoutes(app, database); t.after(() => app.close());
+  const request = () => app.inject({url:'/v1/admin/design-preview',headers:{cookie:'gather_session=opaque-test-token'}});
+  assert.equal((await app.inject({url:'/v1/admin/design-preview'})).statusCode,401);
+  assert.equal((await request()).statusCode,401);
+  row={user_id:admin,display_name:'Admin',csrf_token:'test',mfa_verified_until:new Date(Date.now()-1000)};
+  assert.equal((await request()).statusCode,403);
+  row.mfa_verified_until=new Date(Date.now()+60000); row.user_id=admin.replace('20000000','30000000');
+  assert.equal((await request()).statusCode,403);
+  row.user_id=admin;
+  const success=await request(); assert.equal(success.statusCode,200); assert.equal(success.headers['cache-control'],'private, no-store'); assert.equal(success.json().version,'g00-preview-1');
+  row=undefined; assert.equal((await request()).statusCode,401);
+});

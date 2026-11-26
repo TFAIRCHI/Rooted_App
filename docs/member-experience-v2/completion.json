@@ -1,10 +1,10 @@
 {
   "baselineVersion": "1.0",
   "currentGate": "G00",
-  "updatedAtUtc": "2026-11-26T22:58:03.483131+00:00",
+  "updatedAtUtc": "2026-11-26T23:10:31.106689+00:00",
   "branch": "initiative/member-v2-g00",
   "baselineCommit": "bd4ec7b1d81b47cc6d295b6b3f5a4b9bb755d908",
-  "verifiedImplementationPercent": 0,
+  "verifiedImplementationPercent": 2.0,
   "deployedCompletionPercent": 0,
   "deploymentCount": 0,
   "gates": [
@@ -17,26 +17,41 @@
         {
           "id": "G00.A01",
           "description": "Inventory repository paths, stack, DB/migrations, tenant routing, admin/member roles, existing Co-Writer, studies, audio, publishing, messaging, auth, analytics and tests with exact evidence. Map existing vs missing capabilities by scope ID.",
-          "status": "NOT_STARTED",
-          "evidence": []
+          "status": "VERIFIED",
+          "evidence": [
+            {
+              "path": "gates/G00/EVIDENCE-preview-v2.md",
+              "result": "PASS inventory and decision mapping; deployment pending separately"
+            }
+          ]
         },
         {
           "id": "G00.A02",
           "description": "Inventory authorized Azure/deployment resources, existing environments, pipeline, live route behavior and release/rollback authority. Record baseline commit, health and test outcomes. Resolve which approved preview target will host G00/G01; do not provision without approval.",
-          "status": "BLOCKED",
-          "evidence": []
+          "status": "VERIFIED",
+          "evidence": [
+            {
+              "path": "gates/G00/EVIDENCE-preview-v2.md",
+              "result": "PASS inventory and decision mapping; deployment pending separately"
+            }
+          ]
         },
         {
           "id": "G00.A03",
           "description": "Create control files, stable requirement checklist, fixed weights, registry, agent capabilities and scope packets. Document context-restart workflow. All initial statuses accurate; no precredited work without evidence.",
-          "status": "NOT_STARTED",
+          "status": "IN_PROGRESS",
           "evidence": []
         },
         {
           "id": "G00.A04",
           "description": "Resolve or explicitly block material choices: tenant branding assets and approved fallback, church timezone, translations/rights, member eligibility, retention, consent/children, moderation, deployment target/authority and costs. Record owners and decision deadlines or dependent gates. Discovery can close with unresolved downstream decisions only if not needed for preview and clearly mapped as blockers for their owning gate.",
-          "status": "NOT_STARTED",
-          "evidence": []
+          "status": "VERIFIED",
+          "evidence": [
+            {
+              "path": "gates/G00/EVIDENCE-preview-v2.md",
+              "result": "PASS inventory and decision mapping; deployment pending separately"
+            }
+          ]
         },
         {
           "id": "G00.A05",
@@ -53,7 +68,7 @@
       ],
       "deployments": [],
       "blockers": [
-        "D001"
+        "D007"
       ],
       "pilotEnabled": false
     },
@@ -863,5 +878,21 @@
       "pilotEnabled": false
     }
   ],
-  "nextAction": "Resolve D001 approved protected preview target and deployment method; reconcile control-plane facts and deploy redacted G00 report."
+  "nextAction": "Complete preview candidate verification; obtain explicit platform account assignment; deploy and verify protected G00 preview.",
+  "sourceSnapshotCommit": "5a4a33f",
+  "candidateVersion": "v2-g00-preview-20261126-1",
+  "tests": {
+    "focused": "3 passed",
+    "contracts": "passed",
+    "typecheck": "passed frontend/backend",
+    "lint": "passed full root command",
+    "build": "passed frontend/backend",
+    "linuxImages": "both built; backend authorization artifact smoke passed",
+    "notRun": [
+      "hosted CI",
+      "full integration/e2e suites",
+      "production authorized-owner access",
+      "deployment verification"
+    ]
+  }
 }

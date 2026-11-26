@@ -1,17 +1,18 @@
 # Completion report
 
-Updated UTC: 2026-11-26T22:56:55.202152+00:00
-Current gate: G00 BLOCKED
-Branch: initiative/member-v2-g00; baseline bd4ec7b1d81b47cc6d295b6b3f5a4b9bb755d908
+Updated UTC: 2026-11-26T23:10:31.106689+00:00
+Current gate: G00 BLOCKED — D007 platform identity assignment
+Branch: initiative/member-v2-g00; reconciled source snapshot 5a4a33f
 
-**Verified implementation: 0.0%; deployed completion: 0.0%; deployments: 0/18.**
-Preview/staging/production initiative releases: 0/0/0. Pilot-enabled gates: none.
+**Verified implementation: 2.0%; deployed completion: 0.0%; deployments: 0/18.**
 
-Next action: finalize discovery evidence and resolve D001 protected preview target.
+Preview/staging/production initiative releases: 0/0/0. Pilot enabled: none. Local artifacts are not releases.
+
+Next action: resolve explicit platform account; complete access preflight and verified G00 deployment.
 
 | Gate | Weight | Status | Verified | Owner | Release |
 |---|---:|---|---|---|---|
-| G00 | 4 | BLOCKED | 0/6 | DISCOVERY / ORCH / RELEASE. Read-only investigation before production changes. | none |
+| G00 | 4 | BLOCKED | 3/6 | DISCOVERY / ORCH / RELEASE. Read-only investigation before production changes. | none |
 | G01 | 10 | NOT_STARTED | 0/7 | HOME-UX / DESIGN-SYSTEM / ADMIN-UX / GAME-DIRECTOR, specialists + VISUAL-QA. | none |
 | G02 | 6 | NOT_STARTED | 0/5 | DATA / IDENTITY / SECURITY / RELEASE. Depends on G01 and resolved security/architecture decisions. | none |
 | G03 | 6 | NOT_STARTED | 0/5 | HOME-UX / ADMIN-UX / DESIGN-SYSTEM. | none |
@@ -30,10 +31,10 @@ Next action: finalize discovery evidence and resolve D001 protected preview targ
 | G16 | 5 | NOT_STARTED | 0/5 | DATA / QA / SECURITY. | none |
 | G17 | 6 | NOT_STARTED | 0/6 | MEMBER-AI / THEOLOGY / ORCH / QA / RELEASE. | none |
 
-Delivered: control baseline and role instructions initialized; no production features or approved designs.
-Blockers/owner decisions: DECISIONS.md D001â€“D005.
-Tests: read-only production home, /c/victory-bc, auth options HTTP 200; auth localIssuer=false, demoLogin=false, accessBasedLogin=true. Application suites not run for this documentation-only change. No release preflight claimed.
-Recent releases: none for initiative. Rollback: none invoked. Existing production untouched.
-Remaining: G00 verification and protected deployment; G01â€“G17 entire scope.
+Delivered: current repository/cloud discovery, fixed ledger/roles/packets, selected integrated protected destination, backend identity/MFA enforcement and server-gated discovery shell candidate. No member-facing features changed.
 
-Current baseline contracts:check PASS (payload hash b4167c2e6329dd34faa80f76d9d2e139e97d8bbb7691b13a274141015859578f). Independent DISCOVERY completed read-only inventory; all full acceptance criteria remain unverified. D006 permission conflict also requires resolution.
+Tests passed: 3 focused tests, contracts, both TypeScript checks, root lint/build, Linux Docker builds, backend artifact authorization fixture. Initial isolated dependency failure resolved with npm ci. Full integration/e2e/hosted CI/production owner-access not run.
+
+Active blocker D007: owner-designated platform account. D001 destination authorization resolved. D002–D006 downstream decisions remain documented; snapshot preserved and backend parity checked.
+
+Recent releases: none; no rollback invoked. Remaining: G00 verified protected deployment, then G01–G17. No scope waived or denominator changed.

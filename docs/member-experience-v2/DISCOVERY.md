@@ -39,3 +39,8 @@ G00 documentation integrity checks must cover 18 weights total 100, frozen IDs, 
 ## Isolation and restart
 
 Separate worktree C:/Users/tyler/Documents/Rooted_App_member_v2_g00 on initiative/member-v2-g00 starts at HEAD and excludes preexisting dirty changes. It is safe for documentation; not yet a faithful production implementation baseline (D005). Current session native collaboration ran DISCOVERY with fork_turns=none, read-only evidence boundary. No claim that other specialists ran. Registry files define role boundaries; future production ownership globs remain unassigned until exact scoped packets.
+
+## Fresh Azure evidence, November 26 follow-up
+az account show succeeded (Azure subscription 1 Enabled), Docker server 28.3.2. Authorized az resource/containerapp read-only queries confirm current Central US frontend, API and worker; old East US frontend uses pilot image with external ingress. No dedicated protected staging identified. Manual rooted-migrate job exists; no job run for preview.
+API rooted-api--ux-migration-1122 Healthy, RunningAtMaxScale, one replica; image ux-migration-20261122-1. Frontend rooted-frontend-centralus--ux-flow-1123b Healthy, Running, one replica; image ux-flow-20261123-2. Single revision mode, API latest revision 100% traffic. API env names inspected without secret values; no existing preview/platform grant setting found.
+Other existing infrastructure inventory includes private Central US PostgreSQL, Central US VNet/environment, ACR, logs/alerts, CIAM directory, email/communications, private study-image storage and AI account/project. None provisioned or changed. No secrets retrieved. No assumed entitlement from Azure account identity to application platform preview.
