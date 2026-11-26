@@ -2,7 +2,673 @@
   "version": "1.0",
   "status": "NOT_SUBMITTED",
   "approved": false,
-  "screens": [],
+  "screens": [
+    {
+      "id": "HOME-DESKTOP",
+      "status": "NOT_SUBMITTED",
+      "artifact": null,
+      "screenshots": [],
+      "ownerDecision": null
+    },
+    {
+      "id": "HOME-TABLET",
+      "status": "NOT_SUBMITTED",
+      "artifact": null,
+      "screenshots": [],
+      "ownerDecision": null
+    },
+    {
+      "id": "HOME-MOBILE",
+      "status": "NOT_SUBMITTED",
+      "artifact": null,
+      "screenshots": [],
+      "ownerDecision": null
+    },
+    {
+      "id": "HOME-ALTERNATE-TENANT",
+      "status": "NOT_SUBMITTED",
+      "artifact": null,
+      "screenshots": [],
+      "ownerDecision": null
+    },
+    {
+      "id": "HOME-GUEST",
+      "status": "NOT_SUBMITTED",
+      "artifact": null,
+      "screenshots": [],
+      "ownerDecision": null
+    },
+    {
+      "id": "HOME-ELIGIBLE",
+      "status": "NOT_SUBMITTED",
+      "artifact": null,
+      "screenshots": [],
+      "ownerDecision": null
+    },
+    {
+      "id": "HOME-EMPTY",
+      "status": "NOT_SUBMITTED",
+      "artifact": null,
+      "screenshots": [],
+      "ownerDecision": null
+    },
+    {
+      "id": "HOME-FAILURE",
+      "status": "NOT_SUBMITTED",
+      "artifact": null,
+      "screenshots": [],
+      "ownerDecision": null
+    },
+    {
+      "id": "HOME-MISSING-ASSETS",
+      "status": "NOT_SUBMITTED",
+      "artifact": null,
+      "screenshots": [],
+      "ownerDecision": null
+    },
+    {
+      "id": "HOME-LONG-CONTENT",
+      "status": "NOT_SUBMITTED",
+      "artifact": null,
+      "screenshots": [],
+      "ownerDecision": null
+    },
+    {
+      "id": "STUDY-READER",
+      "status": "NOT_SUBMITTED",
+      "artifact": null,
+      "screenshots": [],
+      "ownerDecision": null
+    },
+    {
+      "id": "STUDY-ARCHIVE",
+      "status": "NOT_SUBMITTED",
+      "artifact": null,
+      "screenshots": [],
+      "ownerDecision": null
+    },
+    {
+      "id": "STUDY-SCRIPTURE-PANE",
+      "status": "NOT_SUBMITTED",
+      "artifact": null,
+      "screenshots": [],
+      "ownerDecision": null
+    },
+    {
+      "id": "STUDY-AUDIO",
+      "status": "NOT_SUBMITTED",
+      "artifact": null,
+      "screenshots": [],
+      "ownerDecision": null
+    },
+    {
+      "id": "STUDY-SHARING",
+      "status": "NOT_SUBMITTED",
+      "artifact": null,
+      "screenshots": [],
+      "ownerDecision": null
+    },
+    {
+      "id": "STUDY-COMPLETION-RESUME",
+      "status": "NOT_SUBMITTED",
+      "artifact": null,
+      "screenshots": [],
+      "ownerDecision": null
+    },
+    {
+      "id": "IDENTITY-ANONYMOUS",
+      "status": "NOT_SUBMITTED",
+      "artifact": null,
+      "screenshots": [],
+      "ownerDecision": null
+    },
+    {
+      "id": "IDENTITY-ACTUAL-NAME",
+      "status": "NOT_SUBMITTED",
+      "artifact": null,
+      "screenshots": [],
+      "ownerDecision": null
+    },
+    {
+      "id": "IDENTITY-NICKNAME",
+      "status": "NOT_SUBMITTED",
+      "artifact": null,
+      "screenshots": [],
+      "ownerDecision": null
+    },
+    {
+      "id": "IDENTITY-OPT-OUT-REJOIN",
+      "status": "NOT_SUBMITTED",
+      "artifact": null,
+      "screenshots": [],
+      "ownerDecision": null
+    },
+    {
+      "id": "IDENTITY-ELIGIBILITY",
+      "status": "NOT_SUBMITTED",
+      "artifact": null,
+      "screenshots": [],
+      "ownerDecision": null
+    },
+    {
+      "id": "IDENTITY-PRIVACY-CONTROLS",
+      "status": "NOT_SUBMITTED",
+      "artifact": null,
+      "screenshots": [],
+      "ownerDecision": null
+    },
+    {
+      "id": "RANK-GAME",
+      "status": "NOT_SUBMITTED",
+      "artifact": null,
+      "screenshots": [],
+      "ownerDecision": null
+    },
+    {
+      "id": "RANK-OVERALL",
+      "status": "NOT_SUBMITTED",
+      "artifact": null,
+      "screenshots": [],
+      "ownerDecision": null
+    },
+    {
+      "id": "RANK-WEEK",
+      "status": "NOT_SUBMITTED",
+      "artifact": null,
+      "screenshots": [],
+      "ownerDecision": null
+    },
+    {
+      "id": "RANK-MONTH",
+      "status": "NOT_SUBMITTED",
+      "artifact": null,
+      "screenshots": [],
+      "ownerDecision": null
+    },
+    {
+      "id": "RANK-ALL-TIME",
+      "status": "NOT_SUBMITTED",
+      "artifact": null,
+      "screenshots": [],
+      "ownerDecision": null
+    },
+    {
+      "id": "RANK-OWN-ROW",
+      "status": "NOT_SUBMITTED",
+      "artifact": null,
+      "screenshots": [],
+      "ownerDecision": null
+    },
+    {
+      "id": "RANK-EMPTY",
+      "status": "NOT_SUBMITTED",
+      "artifact": null,
+      "screenshots": [],
+      "ownerDecision": null
+    },
+    {
+      "id": "RANK-LOADING",
+      "status": "NOT_SUBMITTED",
+      "artifact": null,
+      "screenshots": [],
+      "ownerDecision": null
+    },
+    {
+      "id": "RANK-GUEST-RESTRICTED",
+      "status": "NOT_SUBMITTED",
+      "artifact": null,
+      "screenshots": [],
+      "ownerDecision": null
+    },
+    {
+      "id": "ADMIN-DASHBOARD",
+      "status": "NOT_SUBMITTED",
+      "artifact": null,
+      "screenshots": [],
+      "ownerDecision": null
+    },
+    {
+      "id": "ADMIN-HOMEPAGE-BUILDER",
+      "status": "NOT_SUBMITTED",
+      "artifact": null,
+      "screenshots": [],
+      "ownerDecision": null
+    },
+    {
+      "id": "ADMIN-DRAFT-PREVIEW-PUBLISH-RESTORE",
+      "status": "NOT_SUBMITTED",
+      "artifact": null,
+      "screenshots": [],
+      "ownerDecision": null
+    },
+    {
+      "id": "ADMIN-COWRITER-PACKAGE-GENERATION",
+      "status": "NOT_SUBMITTED",
+      "artifact": null,
+      "screenshots": [],
+      "ownerDecision": null
+    },
+    {
+      "id": "ADMIN-PACKAGE-REVIEW",
+      "status": "NOT_SUBMITTED",
+      "artifact": null,
+      "screenshots": [],
+      "ownerDecision": null
+    },
+    {
+      "id": "ADMIN-CALENDAR-SCHEDULING",
+      "status": "NOT_SUBMITTED",
+      "artifact": null,
+      "screenshots": [],
+      "ownerDecision": null
+    },
+    {
+      "id": "ADMIN-PERMISSIONS",
+      "status": "NOT_SUBMITTED",
+      "artifact": null,
+      "screenshots": [],
+      "ownerDecision": null
+    },
+    {
+      "id": "ADMIN-ANALYTICS",
+      "status": "NOT_SUBMITTED",
+      "artifact": null,
+      "screenshots": [],
+      "ownerDecision": null
+    },
+    {
+      "id": "ADMIN-COMPETITION-CONFIG",
+      "status": "NOT_SUBMITTED",
+      "artifact": null,
+      "screenshots": [],
+      "ownerDecision": null
+    },
+    {
+      "id": "ADMIN-ALIAS-SCORE-MODERATION",
+      "status": "NOT_SUBMITTED",
+      "artifact": null,
+      "screenshots": [],
+      "ownerDecision": null
+    },
+    {
+      "id": "GROWTH-SAVED",
+      "status": "NOT_SUBMITTED",
+      "artifact": null,
+      "screenshots": [],
+      "ownerDecision": null
+    },
+    {
+      "id": "GROWTH-HISTORY",
+      "status": "NOT_SUBMITTED",
+      "artifact": null,
+      "screenshots": [],
+      "ownerDecision": null
+    },
+    {
+      "id": "GROWTH-PRIVATE-REFLECTIONS-PRAYERS",
+      "status": "NOT_SUBMITTED",
+      "artifact": null,
+      "screenshots": [],
+      "ownerDecision": null
+    },
+    {
+      "id": "GROWTH-MEMORY-DUE",
+      "status": "NOT_SUBMITTED",
+      "artifact": null,
+      "screenshots": [],
+      "ownerDecision": null
+    },
+    {
+      "id": "GROWTH-GUEST-LOCAL",
+      "status": "NOT_SUBMITTED",
+      "artifact": null,
+      "screenshots": [],
+      "ownerDecision": null
+    },
+    {
+      "id": "COMMUNITY-PRAYER-ANSWERED",
+      "status": "NOT_SUBMITTED",
+      "artifact": null,
+      "screenshots": [],
+      "ownerDecision": null
+    },
+    {
+      "id": "COMMUNITY-TESTIMONY",
+      "status": "NOT_SUBMITTED",
+      "artifact": null,
+      "screenshots": [],
+      "ownerDecision": null
+    },
+    {
+      "id": "COMMUNITY-DISCUSSION",
+      "status": "NOT_SUBMITTED",
+      "artifact": null,
+      "screenshots": [],
+      "ownerDecision": null
+    },
+    {
+      "id": "COMMUNITY-GROUPS",
+      "status": "NOT_SUBMITTED",
+      "artifact": null,
+      "screenshots": [],
+      "ownerDecision": null
+    },
+    {
+      "id": "COMMUNITY-PASTORAL-QUESTION",
+      "status": "NOT_SUBMITTED",
+      "artifact": null,
+      "screenshots": [],
+      "ownerDecision": null
+    },
+    {
+      "id": "COMMUNITY-AUDIENCE-MODERATION",
+      "status": "NOT_SUBMITTED",
+      "artifact": null,
+      "screenshots": [],
+      "ownerDecision": null
+    },
+    {
+      "id": "MEMBERAI-STUDY-SERMON-QA",
+      "status": "NOT_SUBMITTED",
+      "artifact": null,
+      "screenshots": [],
+      "ownerDecision": null
+    },
+    {
+      "id": "MEMBERAI-RELATED-SCRIPTURE",
+      "status": "NOT_SUBMITTED",
+      "artifact": null,
+      "screenshots": [],
+      "ownerDecision": null
+    },
+    {
+      "id": "MEMBERAI-FAMILY-HELP",
+      "status": "NOT_SUBMITTED",
+      "artifact": null,
+      "screenshots": [],
+      "ownerDecision": null
+    },
+    {
+      "id": "MEMBERAI-WEEKLY-RECAP",
+      "status": "NOT_SUBMITTED",
+      "artifact": null,
+      "screenshots": [],
+      "ownerDecision": null
+    },
+    {
+      "id": "MEMBERAI-MEMORY-GUIDE",
+      "status": "NOT_SUBMITTED",
+      "artifact": null,
+      "screenshots": [],
+      "ownerDecision": null
+    },
+    {
+      "id": "MEMBERAI-AUDIO-OVERVIEW",
+      "status": "NOT_SUBMITTED",
+      "artifact": null,
+      "screenshots": [],
+      "ownerDecision": null
+    },
+    {
+      "id": "MEMBERAI-SOURCE-MISSING-FAILURE",
+      "status": "NOT_SUBMITTED",
+      "artifact": null,
+      "screenshots": [],
+      "ownerDecision": null
+    },
+    {
+      "id": "VERSE-INSTRUCTIONS",
+      "status": "NOT_SUBMITTED",
+      "artifact": null,
+      "screenshots": [],
+      "ownerDecision": null
+    },
+    {
+      "id": "VERSE-PLAY",
+      "status": "NOT_SUBMITTED",
+      "artifact": null,
+      "screenshots": [],
+      "ownerDecision": null
+    },
+    {
+      "id": "VERSE-WRONG-HINT-FEEDBACK",
+      "status": "NOT_SUBMITTED",
+      "artifact": null,
+      "screenshots": [],
+      "ownerDecision": null
+    },
+    {
+      "id": "VERSE-FINISH-REPLAY",
+      "status": "NOT_SUBMITTED",
+      "artifact": null,
+      "screenshots": [],
+      "ownerDecision": null
+    },
+    {
+      "id": "VERSE-EDITOR-PLAYABLE-PREVIEW",
+      "status": "NOT_SUBMITTED",
+      "artifact": null,
+      "screenshots": [],
+      "ownerDecision": null
+    },
+    {
+      "id": "VERSE-VALIDATION",
+      "status": "NOT_SUBMITTED",
+      "artifact": null,
+      "screenshots": [],
+      "ownerDecision": null
+    },
+    {
+      "id": "KNOWLEDGE-INSTRUCTIONS",
+      "status": "NOT_SUBMITTED",
+      "artifact": null,
+      "screenshots": [],
+      "ownerDecision": null
+    },
+    {
+      "id": "KNOWLEDGE-PLAY",
+      "status": "NOT_SUBMITTED",
+      "artifact": null,
+      "screenshots": [],
+      "ownerDecision": null
+    },
+    {
+      "id": "KNOWLEDGE-WRONG-HINT-FEEDBACK",
+      "status": "NOT_SUBMITTED",
+      "artifact": null,
+      "screenshots": [],
+      "ownerDecision": null
+    },
+    {
+      "id": "KNOWLEDGE-FINISH-REPLAY",
+      "status": "NOT_SUBMITTED",
+      "artifact": null,
+      "screenshots": [],
+      "ownerDecision": null
+    },
+    {
+      "id": "KNOWLEDGE-EDITOR-PLAYABLE-PREVIEW",
+      "status": "NOT_SUBMITTED",
+      "artifact": null,
+      "screenshots": [],
+      "ownerDecision": null
+    },
+    {
+      "id": "KNOWLEDGE-VALIDATION",
+      "status": "NOT_SUBMITTED",
+      "artifact": null,
+      "screenshots": [],
+      "ownerDecision": null
+    },
+    {
+      "id": "MATCH-INSTRUCTIONS",
+      "status": "NOT_SUBMITTED",
+      "artifact": null,
+      "screenshots": [],
+      "ownerDecision": null
+    },
+    {
+      "id": "MATCH-PLAY",
+      "status": "NOT_SUBMITTED",
+      "artifact": null,
+      "screenshots": [],
+      "ownerDecision": null
+    },
+    {
+      "id": "MATCH-WRONG-HINT-FEEDBACK",
+      "status": "NOT_SUBMITTED",
+      "artifact": null,
+      "screenshots": [],
+      "ownerDecision": null
+    },
+    {
+      "id": "MATCH-FINISH-REPLAY",
+      "status": "NOT_SUBMITTED",
+      "artifact": null,
+      "screenshots": [],
+      "ownerDecision": null
+    },
+    {
+      "id": "MATCH-EDITOR-PLAYABLE-PREVIEW",
+      "status": "NOT_SUBMITTED",
+      "artifact": null,
+      "screenshots": [],
+      "ownerDecision": null
+    },
+    {
+      "id": "MATCH-VALIDATION",
+      "status": "NOT_SUBMITTED",
+      "artifact": null,
+      "screenshots": [],
+      "ownerDecision": null
+    },
+    {
+      "id": "TIMELINE-INSTRUCTIONS",
+      "status": "NOT_SUBMITTED",
+      "artifact": null,
+      "screenshots": [],
+      "ownerDecision": null
+    },
+    {
+      "id": "TIMELINE-PLAY",
+      "status": "NOT_SUBMITTED",
+      "artifact": null,
+      "screenshots": [],
+      "ownerDecision": null
+    },
+    {
+      "id": "TIMELINE-WRONG-HINT-FEEDBACK",
+      "status": "NOT_SUBMITTED",
+      "artifact": null,
+      "screenshots": [],
+      "ownerDecision": null
+    },
+    {
+      "id": "TIMELINE-FINISH-REPLAY",
+      "status": "NOT_SUBMITTED",
+      "artifact": null,
+      "screenshots": [],
+      "ownerDecision": null
+    },
+    {
+      "id": "TIMELINE-EDITOR-PLAYABLE-PREVIEW",
+      "status": "NOT_SUBMITTED",
+      "artifact": null,
+      "screenshots": [],
+      "ownerDecision": null
+    },
+    {
+      "id": "TIMELINE-VALIDATION",
+      "status": "NOT_SUBMITTED",
+      "artifact": null,
+      "screenshots": [],
+      "ownerDecision": null
+    },
+    {
+      "id": "WORDSEARCH-INSTRUCTIONS",
+      "status": "NOT_SUBMITTED",
+      "artifact": null,
+      "screenshots": [],
+      "ownerDecision": null
+    },
+    {
+      "id": "WORDSEARCH-PLAY",
+      "status": "NOT_SUBMITTED",
+      "artifact": null,
+      "screenshots": [],
+      "ownerDecision": null
+    },
+    {
+      "id": "WORDSEARCH-WRONG-HINT-FEEDBACK",
+      "status": "NOT_SUBMITTED",
+      "artifact": null,
+      "screenshots": [],
+      "ownerDecision": null
+    },
+    {
+      "id": "WORDSEARCH-FINISH-REPLAY",
+      "status": "NOT_SUBMITTED",
+      "artifact": null,
+      "screenshots": [],
+      "ownerDecision": null
+    },
+    {
+      "id": "WORDSEARCH-EDITOR-PLAYABLE-PREVIEW",
+      "status": "NOT_SUBMITTED",
+      "artifact": null,
+      "screenshots": [],
+      "ownerDecision": null
+    },
+    {
+      "id": "WORDSEARCH-VALIDATION",
+      "status": "NOT_SUBMITTED",
+      "artifact": null,
+      "screenshots": [],
+      "ownerDecision": null
+    },
+    {
+      "id": "MEMORY-INSTRUCTIONS",
+      "status": "NOT_SUBMITTED",
+      "artifact": null,
+      "screenshots": [],
+      "ownerDecision": null
+    },
+    {
+      "id": "MEMORY-PLAY",
+      "status": "NOT_SUBMITTED",
+      "artifact": null,
+      "screenshots": [],
+      "ownerDecision": null
+    },
+    {
+      "id": "MEMORY-WRONG-HINT-FEEDBACK",
+      "status": "NOT_SUBMITTED",
+      "artifact": null,
+      "screenshots": [],
+      "ownerDecision": null
+    },
+    {
+      "id": "MEMORY-FINISH-REPLAY",
+      "status": "NOT_SUBMITTED",
+      "artifact": null,
+      "screenshots": [],
+      "ownerDecision": null
+    },
+    {
+      "id": "MEMORY-EDITOR-PLAYABLE-PREVIEW",
+      "status": "NOT_SUBMITTED",
+      "artifact": null,
+      "screenshots": [],
+      "ownerDecision": null
+    },
+    {
+      "id": "MEMORY-VALIDATION",
+      "status": "NOT_SUBMITTED",
+      "artifact": null,
+      "screenshots": [],
+      "ownerDecision": null
+    }
+  ],
   "prototypeCommit": null,
   "ownerAction": null,
   "requiredScopes": [
@@ -13,5 +679,7 @@
     "admin-builder-dashboard-calendar-cowriter-permissions-analytics",
     "growth-family-community-member-ai"
   ],
-  "referencesStatus": "DIRECTIONAL_ONLY"
+  "referencesStatus": "DIRECTIONAL_ONLY",
+  "preparedAtUtc": "2026-11-26T23:26:02.244798+00:00",
+  "preparationOnly": "Independent scope planning; G01 execution depends on G00 completion. No approval or visual evidence implied."
 }

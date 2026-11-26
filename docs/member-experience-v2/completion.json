@@ -1,17 +1,17 @@
 {
   "baselineVersion": "1.0",
   "currentGate": "G00",
-  "updatedAtUtc": "2026-11-26T23:10:31.106689+00:00",
+  "updatedAtUtc": "2026-11-26T23:28:00+00:00",
   "branch": "initiative/member-v2-g00",
   "baselineCommit": "bd4ec7b1d81b47cc6d295b6b3f5a4b9bb755d908",
-  "verifiedImplementationPercent": 2.0,
+  "verifiedImplementationPercent": 2.7,
   "deployedCompletionPercent": 0,
   "deploymentCount": 0,
   "gates": [
     {
       "id": "G00",
       "weight": 4,
-      "status": "BLOCKED",
+      "status": "DEPLOYED_PENDING_VERIFICATION",
       "owner": "DISCOVERY / ORCH / RELEASE. Read-only investigation before production changes.",
       "criteria": [
         {
@@ -39,8 +39,13 @@
         {
           "id": "G00.A03",
           "description": "Create control files, stable requirement checklist, fixed weights, registry, agent capabilities and scope packets. Document context-restart workflow. All initial statuses accurate; no precredited work without evidence.",
-          "status": "IN_PROGRESS",
-          "evidence": []
+          "status": "VERIFIED",
+          "evidence": [
+            {
+              "path": "gates/G00/EVIDENCE-preview-v2.md",
+              "result": "PASS fixed ledger, 26 role registry, scoped packets, worktree/restart contract"
+            }
+          ]
         },
         {
           "id": "G00.A04",
@@ -66,10 +71,28 @@
           "evidence": []
         }
       ],
-      "deployments": [],
-      "blockers": [
-        "D007"
+      "deployments": [
+        {
+          "environment": "production-protected-preview",
+          "component": "api",
+          "revision": "rooted-api--v2-g00-preview-1126",
+          "artifactDigest": "sha256:3a57641ebdc6c8dac4a5b4899d743f0e25380c37f84dc9c78080bd2ce3b0c315",
+          "health": "Healthy",
+          "requiredDeploymentVerified": false,
+          "note": "API healthy; owner browser verification pending"
+        },
+        {
+          "environment": "production-protected-preview",
+          "component": "frontend",
+          "revision": "rooted-frontend-centralus--v2-g00-preview-1126",
+          "artifactDigest": "sha256:5b691b3f7436f935438af25f9ad3d5270056d30f2cb038739dc0f342ee57c874",
+          "health": "Healthy",
+          "url": "https://rooted-together.com/admin/design-preview",
+          "requiredDeploymentVerified": false,
+          "note": "Signed-out production smoke passed; actual owner browser request pending"
+        }
       ],
+      "blockers": [],
       "pilotEnabled": false
     },
     {
@@ -878,7 +901,7 @@
       "pilotEnabled": false
     }
   ],
-  "nextAction": "Complete preview candidate verification; obtain explicit platform account assignment; deploy and verify protected G00 preview.",
+  "nextAction": "Record actual owner sign-in/MFA report access; close G00 on success then begin G01 gallery implementation.",
   "sourceSnapshotCommit": "5a4a33f",
   "candidateVersion": "v2-g00-preview-20261126-1",
   "tests": {
@@ -887,12 +910,13 @@
     "typecheck": "passed frontend/backend",
     "lint": "passed full root command",
     "build": "passed frontend/backend",
-    "linuxImages": "both built; backend authorization artifact smoke passed",
+    "linuxImages": "both built and deployed; backend authorization artifact smoke passed",
+    "previewBrowserFixture": "PASS authorized fixture, cookie forwarding, no-store/noindex, 1440/390 no overflow, logout isolation",
+    "productionBrowserSmoke": "PASS signed-out page/API protection, existing home/church/reader200, auth flags unchanged",
     "notRun": [
       "hosted CI",
       "full integration/e2e suites",
-      "production authorized-owner access",
-      "deployment verification"
+      "actual production authorized-owner browser request"
     ]
   }
 }

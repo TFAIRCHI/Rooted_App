@@ -1,0 +1,2 @@
+# Supplied reference provenance
+Owner-supplied package references copied without modification. DIRECTIONAL ONLY; not approved production designs, not church asset authorization, not evidence of functional mechanics or valid scoring. Parent inspected desktop reference: competing Rooted header, game-first CTA and invented event schedule must be corrected. Use church name as dominant text wordmark, latest study primary CTA and no unverified event schedule. Do not use image as implementation screenshot baseline. Preserve originals.

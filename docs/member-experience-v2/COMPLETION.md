@@ -1,18 +1,20 @@
 # Completion report
 
-Updated UTC: 2026-11-26T23:10:31.106689+00:00
-Current gate: G00 BLOCKED — D007 platform identity assignment
-Branch: initiative/member-v2-g00; reconciled source snapshot 5a4a33f
+Updated UTC: 2026-11-26T23:28:00+00:00
+Current gate: G00 â€” DEPLOYED_PENDING_VERIFICATION
+Branch: initiative/member-v2-g00; candidate source bb7a995; preserved snapshot5a4a33f.
 
-**Verified implementation: 2.0%; deployed completion: 0.0%; deployments: 0/18.**
+**Verified implementation: 2.7%; deployed completion: 0.0%; completed gates: 0/18.**
 
-Preview/staging/production initiative releases: 0/0/0. Pilot enabled: none. Local artifacts are not releases.
+Technical rollout: G00 protected production preview API and frontend deployed and Healthy. Required owner access verification pending; no gate deployment credit yet. No member pilot features enabled; no staging release.
 
-Next action: resolve explicit platform account; complete access preflight and verified G00 deployment.
+[Open Development Preview Center](https://rooted-together.com/admin/design-preview).
 
-| Gate | Weight | Status | Verified | Owner | Release |
+Next exact action: Record actual owner sign-in/MFA report access; close G00 on success then begin G01 gallery implementation.
+
+| Gate | Weight | Status | Verified criteria | Owner | Release |
 |---|---:|---|---|---|---|
-| G00 | 4 | BLOCKED | 3/6 | DISCOVERY / ORCH / RELEASE. Read-only investigation before production changes. | none |
+| G00 | 4 | DEPLOYED_PENDING_VERIFICATION | 4/6 | DISCOVERY / ORCH / RELEASE. Read-only investigation before production changes. | protected preview; owner check pending |
 | G01 | 10 | NOT_STARTED | 0/7 | HOME-UX / DESIGN-SYSTEM / ADMIN-UX / GAME-DIRECTOR, specialists + VISUAL-QA. | none |
 | G02 | 6 | NOT_STARTED | 0/5 | DATA / IDENTITY / SECURITY / RELEASE. Depends on G01 and resolved security/architecture decisions. | none |
 | G03 | 6 | NOT_STARTED | 0/5 | HOME-UX / ADMIN-UX / DESIGN-SYSTEM. | none |
@@ -31,10 +33,21 @@ Next action: resolve explicit platform account; complete access preflight and ve
 | G16 | 5 | NOT_STARTED | 0/5 | DATA / QA / SECURITY. | none |
 | G17 | 6 | NOT_STARTED | 0/6 | MEMBER-AI / THEOLOGY / ORCH / QA / RELEASE. | none |
 
-Delivered: current repository/cloud discovery, fixed ledger/roles/packets, selected integrated protected destination, backend identity/MFA enforcement and server-gated discovery shell candidate. No member-facing features changed.
+Delivered: repository/cloud inventory, frozen ledger/26-role registry/scoped packets, deployed protected discovery center, one immutable platform access binding independent of church roles. Existing church roles and member functionality preserved.
 
-Tests passed: 3 focused tests, contracts, both TypeScript checks, root lint/build, Linux Docker builds, backend artifact authorization fixture. Initial isolated dependency failure resolved with npm ci. Full integration/e2e/hosted CI/production owner-access not run.
+Tests and verification:
+- focused: 3 passed
+- contracts: passed
+- typecheck: passed frontend/backend
+- lint: passed full root command
+- build: passed frontend/backend
+- linuxImages: both built and deployed; backend authorization artifact smoke passed
+- previewBrowserFixture: PASS authorized fixture, cookie forwarding, no-store/noindex, 1440/390 no overflow, logout isolation
+- productionBrowserSmoke: PASS signed-out page/API protection, existing home/church/reader200, auth flags unchanged
+- notRun: ['hosted CI', 'full integration/e2e suites', 'actual production authorized-owner browser request']
 
-Active blocker D007: owner-designated platform account. D001 destination authorization resolved. D002–D006 downstream decisions remain documented; snapshot preserved and backend parity checked.
+Pending: actual owner sign-in/MFA report-access observation. Account authorization and assignment are resolved. D002â€“D006 downstream policy work remains mapped; no scope waived.
 
-Recent releases: none; no rollback invoked. Remaining: G00 verified protected deployment, then G01–G17. No scope waived or denominator changed.
+Recent rollout: API/frontend v2-g00-preview-1126 Healthy, one replica each, latestReady and100% traffic. Worker unchanged/Healthy. Digests and prior compatible images in gates/G00/RELEASE.md. No rollback invoked.
+
+Remaining: G00 final access evidence; G01â€“G17 full scope. Independent design research and95 unapproved screen/state entries are preparation only; no G01 implementation or owner design approval.
