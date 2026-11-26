@@ -12,7 +12,7 @@ import { demand } from './errors.js';
 import { studyWorkflowConfig } from '../integrations/workflow-runtime.js';
 import { transcriptText } from '../integrations/cowriter.js';
 import { sourceReferences } from '../integrations/study-workflow.js';
-import { executeManagerPublish, executeManagerRevision, executeManagerReviewRequest } from '../modules/cowriter-manager-tools.js';
+import { executeManagerImage, executeManagerPublish, executeManagerRevision, executeManagerReviewRequest } from '../modules/cowriter-manager-tools.js';
 import { managerLedgerSchema } from '../modules/cowriter-manager-plan.js';
 
 const uuid=z.string().uuid();
@@ -117,6 +117,20 @@ export async function studyWorkflowRoutes(app:FastifyInstance,database:Database,
     await client.query('UPDATE study_workflows SET mapping=$3::jsonb WHERE church_id=$1 AND id=$2',[ctx.churchId,run.id,JSON.stringify(run.mapping.map(item=>item.contentId===result.contentId?{...item,revisionId:result.revisionId}:item))]);
     const current=managerLedgerSchema.parse((await client.query('SELECT manager_ledger FROM study_workflows WHERE church_id=$1 AND id=$2',[ctx.churchId,run.id])).rows[0].manager_ledger);
     if(run.state==='partially_completed'&&plan.tasks.every(item=>current.completed.includes(item.id))&&!run.orchestration.some(item=>item.errorCode==='capability_unavailable'||item.id==='publish'))await client.query("UPDATE study_workflows SET state='drafts_saved',messages=messages||$3::jsonb WHERE church_id=$1 AND id=$2",[ctx.churchId,run.id,JSON.stringify([{role:'assistant',text:'The reviewed image was attached to the saved draft. The new revision is ready for pastoral review.'}])]);
+    return run.id;
+  });
+  command('/:id/manager/adjust-image',async(client,member,ctx,request)=>{
+    const input=versioned.extend({taskId:z.string().regex(/^[a-z][a-z0-9_]{0,39}$/),assetId:uuid,prompt:z.string().trim().min(1).max(2000)}).strict().parse(request.body);
+    const run=await workflowRun(client,ctx.churchId,ctx.id!);
+    demand(run.version===input.version,409,'workflow_version','Reload the current image before adjusting it');
+    const plan=run.manager_plan,task=plan?.tasks.find(item=>item.id===input.taskId);
+    const ledger=managerLedgerSchema.parse(run.manager_ledger);
+    demand(plan&&task?.action==='generate_image'&&task.targetId&&ledger.completed.includes(task.id)&&ledger.artifacts?.some(item=>item.taskId===task.id&&item.artifactId===input.assetId),409,'image_candidate_unverified','Choose the current generated candidate');
+    const attach=plan.tasks.find(item=>item.action==='attach_image'&&item.dependsOn.includes(task.id));
+    demand(attach&&!ledger.completed.includes(attach.id),409,'image_already_confirmed','This image has already been confirmed');
+    const reset=managerLedgerSchema.parse({...ledger,completed:ledger.completed.filter(id=>id!==task.id),artifacts:ledger.artifacts?.filter(item=>item.taskId!==task.id),synthesis:undefined});
+    await client.query('UPDATE study_workflows SET manager_ledger=$3::jsonb,version=version+1 WHERE church_id=$1 AND id=$2',[ctx.churchId,run.id,JSON.stringify(reset)]);
+    await executeManagerImage(client,member,ctx.churchId,run.id,plan,task.id,{prompt:`Adjust this study visual: ${input.prompt}. Keep one simple subject, uncluttered background, no text, dates, panels, collage, infographic or study layout.`,sourceAssetId:input.assetId,rightsConfirmed:true},z.string().parse(request.headers['idempotency-key']));
     return run.id;
   });
   command('/:id/manager/request-review',async(client,member,ctx,request)=>{

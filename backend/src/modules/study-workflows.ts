@@ -13,10 +13,11 @@ import type { WorkflowPlan, WorkflowSummary } from '../../contracts/study-workfl
 import type { OpenAIConfig } from '../integrations/ai.js';
 import { resolveCivilTime } from '../integrations/time.js';
 import { resolveKjv } from '../integrations/kjv.js';
-import { extendGraph, initialGraph, markOpenTasks, orchestrationGraph, plannedGraph, readyToRun, requeueFailedTasks, saveGraph, updateTask, type OrchestrationGraph } from './cowriter-orchestration.js';
+import { currentReviewGraph, extendGraph, initialGraph, markOpenTasks, orchestrationGraph, plannedGraph, readyToRun, requeueFailedTasks, saveGraph, updateTask, type OrchestrationGraph } from './cowriter-orchestration.js';
 import { CowriterManagerPlanner, managerLedgerSchema, synthesizeManagerLedger, validateManagerPlan, type ManagerPlannerInput, type ManagerPlannerResult } from './cowriter-manager-plan.js';
 import { executeManagerImage, executeManagerMove, executeManagerRead, executeManagerRevision, executeManagerScriptureCheck, executeManagerTheologyReview } from './cowriter-manager-tools.js';
 import { slotEtag } from './study-lifecycle.js';
+import { anchorStudyPlan, studyVisualPrompt } from './study-series.js';
 
 export interface WorkflowRow {
   sequential:boolean;intent_confirmed:boolean;conversation_source:boolean;source_reviewed:boolean;
@@ -100,6 +101,9 @@ export async function workflowView(client:PoolClient,run:WorkflowRow):Promise<Wo
     }
   }
   let selectedSourceExcerpt:string|null=null;
+  // Human decisions happen in the study editor. Show the current revision's
+  // approval rather than the creation-time snapshot in this private workflow.
+  run.orchestration=currentReviewGraph(run.orchestration,run.mapping,publicationReadiness);
   if(source?.text){try{selectedSourceExcerpt=selectSourceExcerpt(source.text,run.plan?.days[run.mapping.length]?.objective??run.messages.find(message=>message.role==='user')?.text??'');}catch{selectedSourceExcerpt=null;}}
   return {conversationSource:run.conversation_source,sourceReviewed:run.source_reviewed,sequential:run.sequential,intentConfirmed:run.intent_confirmed,id:run.id,state:run.state,version:run.version,sourceHash:run.source_hash,profileHash:run.profile_hash,planHash:run.plan?hash(canonical(run.plan)):null,seriesId:run.series_id,selectedStudyId:run.selected_content_id,createNewSeries:run.create_series,assigneeId:run.assignee_id,localTime:run.local_time,timeZone:run.time_zone,plan:run.plan,sourceId:run.source_id,sourceText:source?.text??'',selectedSourceExcerpt,messages:run.messages,jobs,mapping:run.mapping,tokensUsed:run.tokens_used,tokensReserved:run.tokens_reserved,attempts:run.attempts,error:run.error,expiresAt:run.expires_at.toISOString(),managerPlan:run.manager_plan,managerLedger:managerLedgerSchema.parse(run.manager_ledger),orchestration:orchestrationGraph.parse(run.orchestration??[]),reviews,publicationReadiness};
 }
@@ -119,12 +123,9 @@ async function boundSource(client:PoolClient,run:WorkflowRow):Promise<SourceRow>
   demand((await client.query("SELECT 1 FROM memberships WHERE church_id=$1 AND user_id=$2 AND active AND 'plans:edit'=ANY(capabilities) AND 'content:edit'=ANY(capabilities)",[run.church_id,run.assignee_id])).rowCount,409,'assignment_changed','The confirmed contributor is no longer eligible');
   return source;
 }
-export async function assertDatesFree(client:PoolClient,run:WorkflowRow,plan:WorkflowPlan,lock=false) {
-  const selectedSlot=run.selected_content_id?(await client.query('SELECT slot_id FROM aggregates WHERE church_id=$1 AND id=$2 AND kind=\'content\'',[run.church_id,run.selected_content_id])).rows[0]?.slot_id:null;
-  for(const day of [...plan.days].sort((a,b)=>a.date.localeCompare(b.date))){
+export function validateWorkflowDates(run:WorkflowRow,plan:WorkflowPlan) {
+  for(const day of plan.days) {
     resolveCivilTime({localDate:day.date,localTime:run.local_time,zone:run.time_zone});
-    if(lock)await client.query('SELECT pg_advisory_xact_lock(hashtextextended($1,0))',[`study-date:${run.church_id}:${day.date}`]);
-    demand(!(await client.query('SELECT 1 FROM slots WHERE church_id=$1 AND local_date=$2 AND deleted_at IS NULL AND withdrawn_at IS NULL AND ($3::uuid IS NULL OR id<>$3)',[run.church_id,day.date,selectedSlot])).rowCount,409,'date_conflict',`A study already occupies ${day.date}. Choose another date; existing work will not be replaced.`);
   }
 }
 export async function newWorkflow(client:PoolClient,member:Membership,churchId:string,input:{seriesId?:string;createNewSeries?:boolean;assigneeId:string;localTime:string;task:string;sourceText?:string;librarySourceId?:string;clarificationOnly?:boolean;batch?:boolean;selectedStudyId?:string},now:Date) {
@@ -264,7 +265,7 @@ export async function reviewPlan(client:PoolClient,member:Membership,run:Workflo
   demand(!(await client.query("SELECT 1 FROM study_workflow_jobs WHERE church_id=$1 AND run_id=$2 AND state='running'",[run.church_id,run.id])).rowCount,409,'workflow_busy','A submitted call is still running');
   demand(!run.sequential||run.intent_confirmed,409,'intent_required','Confirm the request understanding before reviewing a day');
   assertGuidedPlan(run,plan);
-  const source=await boundSource(client,run);validateWorkflowPlan(plan,source.allowed_references,run.time_zone);await assertDatesFree(client,run,pendingPlan(run,plan));
+  const source=await boundSource(client,run);validateWorkflowPlan(plan,source.allowed_references,run.time_zone);validateWorkflowDates(run,pendingPlan(run,plan));
   run.orchestration=updateTask(plannedGraph(run.orchestration??[],plan.days.map(day=>day.date)),'calendar','completed',hash(canonical(plan.days.map(day=>day.date))));
   await saveGraph(client,run.church_id,run.id,run.orchestration);
   await releasePending(client,run);
@@ -276,7 +277,7 @@ export async function reviewPlan(client:PoolClient,member:Membership,run:Workflo
 export async function confirmWorkflow(client:PoolClient,member:Membership,run:WorkflowRow,input:{planHash:string;sourceHash:string;profileHash:string}) {
   workflowPermission(member);demand(run.source_reviewed,422,'source_review_required','Review and confirm the conversation notes before creating studies');demand(run.state==='awaiting_generation_confirmation'&&run.plan,409,'direction_required','Review and save the direction before generating');
   demand(input.planHash===hash(canonical(run.plan))&&input.sourceHash===run.source_hash&&input.profileHash===run.profile_hash,409,'confirmation_stale','The plan, source or teaching profile changed. Review the current version.');
-  const source=await boundSource(client,run);await assertDatesFree(client,run,pendingPlan(run,run.plan));
+  const source=await boundSource(client,run);validateWorkflowDates(run,pendingPlan(run,run.plan));
   demand(!run.sequential||run.intent_confirmed,409,'intent_required','Confirm your request first');
   const targets=run.sequential?run.plan.days.slice(run.mapping.length,run.mapping.length+1):run.plan.days;
   demand(targets.length>0,409,'workflow_complete','No remaining day to create');
@@ -319,7 +320,7 @@ export async function retryWorkflow(client:PoolClient,member:Membership,run:Work
     await queuePlan(client,member,run,message.text);return;
   }
   workflowPermission(member);demand(['failed','paused_conflict'].includes(run.state)&&run.confirmation&&run.plan,409,'retry_unavailable','Revise and reconfirm the plan when direction or dates changed');
-  await boundSource(client,run);await assertDatesFree(client,run,pendingPlan(run,run.plan));
+  await boundSource(client,run);validateWorkflowDates(run,pendingPlan(run,run.plan));
   demand(!(await client.query("SELECT 1 FROM study_workflow_jobs WHERE church_id=$1 AND run_id=$2 AND state IN ('pending','running')",[run.church_id,run.id])).rowCount,409,'workflow_busy','Work is already pending');
   const existing=(await client.query("SELECT DISTINCT ON (j.local_date) j.*,j.local_date::text AS local_date FROM study_workflow_jobs j WHERE church_id=$1 AND run_id=$2 AND kind='day' AND run_version=$3 ORDER BY j.local_date,j.created_at DESC,j.id DESC",[run.church_id,run.id,run.version])).rows as JobRow[];
   const source=await boundSource(client,run);
@@ -337,7 +338,7 @@ async function commitDrafts(client:PoolClient,member:Membership,run:WorkflowRow)
   demand(authority?.active,403,'workflow_authority','Your church access changed before saving');workflowPermission({userId:member.userId,capabilities:authority.capabilities});
   await client.query('SELECT church_id FROM provider_budgets WHERE church_id=$1 FOR SHARE',[run.church_id]);
   demand(run.plan&&run.confirmation&&run.confirmation.version===run.version&&run.confirmation.planHash===hash(canonical(run.plan))&&run.confirmation.sourceHash===run.source_hash&&run.confirmation.profileHash===run.profile_hash,409,'confirmation_stale','Confirmation no longer matches the plan');
-  const source=await boundSource(client,run);await assertDatesFree(client,run,pendingPlan(run,run.plan),true);
+  const source=await boundSource(client,run);validateWorkflowDates(run,pendingPlan(run,run.plan));
   const jobs=(await client.query("SELECT DISTINCT ON (j.local_date) j.*,j.local_date::text AS local_date FROM study_workflow_jobs j WHERE church_id=$1 AND run_id=$2 AND kind='day' AND run_version=$3 ORDER BY j.local_date,j.created_at DESC,j.id DESC",[run.church_id,run.id,run.version])).rows as JobRow[];
   const targets=run.sequential?run.plan.days.slice(run.mapping.length,run.mapping.length+1):run.plan.days;
   demand(jobs.length===targets.length&&jobs.every(job=>job.state==='completed'&&job.result),409,'incomplete_batch','Every day must be complete before saving');
@@ -385,7 +386,7 @@ async function commitDrafts(client:PoolClient,member:Membership,run:WorkflowRow)
   if(run.orchestration.some(task=>task.id==='publish'))run.orchestration=updateTask(run.orchestration,'publish','waiting_for_approval');
   await saveGraph(client,run.church_id,run.id,run.orchestration??[]);
   const done=mapping.length===run.plan.days.length;
-  let managerPending=0;
+  let managerPending=0;let managerFailed=0;
   if(run.manager_plan){
     const ledger=managerLedgerSchema.parse(run.manager_ledger);
     const completed=new Set(ledger.completed);
@@ -412,11 +413,23 @@ async function commitDrafts(client:PoolClient,member:Membership,run:WorkflowRow)
     }
     managerPending=run.manager_plan.tasks.filter(task=>!completed.has(task.id)).length;
     await client.query('UPDATE study_workflows SET manager_ledger=$3::jsonb WHERE church_id=$1 AND id=$2',[run.church_id,run.id,JSON.stringify(managerLedgerSchema.parse({...ledger,completed:[...completed],artifacts}))]);
-    // A creation plan cannot name a study before its draft exists. Bind one
-    // requested visual to the first saved study only after the write read-back.
+    // Bind each visual to its own saved study, never to the entire series.
     const imageRequest=run.messages.find(message=>message.role==='user')?.text??'';
     if(done&&mapping.length&&/\b(?:generate|create|make|include|add)\b.{0,80}\b(?:image|illustration|picture)\b/i.test(imageRequest)){
-      for(const task of run.manager_plan.tasks.filter(item=>item.action==='generate_image'&&(item.targetId===null||item.targetId===run.selected_content_id)&&item.dependsOn.every(id=>completed.has(id))&&!completed.has(item.id)&&!ledger.artifacts?.some(artifact=>artifact.taskId===item.id))){
+      const template=run.manager_plan.tasks.find(item=>item.action==='generate_image'&&item.targetId===null);
+      if(template){
+        const attach=run.manager_plan.tasks.find(item=>item.action==='attach_image'&&item.dependsOn.includes(template.id));
+        const tasks=run.manager_plan.tasks.filter(item=>item.id!==template.id&&item.id!==attach?.id);
+        const imageDays=/\bfirst study\b/i.test(imageRequest)?mapping.slice(0,1):mapping;
+        for(const [index,item] of imageDays.entries()){
+          const imageId=index===0?template.id:`image_day_${index+1}`;
+          tasks.push({...template,id:imageId,targetId:item.contentId});
+          tasks.push({id:index===0?(attach?.id??'attach_day_1'):`attach_day_${index+1}`,action:'attach_image',targetId:item.contentId,date:null,dependsOn:[imageId]});
+        }
+        run.manager_plan={...run.manager_plan,tasks};
+        await client.query('UPDATE study_workflows SET manager_plan=$3::jsonb WHERE church_id=$1 AND id=$2',[run.church_id,run.id,JSON.stringify(run.manager_plan)]);
+      }
+      for(const task of run.manager_plan.tasks.filter(item=>item.action==='generate_image'&&mapping.some(day=>day.contentId===item.targetId)&&item.dependsOn.every(id=>completed.has(id))&&!completed.has(item.id)&&!ledger.artifacts?.some(artifact=>artifact.taskId===item.id))){
         const currentPlan=run.manager_plan;
         const boundTarget=task.targetId??mapping[0]!.contentId;
         const boundPlan:NonNullable<WorkflowRow['manager_plan']>={...currentPlan,tasks:currentPlan.tasks.map(item=>item.id===task.id||item.action==='attach_image'&&item.dependsOn.includes(task.id)?{...item,targetId:boundTarget}:item)};
@@ -424,7 +437,9 @@ async function commitDrafts(client:PoolClient,member:Membership,run:WorkflowRow)
         run.manager_plan=boundPlan;
         await client.query('SAVEPOINT manager_initial_image');
         try{
-          await executeManagerImage(client,member,run.church_id,run.id,boundPlan,task.id,{prompt:imageRequest},`${run.id}:${mapping[0]!.revisionId}:${task.id}`);
+          const savedDay=mapping.find(item=>item.contentId===boundTarget)!;
+          const day=run.plan.days.find(item=>item.date===savedDay.date)!;
+          await executeManagerImage(client,member,run.church_id,run.id,boundPlan,task.id,{prompt:studyVisualPrompt(day)},`${run.id}:${task.id}`);
           await client.query('RELEASE SAVEPOINT manager_initial_image');
         }catch{
           await client.query('ROLLBACK TO SAVEPOINT manager_initial_image');await client.query('RELEASE SAVEPOINT manager_initial_image');
@@ -437,12 +452,12 @@ async function commitDrafts(client:PoolClient,member:Membership,run:WorkflowRow)
   if(run.manager_plan){
     const current=managerLedgerSchema.parse((await client.query('SELECT manager_ledger FROM study_workflows WHERE church_id=$1 AND id=$2',[run.church_id,run.id])).rows[0].manager_ledger);
     const synthesis=synthesizeManagerLedger(run.manager_plan,current);
-    managerPending=synthesis.pending.length;
+    managerPending=synthesis.pending.length;managerFailed=synthesis.failed.length;
     await client.query('UPDATE study_workflows SET manager_ledger=$3::jsonb WHERE church_id=$1 AND id=$2',[run.church_id,run.id,JSON.stringify(managerLedgerSchema.parse({...current,synthesis}))]);
   }
-  const needsFollowup=managerPending>0||run.orchestration.some(task=>task.errorCode==='capability_unavailable'||task.id==='publish'&&task.state==='waiting_for_approval');
+  const needsFollowup=managerFailed>0||managerPending>0||run.orchestration.some(task=>task.errorCode==='capability_unavailable'||task.id==='publish'&&task.state==='waiting_for_approval');
   const finalState=done?(needsFollowup?'partially_completed':'drafts_saved'):'direction_review';
-  const message=done?managerPending>0?`All confirmed study days are saved. ${managerPending} planned Co-Writer task${managerPending===1?' remains':'s remain'} pending, including any required human review.`:'All confirmed study days are saved.':`Day ${mapping.length} is saved. Let us review day ${mapping.length+1}. Nothing else will be created until you confirm that day.`;
+  const message=done?managerFailed>0?`All confirmed study days are saved. ${managerFailed} Co-Writer action${managerFailed===1?" could":"s could"} not be completed; dependent actions were stopped. Open the specialist status to review what needs attention. Your saved study changes were retained.`:managerPending>0?`All confirmed study days are saved. ${managerPending} planned Co-Writer task${managerPending===1?' remains':'s remain'} pending, including any required human review.`:'All confirmed study days are saved.':`Day ${mapping.length} is saved. Let us review day ${mapping.length+1}. Nothing else will be created until you confirm that day.`;
   await client.query("UPDATE study_workflows SET state=$4,mapping=$3,confirmation=NULL,version=version+1,messages=messages||$5::jsonb,error=NULL,updated_at=now() WHERE church_id=$1 AND id=$2",[run.church_id,run.id,JSON.stringify(mapping),finalState,JSON.stringify([{role:'assistant',text:message}])]);
   await audit(client,run.church_id,member.userId,'workflow.drafts_saved',run.id,{dates:mapping.map(day=>day.date),sourceHash:run.source_hash,planHash:run.confirmation.planHash});
 }
@@ -472,7 +487,7 @@ export async function runStudyWorkflows(database:Database,runtime:WorkflowRuntim
         workflowPermission(member);
         const runRow=(await client.query("SELECT id FROM study_workflows WHERE church_id=$1 AND state IN ('plan_queued','queued','generating') AND expires_at>now() ORDER BY created_at FOR UPDATE SKIP LOCKED LIMIT 1",[owner.church_id])).rows[0];
         if(!runRow)return null;const run=await workflowRun(client,owner.church_id,runRow.id);await boundSource(client,run);
-        if(run.confirmation&&run.plan)await assertDatesFree(client,run,pendingPlan(run,run.plan));
+        if(run.confirmation&&run.plan)validateWorkflowDates(run,pendingPlan(run,run.plan));
         const next=(await client.query("SELECT j.*,j.local_date::text AS local_date FROM study_workflow_jobs j WHERE church_id=$1 AND run_id=$2 AND run_version=$3 AND state='pending' ORDER BY CASE j.kind WHEN 'manager' THEN 0 WHEN 'plan' THEN 1 ELSE 2 END,j.created_at,j.local_date,j.id FOR UPDATE SKIP LOCKED LIMIT 1",[owner.church_id,run.id,run.version])).rows[0] as JobRow|undefined;
         if(!next){if(run.confirmation){await commitDrafts(client,member,run);}return null;}
         const taskId=next.kind==='plan'?'plan':`draft:${next.local_date}`;
@@ -635,7 +650,8 @@ export async function runStudyWorkflows(database:Database,runtime:WorkflowRuntim
           }
           const requestedDate=explicitStudyDate((currentJob.prepared as WorkflowModelRequest).input.originalRequest??(currentJob.prepared as WorkflowModelRequest).input.task,DateTime.fromISO(String(run.reference_sunday),{zone:run.time_zone}).year);
           if(requestedDate&&(!run.selected_content_id||requestedDate!==(await client.query('SELECT s.local_date::text AS date FROM aggregates a JOIN slots s ON s.church_id=a.church_id AND s.id=a.slot_id WHERE a.church_id=$1 AND a.id=$2',[run.church_id,run.selected_content_id])).rows[0]?.date)){
-            plan={...plan,weekStart:sundayOf(requestedDate,run.time_zone),days:[{...plan.days[0]!,date:requestedDate}]};
+            const request=(currentJob.prepared as WorkflowModelRequest).input.originalRequest??(currentJob.prepared as WorkflowModelRequest).input.task;
+            plan=anchorStudyPlan(plan,requestedDate,request);
           }
           if(run.sequential&&run.intent_confirmed&&run.plan&&plan.days.length===run.plan.days.length)plan={...plan,days:plan.days.map((day,index)=>index===run.mapping.length?day:run.plan!.days[index]!)};
           assertGuidedPlan(run,plan);const version=run.version+1;

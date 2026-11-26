@@ -20,12 +20,27 @@ export const planPayloadSchema = z.object({
   discussionQuestion: z.string().max(10000), notes: z.string().max(50000), extensions: z.array(z.unknown()).max(50),
 }).strict();
 
+export const studyBlockSchema = z.object({
+  id:z.string().uuid(),
+  type:z.enum(['scripture','introduction','key_truth','discussion','reflection','application','quiz','activity','media','prayer','resource']),
+  title:z.string().trim().min(1).max(200),
+  text:z.string().max(20000),
+  quiz:studyQuizSchema.optional(),
+  matching:studyMatchingSchema.optional(),
+}).strict();
+
 export const contentPayloadSchema = z.object({
   schemaVersion: z.literal(1), title: z.string().max(500), body: z.string().max(100000),
   reflection: z.string().max(20000), discussionQuestion: z.string().max(10000), application: z.string().max(20000),
   references: z.array(z.string().max(1000)).max(100), outboundPreview: z.string().max(2000),
   quiz:studyQuizSchema.optional(),
   matching:studyMatchingSchema.optional(),
+  blocks:z.array(studyBlockSchema).max(100).refine(blocks=>new Set(blocks.map(block=>block.id)).size===blocks.length,{message:'Study block identifiers must be unique'}).optional(),
+  audience:z.string().trim().max(200).optional(),
+  distribution:z.discriminatedUnion('mode',[
+    z.object({mode:z.literal('congregation'),groupIds:z.array(z.string().uuid()).max(0)}).strict(),
+    z.object({mode:z.literal('groups'),groupIds:z.array(z.string().uuid()).min(1).max(50).refine(ids=>new Set(ids).size===ids.length)}).strict(),
+  ]).optional(),
   scriptureReading:z.object({reference:z.string().max(100),translation:z.literal('KJV'),edition:z.literal('1769'),source:z.string().max(100),digest:z.string().length(64),verses:z.array(z.object({number:z.number().int().positive(),text:z.string().min(1).max(2000)}).strict()).min(1).max(30),featuredVerse:z.number().int().positive()}).strict().optional(),
   image:z.object({assetId:z.string().uuid(),altText:z.string().trim().min(10).max(500)}).strict().optional(),
 }).strict();

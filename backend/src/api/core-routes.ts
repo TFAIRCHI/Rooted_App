@@ -1,3 +1,4 @@
+import { studyReader } from "../auth/study-reader.js";
 import { randomUUID } from 'node:crypto';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import type { PoolClient } from 'pg';
@@ -57,7 +58,10 @@ async function requireReadable(client: PoolClient, aggregate: AggregateRow, memb
   }
 }
 function assignedReadOnly(member:Membership) {
-  return member.capabilities.some(capability=>['plans:edit','content:edit'].includes(capability))&&!member.capabilities.some(capability=>['series:manage','settings:manage','admin:manage'].includes(capability));
+  return groupLeadershipOnly(member)||member.capabilities.some(capability=>['plans:edit','content:edit'].includes(capability))&&!member.capabilities.some(capability=>['series:manage','settings:manage','admin:manage'].includes(capability));
+}
+function groupLeadershipOnly(member:Membership){
+  return !member.capabilities.some(capability=>['plans:edit','content:edit','plans:approve','content:approve','series:manage','settings:manage','admin:manage','engagement:read','theme:manage','sermons:create'].includes(capability));
 }
 
 export async function coreRoutes(app: FastifyInstance, database: Database, settings: ReturnType<typeof config>, clock: () => Date) {
@@ -68,6 +72,7 @@ export async function coreRoutes(app: FastifyInstance, database: Database, setti
       const {churchId,id} = paramsSchema.parse(request.params);
       return database.transaction(churchId,session.userId,async(client,member)=>{
         if(workspace) requireCapability(member,'workspace:read');
+        if(workspace&&groupLeadershipOnly(member))demand(path==='/workspace',403,'group_scope','Use your assigned group workspace to access people and studies');
         const result = await action(client,member,churchId,request,id);
         if(result && typeof result==='object' && 'etag' in result) reply.header('ETag',String(result.etag));
         return result;
@@ -78,7 +83,10 @@ export async function coreRoutes(app: FastifyInstance, database: Database, setti
     app.route({method,url:prefix+path,handler:async(request,reply)=>{
       const session = await authenticate(database,request,access);csrf(request,session,settings.appOrigin);
       const {churchId,id} = paramsSchema.parse(request.params);
-      const result = await database.transaction(churchId,session.userId,(client,member)=>idempotentCommand(client,request,churchId,session.userId,()=>action(client,member,churchId,request,id)),session);
+      const result = await database.transaction(churchId,session.userId,(client,member)=>{
+        if(access==='contributor'&&member.capabilities.includes('workspace:read')&&groupLeadershipOnly(member))demand(path.startsWith('/notifications/'),403,'group_scope','Use your assigned group workspace for group changes');
+        return idempotentCommand(client,request,churchId,session.userId,()=>action(client,member,churchId,request,id));
+      },session);
       if(result.etag) reply.header('ETag',result.etag);
       return reply.code(result.status).send(result.body);
     }});
@@ -92,7 +100,8 @@ export async function coreRoutes(app: FastifyInstance, database: Database, setti
     const visibleSlotIds=new Set(visibleSlots.map(slot=>slot.id));
     const normalized=[];
     for(const aggregate of aggregates)if(visibleSlotIds.has(aggregate.slot_id))normalized.push(await aggregateDto(client,aggregate));
-    return {church:await churchDto(client,churchId),members:await listMembers(client,churchId),sermons:await listSermons(client,churchId),series:await listSeries(client,churchId),slots:visibleSlots,plans:normalized.filter(item=>item.kind==='plan'),content:normalized.filter(item=>item.kind==='content'),notifications:await listNotifications(client,churchId,member.userId),integrations:[{provider:'ai',status:'disabled'},{provider:'planning_center',status:'disabled'},{provider:'sms',status:'disabled'}]};
+    const scoped=groupLeadershipOnly(member);
+    return {church:await churchDto(client,churchId),members:(await listMembers(client,churchId)).filter(person=>!scoped||person.userId===member.userId),sermons:scoped?[]:await listSermons(client,churchId),series:scoped?[]:await listSeries(client,churchId),slots:visibleSlots,plans:normalized.filter(item=>item.kind==='plan'),content:normalized.filter(item=>item.kind==='content'),notifications:await listNotifications(client,churchId,member.userId),integrations:[{provider:'ai',status:'disabled'},{provider:'planning_center',status:'disabled'},{provider:'sms',status:'disabled'}]};
   });
   get('/members',async(client,_member,churchId)=>({items:await listMembers(client,churchId)}));
   get('/sermons',async(client,_member,churchId)=>({items:await listSermons(client,churchId)}));
@@ -120,8 +129,6 @@ export async function coreRoutes(app: FastifyInstance, database: Database, setti
     demand((await client.query('SELECT 1 FROM series WHERE church_id=$1 AND id=$2',[churchId,seriesId])).rowCount,404,'not_found','Series not found');
     for(const userId of body.assigneeIds) demand((await client.query("SELECT 1 FROM memberships WHERE church_id=$1 AND user_id=$2 AND active AND 'plans:edit'=ANY(capabilities)",[churchId,userId])).rowCount,422,'invalid_assignee','Assignees must be active church contributors');
     demand(new Set(body.assigneeIds).size===body.assigneeIds.length,422,'invalid_assignee','Assignees must be unique');
-    await client.query('SELECT pg_advisory_xact_lock(hashtextextended($1,0))',[`study-date:${churchId}:${body.localDate}`]);
-    demand(!(await client.query('SELECT 1 FROM slots WHERE church_id=$1 AND local_date=$2 AND deleted_at IS NULL AND withdrawn_at IS NULL',[churchId,body.localDate])).rowCount,409,'date_conflict','A study already reserves this church date. Choose another date.');
     const slotId=randomUUID();const planId=randomUUID();
     await client.query('INSERT INTO slots(church_id,id,series_id,local_date,local_time,time_zone,assignee_ids) VALUES($1,$2,$3,$4,$5,$6,$7)',[churchId,slotId,seriesId,body.localDate,body.localTime,body.timeZone,body.assigneeIds]);
     await client.query("INSERT INTO aggregates(church_id,id,kind,slot_id) VALUES($1,$2,'plan',$3)",[churchId,planId,slotId]);
@@ -329,8 +336,8 @@ export async function coreRoutes(app: FastifyInstance, database: Database, setti
   app.get('/v1/public/churches/:slug/studies',async(request)=>publicRead(request));
   app.get('/v1/public/churches/:slug/studies/:id',async(request)=>publicRead(request));
   async function publicRead(request:FastifyRequest) {
-    const params=z.object({slug:z.string().max(100),id:uuid.optional()}).parse(request.params);const lookup=await database.pool.query('SELECT * FROM public_church($1)',[params.slug]);demand(lookup.rowCount,404,'not_found','Church not found');
-    const client=await database.pool.connect();try{await client.query('BEGIN');await client.query("SELECT set_config('app.church_id',$1,true)",[lookup.rows[0].id]);const items=await publishedStudies(client,lookup.rows[0].id,params.id);await client.query('COMMIT');if(params.id){demand(items[0],404,'not_found','Study not found');return items[0];}return {items};}catch(error){await client.query('ROLLBACK');throw error;}finally{client.release();}
+    const params=z.object({slug:z.string().max(100),id:uuid.optional()}).parse(request.params);const reader=await studyReader(database,request,params.slug);
+    const client=await database.pool.connect();try{await client.query('BEGIN');await client.query("SELECT set_config('app.church_id',$1,true),set_config('app.user_id',$2,true)",[reader.churchId,reader.actorId]);const items=await publishedStudies(client,reader.churchId,params.id);await client.query('COMMIT');if(params.id){demand(items[0],404,'not_found','Study not found');return items[0];}return {items};}catch(error){await client.query('ROLLBACK');throw error;}finally{client.release();}
   }
 }
 

@@ -3,7 +3,22 @@ import type { PoolClient } from 'pg';
 export async function snapshotPublicationAudience(client: PoolClient, churchId: string, publicationId: string) {
   const inserted = await client.query('INSERT INTO publication_audiences(church_id,publication_id) VALUES($1,$2) ON CONFLICT DO NOTHING RETURNING publication_id', [churchId, publicationId]);
   if (!inserted.rowCount) return;
-  const captured = await client.query("INSERT INTO publication_audience_members(church_id,publication_id,user_id) SELECT church_id,$2,user_id FROM memberships WHERE church_id=$1 AND active AND NOT ('workspace:read'=ANY(capabilities)) RETURNING user_id", [churchId, publicationId]);
+  const captured = await client.query(`INSERT INTO publication_audience_members(church_id,publication_id,user_id)
+    SELECT m.church_id,$2,m.user_id FROM memberships m
+    JOIN publications publication ON publication.church_id=m.church_id AND publication.id=$2
+    JOIN revisions r ON r.church_id=publication.church_id AND r.id=publication.revision_id
+    WHERE m.church_id=$1 AND m.active AND (
+      (coalesce(r.payload->'distribution'->>'mode','congregation')='congregation' AND NOT ('workspace:read'=ANY(m.capabilities)))
+      OR (r.payload->'distribution'->>'mode'='groups' AND EXISTS(
+        SELECT 1 FROM ministry_group_members gm JOIN ministry_groups g ON g.church_id=gm.church_id AND g.id=gm.group_id
+        JOIN church_people p ON p.church_id=gm.church_id AND p.id=gm.person_id
+        WHERE gm.church_id=m.church_id AND p.active AND p.user_id=m.user_id AND g.active AND r.payload->'distribution'->'groupIds' ? g.id::text)))
+    RETURNING user_id`, [churchId, publicationId]);
+  await client.query(`INSERT INTO notifications(church_id,id,user_id,type,resource_id)
+    SELECT audience.church_id,gen_random_uuid(),audience.user_id,'study_published',$2 FROM publication_audience_members audience
+    JOIN publications publication ON publication.church_id=audience.church_id AND publication.id=audience.publication_id
+    JOIN revisions r ON r.church_id=publication.church_id AND r.id=publication.revision_id
+    WHERE audience.church_id=$1 AND audience.publication_id=$2 AND r.payload->'distribution'->>'mode'='groups'`,[churchId,publicationId]);
   await client.query('UPDATE publication_audiences SET member_count=$3 WHERE church_id=$1 AND publication_id=$2', [churchId, publicationId, captured.rowCount]);
 }
 

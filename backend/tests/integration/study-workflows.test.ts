@@ -99,8 +99,8 @@ test('guided workflow plans, resumes, stages and atomically saves complete priva
   await assert.rejects(db.pool.query('SELECT * FROM cowriter_daily_allowance'),/permission denied/);
   await assert.rejects(db.transaction(graceId,'contributor',client=>client.query("UPDATE study_workflow_sources SET text='changed' WHERE church_id=$1",[graceId])),/permission denied/);
   assert.equal((await db.transaction(graceId,'second',client=>client.query('SELECT * FROM study_workflows WHERE id=$1',[id]))).rowCount,0);
-  // A fresh run plans normally, but existing target dates are rejected without overwriting.
-  const other=(await call('contributor','',createBody)).json();await tick();const conflicting=(await call('contributor','/'+other.id)).json();assert.equal((await call('contributor',`/${other.id}/plan`,{version:conflicting.version,plan:conflicting.plan})).statusCode,409);
+  // A fresh run may use existing dates without overwriting the original studies.
+  const other=(await call('contributor','',createBody)).json();await tick();const conflicting=(await call('contributor','/'+other.id)).json();assert.equal((await call('contributor',`/${other.id}/plan`,{version:conflicting.version,plan:conflicting.plan})).statusCode,200);
   const erased=await call('contributor',`/${other.id}/erase`,{confirmed:true});assert.equal(erased.statusCode,200,erased.body);assert.equal((await call('contributor','/'+other.id)).statusCode,404);
   assert.equal((await admin.query('SELECT text FROM study_workflow_sources WHERE run_id=$1',[other.id])).rows[0].text,'');
   const resumed=(await call('contributor','',createBody)).json();let release=()=>{};held=new Promise(resolve=>{release=resolve;});const pending=tick();const before=calls;while(calls===before)await new Promise(resolve=>setTimeout(resolve,10));
@@ -366,7 +366,7 @@ test('guided workflow plans, resumes, stages and atomically saves complete priva
       const editedAttach=await inject('contributor',`/${managedId}/manager/attach-image`,{version:managed.version,taskId:'attach',baseRevisionId:editedHead,assetId:editedAssetId,altText:'A warmer quiet sunrise for this study',confirmed:true});
       assert.equal(editedAttach.statusCode,200,editedAttach.body);
       await tick();
-      const initialImageCreated=await inject('contributor','',{...createBody,task:'Image: Create three studies and generate an image of a quiet sunrise for the first study.',createNewSeries:true,seriesId:undefined,batch:true});
+      const initialImageCreated=await inject('contributor','',{...createBody,task:'Image: Create a 3 day study starting Monday February 1st 2027, every other day. Include a simple image for each study.',createNewSeries:true,seriesId:undefined,batch:true});
       assert.equal(initialImageCreated.statusCode,200,initialImageCreated.body);
       let initialImage=initialImageCreated.json();
       await tick();await tick();initialImage=(await inject('contributor','/'+initialImage.id)).json();
@@ -378,6 +378,13 @@ test('guided workflow plans, resumes, stages and atomically saves complete priva
       for(let index=0;index<4;index++)await tick();
       initialImage=(await inject('contributor','/'+initialImage.id)).json();
       assert.equal(initialImage.mapping.length,3,JSON.stringify({state:initialImage.state,error:initialImage.error}));
+      assert.deepEqual(initialImage.mapping.map((day:{date:string})=>day.date),['2027-02-01','2027-02-03','2027-02-05']);
+      const queuedVisuals=(await admin.query('SELECT content_id,prompt FROM study_image_tasks WHERE content_id=ANY($1::uuid[])',[initialImage.mapping.map((day:{contentId:string})=>day.contentId)])).rows;
+      assert.equal(queuedVisuals.length,3);
+      assert.equal(new Set(queuedVisuals.map(item=>item.content_id)).size,3);
+      assert.ok(queuedVisuals.every(item=>item.prompt.includes('no text')&&!item.prompt.includes('3 day study')));
+      await admin.query("UPDATE study_image_tasks SET state='canceled' WHERE content_id=ANY($1::uuid[])",[initialImage.mapping.slice(1).map((day:{contentId:string})=>day.contentId)]);
+      await recoverManagerImageArtifacts(db);
       assert.equal(initialImage.managerPlan.tasks.find((item:{id:string})=>item.id==='image').targetId,initialImage.mapping[0].contentId);
       assert.equal(initialImage.managerPlan.tasks.find((item:{id:string})=>item.id==='attach').targetId,initialImage.mapping[0].contentId);
       const initialImageTask=initialImage.managerLedger.artifacts.find((item:{taskId:string})=>item.taskId==='image')?.artifactId;
@@ -387,6 +394,15 @@ test('guided workflow plans, resumes, stages and atomically saves complete priva
       assert.equal((await runStudyImageTasks(db,provider,store)).steps,1);
       initialImage=(await inject('contributor','/'+initialImage.id)).json();
       assert.equal(initialImage.managerLedger.completed.includes('image'),true);
+      const candidate=initialImage.managerLedger.artifacts.filter((item:{taskId:string})=>item.taskId==='image').at(-1).artifactId;
+      assert.equal(initialImage.managerLedger.completed.includes('attach'),false);
+      const adjusted=await inject('contributor',`/${initialImage.id}/manager/adjust-image`,{version:initialImage.version,taskId:'image',assetId:candidate,prompt:'Simplify to one sunrise without lettering'});
+      assert.equal(adjusted.statusCode,200,adjusted.body);
+      const adjustment=(await admin.query("SELECT id,kind,source_asset_id FROM study_image_tasks WHERE content_id=$1 AND state='queued'",[initialImage.mapping[0].contentId])).rows[0];
+      assert.equal(adjustment.kind,'edit');assert.equal(adjustment.source_asset_id,candidate);
+      assert.equal(adjusted.json().managerLedger.completed.includes('image'),false);
+      await admin.query("UPDATE study_image_tasks SET state='canceled' WHERE id=$1",[adjustment.id]);
+      await recoverManagerImageArtifacts(db);
 
       // A broad request launched from a selected scheduled study must run the
       // specialist manager, revise that exact draft, and never create a slot.
@@ -463,18 +479,19 @@ test('guided workflow plans, resumes, stages and atomically saves complete priva
     assert.equal(managed.state,'drafts_saved',JSON.stringify(managed.orchestration));
     assert.deepEqual(managed.managerLedger.synthesis,{status:'completed',completed:['calendar','first','second'],failed:[],canceled:[],pending:[],artifactCount:3});
     assert.match(managed.messages.at(-1).text,/Moved 2 saved studies to 2035-02-02, 2035-02-04/);
-    const conflictDate=managed.mapping[2].date,firstStayed=managed.mapping[0].date;
+    const conflictDate=managed.mapping[2].date;
     const partialMove=await inject('contributor',`/${managedId}/discuss`,{version:managed.version,task:`Move the first saved study to ${conflictDate} and reschedule the second saved study to 2035-03-04.`});
     assert.equal(partialMove.statusCode,200,partialMove.body);
     await tick();managed=(await inject('contributor','/'+managedId)).json();
-    assert.equal(managed.mapping[0].date,firstStayed);
+    assert.equal(managed.mapping[0].date,conflictDate);
+    assert.notEqual(managed.mapping[0].contentId,managed.mapping[2].contentId);
     assert.equal(managed.mapping[1].date,'2035-03-04');
-    assert.equal(managed.managerLedger.failed.find((item:{taskId:string})=>item.taskId==='first')?.code,'move_conflict');
+    assert.deepEqual(managed.managerLedger.failed??[],[]);
     assert.equal(managed.managerLedger.completed.includes('second'),true);
     await tick();managed=(await inject('contributor','/'+managedId)).json();
-    assert.equal(managed.state,'partially_completed');
-    assert.deepEqual(managed.managerLedger.synthesis,{status:'partially_completed',completed:['calendar','second'],failed:['first'],canceled:[],pending:[],artifactCount:2});
-    assert.match(managed.messages.at(-1).text,/1 move needs attention/);
+    assert.equal(managed.state,'drafts_saved');
+    assert.deepEqual(managed.managerLedger.synthesis,{status:'completed',completed:['calendar','first','second'],failed:[],canceled:[],pending:[],artifactCount:3});
+    assert.match(managed.messages.at(-1).text,/Moved 2 saved studies/);
     await admin.query('DELETE FROM cowriter_daily_allowance');
     const prepareReview=await inject('contributor',`/${managedId}/discuss`,{version:managed.version,task:'Prepare the first saved study for pastoral review.'});
     assert.equal(prepareReview.statusCode,200,prepareReview.body);

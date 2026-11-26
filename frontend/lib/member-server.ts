@@ -2,7 +2,7 @@ import { cookies } from "next/headers";
 import type { ChurchTheme, Session } from "./api";
 import type { ContentPayload } from "./generated/contracts";
 
-export type Publication = { id: string; churchId: string; contentId: string; payload: Pick<ContentPayload,"title"|"body"|"reflection"|"discussionQuestion"|"application"|"scriptureReading"|"quiz"|"matching"|"image"> & {references?:string[]}; publishedAt: string };
+export type Publication = { id: string; churchId: string; contentId: string; payload: Pick<ContentPayload,"title"|"body"|"reflection"|"discussionQuestion"|"application"|"scriptureReading"|"quiz"|"matching"|"image"|"blocks"> & {references?:string[]}; publishedAt: string };
 
 export async function memberFetch(path: string) {
   const cookieStore = await cookies();

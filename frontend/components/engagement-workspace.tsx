@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api, type Session } from "../lib/api";
 import type { WorkspaceData } from "../lib/types";
+import { GroupEngagement } from "./group-engagement";
 import { Badge, Empty, Heading, Notice } from "./ui";
 import { StudyLifecycleActions } from "./study-lifecycle-actions";
 
@@ -51,10 +52,10 @@ export function StudyEngagement({ data, session }: { data: WorkspaceData; sessio
       setWriting(previous => ({ ...previous, [comment.id]: "" })); setMessage(action === "reply" ? "Reply posted. The question is marked answered." : "Conversation updated."); await Promise.all([openStudy(selectedId), loadComments(), load()]);
     } catch (failure) { setError(failure instanceof Error ? failure.message : "The action could not be completed."); await loadComments(); } finally { setBusy(false); }
   }
-  if (!allowed) return <Empty title="Study Engagement is restricted">Your membership does not include engagement access.</Empty>;
+  if (!allowed) return <><Heading eyebrow="Engagement" title="See growth. Know where to care."/><GroupEngagement churchId={data.church.id}/></>;
   const publication = detail?.publication;
   return <>
-    <Heading eyebrow={`${data.church.name} · Community care`} title="Study Engagement">Read each historical publication and care for the conversation around it.</Heading>
+    <Heading eyebrow="Engagement" title="See growth. Know where to care.">Understand participation without reducing discipleship to a number.</Heading><GroupEngagement churchId={data.church.id}/>
     {error && <Notice error>{error} <button onClick={() => void load()}>Retry engagement</button></Notice>}{message && <Notice>{message}</Notice>}
     <label className="check"><input type="checkbox" checked={includeWithdrawn} onChange={event => setIncludeWithdrawn(event.target.checked)} />Include withdrawn and historical publications</label>
     <div className="engagement-layout"><section className="card engagement-list"><div className="card-top"><h2>Shared studies</h2><Badge>{studies.length}</Badge></div>

@@ -50,10 +50,7 @@ export function ContentEditorWithPreview({
         a.localDate.localeCompare(b.localDate) ||
         a.localTime.localeCompare(b.localTime),
     ) ?? [props.slot];
-  return (
-    <div className="content-editor-layout">
-      <div className="content-editor-main creator-main">
-        {(!props.workflow || props.workflowStep === 0) && (
+  const studyContext = ((!props.workflow || props.workflowStep === 0) && (
           <div className="creator-planning-header">
             <div className="creator-study-meta">
               <div>
@@ -103,10 +100,13 @@ export function ContentEditorWithPreview({
               })}
             </nav>
           </div>
-        )}
-        <ContentEditor {...props} onDraftChange={updatePreview} />
+        ));
+  return (
+    <div className={`content-editor-layout stage-${props.workflowStep??0}`}>
+      <div className="content-editor-main creator-main">
+        <ContentEditor {...props} studyContext={studyContext} onDraftChange={updatePreview} />
       </div>
-      <MemberPhonePreview
+      <aside className="studio-context-rail"><MemberPhonePreview compact
         draft={draft}
         churchName={church?.name ?? "Your church"}
         logoUrl={church?.theme?.logoUrl}
@@ -114,7 +114,7 @@ export function ContentEditorWithPreview({
         contentId={props.initial.id}
         localDate={props.slot.localDate}
         existingPayload={previewPayload}
-      />
+      /></aside>
     </div>
   );
 }

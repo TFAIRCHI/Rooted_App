@@ -7,6 +7,7 @@ function typeFor(schema) {
   if (schema.const !== undefined) return JSON.stringify(schema.const);
   if (schema.enum) return schema.enum.map(value => JSON.stringify(value)).join(' | ');
   if (schema.anyOf) return schema.anyOf.map(typeFor).join(' | ');
+  if (schema.oneOf) return schema.oneOf.map(typeFor).join(' | ');
   if (Array.isArray(schema.type)) return schema.type.map(type => typeFor({ ...schema, type })).join(' | ');
   switch (schema.type) {
     case 'string': return 'string';

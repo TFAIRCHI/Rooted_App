@@ -15,9 +15,12 @@ import { emailInvitationRoutes } from './api/email-invitation-routes.js';
 import { privacyRoutes } from './api/privacy-routes.js';
 import { themeRoutes } from './api/theme-routes.js';
 import { dashboardRoutes } from './api/dashboard-routes.js';
+import { peopleRoutes } from './api/people-routes.js';
+import { studyAdaptationRoutes } from './api/study-adaptation-routes.js';
 import { cowriterRoutes } from './api/cowriter-routes.js';
 import { studyWorkflowRoutes } from './api/study-workflow-routes.js';
 import { studyImageRoutes } from './api/study-image-routes.js';
+import { studyAudioRoutes } from './api/study-audio-routes.js';
 
 export interface AppOptions { database?: Database; settings?: ReturnType<typeof config>; clock?: () => Date }
 
@@ -32,6 +35,7 @@ export async function buildApp(options: AppOptions = {}) {
   app.setErrorHandler((error,request,reply) => {
     const failure = error as Error & {statusCode?:number;code?:string;details?:Record<string,unknown>};
     const status = error instanceof ZodError ? 422 : failure.statusCode ?? (failure.code==='23505'?409:failure.code==='23503'?422:500);
+    if(status>=500)request.log.error({err:error,requestId:request.id,code:failure.code??'internal_error'},'Application request failed');
     if (failure.details?.etag) reply.header('ETag',failure.details.etag);
     return reply.code(status).send({code:error instanceof ZodError?'validation_error':status===500?'internal_error':failure.code ?? 'request_failed',message:status===500?'The request could not be completed':failure.message,requestId:request.id,...(failure.details?{details:failure.details}: {})});
   });
@@ -43,6 +47,7 @@ export async function buildApp(options: AppOptions = {}) {
   await cowriterRoutes(app,database,settings);
   await studyWorkflowRoutes(app,database,settings,options.clock ?? (()=>new Date()));
   await studyImageRoutes(app,database,settings);
+  await studyAudioRoutes(app,database);
   await communityRoutes(app,database,settings);
   await publicCommunityRoutes(app,database,settings);
   await publicSmsRoutes(app,database,settings);
@@ -51,6 +56,8 @@ export async function buildApp(options: AppOptions = {}) {
   await privacyRoutes(app,database,settings);
   await themeRoutes(app,database,settings);
   await dashboardRoutes(app,database,settings,options.clock ?? (()=>new Date()));
+  await peopleRoutes(app,database,settings);
+  await studyAdaptationRoutes(app,database,settings);
   app.addHook('onClose',async()=>{if(!options.database) await database.close();});
   return app;
 }

@@ -27,7 +27,8 @@ test('1.2.9 J1/J3 UI create → one approval → member response → answer → 
   await page.getByRole('button', { name: 'Add study date', exact: true }).click();
   const created = await createdResponse; expect(created.status(), await created.text()).toBe(201); const slot = await created.json();
   await page.getByRole('button', { name: 'Create study draft', exact: true }).click();
-  await expect(page.getByRole('heading',{name:'Bring the study to life.',exact:true})).toBeVisible();
+  await expect(page.getByRole('region',{name:'Modular Study Studio'})).toBeVisible();
+  await page.getByRole('button',{name:'Study settings',exact:true}).click();await page.getByText('Full content editor & message preview',{exact:true}).click();
   const title = `A shared hope ${randomUUID().slice(0, 8)}`;
   const body = 'Peter brings his questions to Jesus. Read John 6:68 in its context.';
   await page.getByTestId('content-title').fill(title); await page.getByTestId('content-body').fill(body);
@@ -45,7 +46,7 @@ test('1.2.9 J1/J3 UI create → one approval → member response → answer → 
   const submitted = await submittedResponse; expect(submitted.status(), await submitted.text()).toBe(200); const requested = await submitted.json();
   expect(requested.status).toBe('in_review'); expect(requested.head.payload.body).toBe(body); expect(requested.head.payload.application).toContain('before lunch');
   const reviewerContext = await browser.newContext(); const reviewer = await reviewerContext.newPage();
-  await login(reviewer, 'james.contributor'); await reviewer.goto(`/studies?church=${churchId}&slot=${slot.id}`);
+  await login(reviewer, 'james.contributor'); await reviewer.goto(`/studies?church=${churchId}&slot=${slot.id}&stage=review`);
   const approvedResponse = reviewer.waitForResponse(response => /\/content\/[^/]+\/decisions$/.test(response.url()) && response.request().method() === 'POST');
   await reviewer.getByTestId('content-approve').click();
   const approved = await approvedResponse; expect(approved.status(), await approved.text()).toBe(201); const published = await approved.json();
@@ -82,7 +83,7 @@ test('1.2.9 J1/J3 UI create → one approval → member response → answer → 
   await expect(member.getByText(reply, { exact: true })).toBeVisible();
   expect((await member.request.get('/api/v1/auth/session')).status()).toBe(401);
   await page.goto(`/dashboard?church=${churchId}`);
-  await expect(page.getByRole('heading', { name: 'Study Preparation', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'A growing church. A shared purpose.', exact: true })).toBeVisible();
   await page.goto(`/engagement?church=${churchId}&publication=${published.livePublicationId}`);
   await expect(page.getByRole('button', { name: 'Delete study', exact: true })).toHaveCount(0);
   await page.getByRole('button', { name: 'Withdraw from members', exact: true }).click();
@@ -102,20 +103,25 @@ test('1.2.9 J1/J3 UI create → one approval → member response → answer → 
   await adminContext.close(); await memberContext.close(); await reviewerContext.close();
 });
 
-test('1.2.9 J2 move a study across a week and month, update Dashboard, reject an occupied day, then delete its draft', async ({ page }) => {
+test('1.2.9 J2 move a study across a week and month, update Dashboard, share an occupied day, then delete its draft', async ({ page }) => {
   await login(page, 'anna.contributor');
   const seriesResponse = await command(page.context(), '/series', { title: 'Move fixture', weekAnchor: '2032-06-01', timeZone: 'UTC', sermonIds: [] }); expect(seriesResponse.status()).toBe(201); const series = await seriesResponse.json();
   const firstResponse = await command(page.context(), `/series/${series.id}/slots`, { localDate: '2032-06-02', localTime: '08:00', timeZone: 'UTC', assigneeIds: ['anna.contributor'] }); expect(firstResponse.status()).toBe(201); const first = await firstResponse.json();
   const occupiedResponse = await command(page.context(), `/series/${series.id}/slots`, { localDate: '2032-06-03', localTime: '08:00', timeZone: 'UTC', assigneeIds: ['anna.contributor'] }); expect(occupiedResponse.status()).toBe(201);
-  await page.goto(`/studies?church=${churchId}&slot=${first.id}`);
+  await page.goto(`/studies?church=${churchId}&slot=${first.id}&month=2032-06`);
   await page.getByRole('button', { name: 'Study date & assignment', exact: true }).click();
   await page.getByLabel('Study date', { exact: true }).fill('2032-06-03');
-  await page.getByRole('button', { name: 'Save study settings', exact: true }).click();
-  await expect(page.getByText(/already reserves this church date/)).toBeVisible();
+  const sharedMove=page.waitForResponse(response=>response.url().endsWith(`/slots/${first.id}`)&&response.request().method()==='PUT');
+  await page.getByRole('button', { name: 'Save study settings', exact: true }).click();expect((await sharedMove).status()).toBe(200);
+  await expect(page.getByRole('button', { name: 'Save study settings', exact: true })).toHaveCount(0);
+  const sharedWorkspace=await(await page.request.get(prefix+'/workspace')).json();
+  const occupied=await occupiedResponse.json();
+  expect(sharedWorkspace.slots.filter((slot:{id:string;localDate:string})=>[first.id,occupied.id].includes(slot.id)).map((slot:{localDate:string})=>slot.localDate)).toEqual(['2032-06-03','2032-06-03']);
+  await page.getByRole('button', { name: 'Study date & assignment', exact: true }).click();
   await page.getByLabel('Study date', { exact: true }).fill('2032-07-01');
   const movedResponse = page.waitForResponse(response => response.url().endsWith(`/slots/${first.id}`) && response.request().method() === 'PUT');
   await page.getByRole('button', { name: 'Save study settings', exact: true }).click(); expect((await movedResponse).status()).toBe(200);
-  await expect(page.getByLabel('Study month')).toHaveValue('2032-07');
+  await expect.poll(()=>new URL(page.url()).searchParams.get('month')).toBe('2032-07');
   const oldWeek = await (await page.request.get(prefix + '/dashboard?weekStart=2032-05-30')).json(); expect(oldWeek.studies.some((study: { studyId: string }) => study.studyId === first.id)).toBe(false);
   const newWeek = await (await page.request.get(prefix + '/dashboard?weekStart=2032-06-27')).json(); expect(newWeek.studies.some((study: { studyId: string }) => study.studyId === first.id)).toBe(true);
   await page.getByRole('button', { name: 'Delete study', exact: true }).click(); await page.getByRole('dialog').getByRole('button', { name: 'Delete study', exact: true }).click();

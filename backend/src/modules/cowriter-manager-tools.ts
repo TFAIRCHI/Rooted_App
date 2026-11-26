@@ -235,6 +235,7 @@ export async function executeManagerReviewRequest(client:PoolClient,member:Membe
   demand(task?.action==='request_review'&&task.targetId,422,'manager_review_invalid','Choose a current study review task');
   const ledger=managerLedgerSchema.parse(run.manager_ledger);
   demand(task.dependsOn.every(id=>ledger.completed.includes(id)),409,'manager_dependencies_pending','Complete the required checks before requesting review');
+  demand(!plan.tasks.some(item=>item.action==='attach_image'&&!ledger.completed.includes(item.id)&&!ledger.canceled?.includes(item.id)),409,'image_confirmation_required','Review and confirm each generated image before requesting study approval');
   const requestHash=hash(canonical({taskId,contentId:task.targetId,revisionId,approverId,note}));
   const previous=(await client.query('SELECT request_hash,result FROM cowriter_manager_commands WHERE church_id=$1 AND run_id=$2 AND task_id=$3 AND idempotency_key=$4',[churchId,runId,taskId,idempotencyKey])).rows[0];
   if(previous){demand(previous.request_hash===requestHash,409,'idempotency_conflict','This command key was used with a different request');return previous.result as Awaited<ReturnType<typeof requestStudyReview>>;}

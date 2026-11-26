@@ -101,7 +101,16 @@ export async function schedulePublicSms(database:Database,churchId:string,runtim
       ORDER BY p.published_at LIMIT 20`,[churchId,runtime.twilio.senderScope,process.env.TWILIO_SENDER_NAME?.trim()??''])).rows;
     let count=0;
     for(const plan of plans){
-      const contacts=(await client.query("SELECT id,consent_version FROM provider_contacts WHERE church_id=$1 AND sender_scope=$2 AND consent_audited AND NOT suppressed ORDER BY id LIMIT 1000",[churchId,runtime.twilio.senderScope])).rows;
+      const contacts=(await client.query(`SELECT contact.id,contact.consent_version FROM provider_contacts contact
+        WHERE contact.church_id=$1 AND contact.sender_scope=$2 AND contact.consent_audited AND NOT contact.suppressed AND EXISTS(
+          SELECT 1 FROM publications publication JOIN revisions r ON r.church_id=publication.church_id AND r.id=publication.revision_id
+          WHERE publication.church_id=contact.church_id AND publication.id=$3 AND (
+            coalesce(r.payload->'distribution'->>'mode','congregation')='congregation' OR EXISTS(
+              SELECT 1 FROM church_people p JOIN ministry_group_members gm ON gm.church_id=p.church_id AND gm.person_id=p.id
+              JOIN ministry_groups g ON g.church_id=gm.church_id AND g.id=gm.group_id
+              JOIN publication_audience_members audience ON audience.church_id=p.church_id AND audience.user_id=p.user_id AND audience.publication_id=publication.id
+              WHERE p.church_id=contact.church_id AND p.active AND g.active AND (p.contact_id=contact.id OR p.user_id=contact.user_id)
+              AND r.payload->'distribution'->'groupIds' ? g.id::text))) ORDER BY contact.id LIMIT 1000`,[churchId,runtime.twilio.senderScope,plan.publication_id])).rows;
       for(const contact of contacts){
         if(Number(budget.charged_sms_segments)+plan.segment_count>Number(budget.sms_segment_limit))break;
         const result=await client.query(`INSERT INTO provider_send_intents(church_id,id,connection_id,publication_id,contact_id,actor_id,approval_id,preview_hash,body,consent_version,not_before,expires_at,status,sms_snapshot_id)

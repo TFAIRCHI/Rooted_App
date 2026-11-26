@@ -7,6 +7,8 @@ import type { Aggregate } from "../lib/types";
 import type { Session } from "../lib/api";
 
 vi.mock('./study-images',()=>({StudyImages:()=> <section aria-label="Study images">Generated image candidates</section>}));
+// Editor tests isolate autosave/publication requests; the persistent assistant has its own suite.
+vi.mock('./study-cowriter',()=>({StudyCowriter:()=>null}));
 
 const payload = { schemaVersion: 1, title: "Original study", body: "Original body", reflection: "Reflect", discussionQuestion: "Discuss?", application: "Practice", outboundPreview: "Read with us", references: ["John 6:68"] };
 const initial: Aggregate = { id: "content", kind: "content", slotId: "monday", planId: "plan", status: "draft", version: 1, etag: '"1"', headRevisionId: "revision-1", head: { id: "revision-1", number: 1, hash: "hash-1", authorId: "contributor", payload, planApprovalId: "plan-approval", createdAt: new Date().toISOString() }, approvalId: null };
@@ -20,6 +22,20 @@ beforeEach(() => { localStorage.clear(); refresh.mockClear(); });
 afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 
 describe("independent content draft", () => {
+  it("allows an authorized contributor to publish an approved study and explains missing publication permission", async () => {
+    const approved={...initial,status:'approved',approvalId:'approval'};
+    const authorized={...session,churches:[{...session.churches[0],capabilities:['content:edit','publication:schedule']}]};
+    const fetchMock=vi.spyOn(globalThis,'fetch').mockResolvedValue(response({...approved,status:'published',livePublicationId:'publication'}));
+    const view=render(<ContentEditor initial={approved} plan={plan} slot={slot} churchId="grace" session={authorized} refresh={refresh} />);
+    expect(screen.getByTestId('publish-study')).toBeEnabled();
+    fireEvent.click(screen.getByTestId('publish-study'));
+    await waitFor(()=>expect(fetchMock).toHaveBeenCalled());
+    expect(String(fetchMock.mock.calls[0][0])).toContain('/publish');
+    view.unmount();
+    render(<ContentEditor initial={approved} plan={plan} slot={slot} churchId="grace" session={session} refresh={refresh} />);
+    expect(screen.getByTestId('publish-study')).toBeDisabled();
+    expect(screen.getByText(/Your account does not currently have publishing permission/)).toBeVisible();
+  });
   it("shows one final approval after writing, excludes self/inactive approvers, and drains saves with the selected approver", async () => {
     let resolveSave: ((value: Response) => void) | undefined;
     const beforeSubmit = vi.fn(async () => true);
@@ -37,8 +53,8 @@ describe("independent content draft", () => {
       if (path.endsWith("/revisions")) return response(saved(body.payload.title, 3));
       return response({ ...saved("Newest writing", 4), status: "in_review" });
     });
-    render(<ContentEditor initial={initial} plan={plan} slot={slot} churchId="grace" session={session} refresh={refresh} workflow beforeSubmit={beforeSubmit} />);
-    await screen.findByRole("option", { name: "James" });
+    const view=render(<ContentEditor initial={initial} plan={plan} slot={slot} churchId="grace" session={session} refresh={refresh} workflow beforeSubmit={beforeSubmit} />);
+    await waitFor(()=>expect(screen.getByLabelText("Approver").textContent).toContain("James"));
     expect(screen.queryByRole("option", { name: "Self" })).toBeNull();
     expect(screen.queryByRole("option", { name: "Inactive" })).toBeNull();
     expect(screen.queryByRole("option", { name: "Reader" })).toBeNull();
@@ -49,6 +65,7 @@ describe("independent content draft", () => {
     fireEvent.click(screen.getByRole("button", { name: "Save content" }));
     await waitFor(() => expect(calls).toHaveLength(1));
     fireEvent.change(screen.getByTestId("content-title"), { target: { value: "Newest writing" } });
+    view.rerender(<ContentEditor initial={initial} plan={plan} slot={slot} churchId="grace" session={session} refresh={refresh} workflow workflowStep={1} beforeSubmit={beforeSubmit} />);
     fireEvent.click(screen.getByTestId("content-submit"));
     await act(async () => { resolveSave!(response(saved("First writing", 2))); });
     await waitFor(() => expect(calls.some(call => call.path.endsWith("/submit"))).toBe(true));
@@ -58,12 +75,14 @@ describe("independent content draft", () => {
   });
   it("updates the member phone preview from controlled editor state on every edit", () => {
     const view = render(<ContentEditorWithPreview initial={initial} plan={plan} slot={slot} churchId="grace" session={session} refresh={refresh} />);
+    fireEvent.click(screen.getByRole('button',{name:'Images & activities' }));
     expect(screen.getByRole('region',{name:'Study images'})).toBeVisible();
+    fireEvent.click(screen.getByRole('button',{name:'Study settings' }));
     fireEvent.change(screen.getByTestId("content-title"), { target: { value: "Live changed title" } });
     fireEvent.change(screen.getByTestId("content-body"), { target: { value: "Live changed body" } });
-    const reader=view.container.querySelector('iframe')!.contentDocument!;
-    expect(reader.querySelector('.study-title-row h1')).toHaveTextContent('Live changed title');
-    expect(reader.querySelector('.study-article')).toHaveTextContent('Live changed body');
+    const reader=view.container.querySelector('.compact-member-preview')!;
+    expect(reader.querySelector('h3')).toHaveTextContent('Live changed title');
+    expect(reader).toHaveTextContent('Live changed body');
   });
   it("drains in-flight edits, preserves source references, and submits only the latest exact revision", async () => {
     let resolveFirst: ((value: Response) => void) | undefined;

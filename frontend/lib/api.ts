@@ -1,5 +1,5 @@
 export class ApiError extends Error {
-  constructor(public status: number, message: string, public details?: Record<string, unknown>, public code?: string) {
+  constructor(public status: number, message: string, public details?: Record<string, unknown>, public code?: string, public requestId?:string) {
     super(message);
   }
 }
@@ -17,6 +17,6 @@ export async function api<T>(path: string, options: { method?: string; body?: un
   if (options.method && options.method !== "GET") headers["Idempotency-Key"] = options.key ?? crypto.randomUUID();
   const response = await fetch(`/api/v1${path}`, { method: options.method ?? "GET", headers, body: options.body === undefined ? undefined : JSON.stringify(options.body), credentials: "same-origin", cache: "no-store" });
   const data = response.status === 204 ? null : await response.json().catch(() => null);
-  if (!response.ok) throw new ApiError(response.status, data?.message ?? `Request failed (${response.status}). Please try again.`, data?.details, data?.code);
+  if (!response.ok) throw new ApiError(response.status, data?.message ?? `Request failed (${response.status}). Please try again.`, data?.details, data?.code, data?.requestId);
   return { data, etag: response.headers.get("ETag") ?? "" };
 }

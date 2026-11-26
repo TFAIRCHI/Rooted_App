@@ -22,7 +22,9 @@ export default defineConfig({
   },
   webServer: {
     command: 'node backend/scripts/e2e-stack.mjs',
-    url: 'http://127.0.0.1:3002',
+    // The frontend can serve before PostgreSQL migrations and the API are ready.
+    // A session response (401 while signed out) verifies the complete proxy/API path.
+    url: 'http://127.0.0.1:3002/api/v1/auth/session',
     timeout: 180_000,
     reuseExistingServer: false,
     stdout: 'pipe',
