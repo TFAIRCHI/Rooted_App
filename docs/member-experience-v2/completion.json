@@ -1,17 +1,17 @@
 {
   "baselineVersion": "1.0",
-  "currentGate": "G00",
-  "updatedAtUtc": "2026-11-26T23:28:00+00:00",
+  "currentGate": "G01",
+  "updatedAtUtc": "2026-11-26T23:32:11.914482+00:00",
   "branch": "initiative/member-v2-g00",
   "baselineCommit": "bd4ec7b1d81b47cc6d295b6b3f5a4b9bb755d908",
-  "verifiedImplementationPercent": 2.7,
-  "deployedCompletionPercent": 0,
-  "deploymentCount": 0,
+  "verifiedImplementationPercent": 4.0,
+  "deployedCompletionPercent": 4,
+  "deploymentCount": 1,
   "gates": [
     {
       "id": "G00",
       "weight": 4,
-      "status": "DEPLOYED_PENDING_VERIFICATION",
+      "status": "COMPLETE",
       "owner": "DISCOVERY / ORCH / RELEASE. Read-only investigation before production changes.",
       "criteria": [
         {
@@ -61,14 +61,24 @@
         {
           "id": "G00.A05",
           "description": "Deploy protected baseline/discovery report; verify access, version, no secrets and correct completion status. No production code change.",
-          "status": "BLOCKED",
-          "evidence": []
+          "status": "VERIFIED",
+          "evidence": [
+            {
+              "path": "gates/G00/OWNER-ACCESS.md",
+              "result": "PASS owner actual access plus deployed health/protection/version/regression evidence in RELEASE.md"
+            }
+          ]
         },
         {
           "id": "G00.U01",
           "description": "Pass applicable fixed \u00a710.2 universal checks and \u00a711 deployment protocol; for discovery/design verify protection, redaction, version and release evidence.",
-          "status": "NOT_STARTED",
-          "evidence": []
+          "status": "VERIFIED",
+          "evidence": [
+            {
+              "path": "gates/G00/OWNER-ACCESS.md",
+              "result": "PASS owner actual access plus deployed health/protection/version/regression evidence in RELEASE.md"
+            }
+          ]
         }
       ],
       "deployments": [
@@ -78,8 +88,8 @@
           "revision": "rooted-api--v2-g00-preview-1126",
           "artifactDigest": "sha256:3a57641ebdc6c8dac4a5b4899d743f0e25380c37f84dc9c78080bd2ce3b0c315",
           "health": "Healthy",
-          "requiredDeploymentVerified": false,
-          "note": "API healthy; owner browser verification pending"
+          "requiredDeploymentVerified": true,
+          "note": "Verified protected release; owner authenticated report access confirmed"
         },
         {
           "environment": "production-protected-preview",
@@ -88,8 +98,8 @@
           "artifactDigest": "sha256:5b691b3f7436f935438af25f9ad3d5270056d30f2cb038739dc0f342ee57c874",
           "health": "Healthy",
           "url": "https://rooted-together.com/admin/design-preview",
-          "requiredDeploymentVerified": false,
-          "note": "Signed-out production smoke passed; actual owner browser request pending"
+          "requiredDeploymentVerified": true,
+          "note": "Verified protected release; owner authenticated report access confirmed"
         }
       ],
       "blockers": [],
@@ -98,7 +108,7 @@
     {
       "id": "G01",
       "weight": 10,
-      "status": "NOT_STARTED",
+      "status": "IN_PROGRESS",
       "owner": "HOME-UX / DESIGN-SYSTEM / ADMIN-UX / GAME-DIRECTOR, specialists + VISUAL-QA.",
       "criteria": [
         {
@@ -901,7 +911,7 @@
       "pilotEnabled": false
     }
   ],
-  "nextAction": "Record actual owner sign-in/MFA report access; close G00 on success then begin G01 gallery implementation.",
+  "nextAction": "Implement, verify and deploy G01 protected interactive gallery; consolidate versioned owner design approval before G02.",
   "sourceSnapshotCommit": "5a4a33f",
   "candidateVersion": "v2-g00-preview-20261126-1",
   "tests": {
@@ -915,8 +925,8 @@
     "productionBrowserSmoke": "PASS signed-out page/API protection, existing home/church/reader200, auth flags unchanged",
     "notRun": [
       "hosted CI",
-      "full integration/e2e suites",
-      "actual production authorized-owner browser request"
-    ]
+      "full integration/e2e suites (not claimed)"
+    ],
+    "ownerProductionAccess": "PASS explicit owner confirmed deployed report loads after sign-in"
   }
 }
