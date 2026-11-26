@@ -1,0 +1,17 @@
+{
+  "version": "1.0",
+  "status": "NOT_SUBMITTED",
+  "approved": false,
+  "screens": [],
+  "prototypeCommit": null,
+  "ownerAction": null,
+  "requiredScopes": [
+    "member-home-responsive-two-tenants",
+    "study-archive-audio-sharing",
+    "six-games-and-editors",
+    "identity-rankings-moderation",
+    "admin-builder-dashboard-calendar-cowriter-permissions-analytics",
+    "growth-family-community-member-ai"
+  ],
+  "referencesStatus": "DIRECTIONAL_ONLY"
+}

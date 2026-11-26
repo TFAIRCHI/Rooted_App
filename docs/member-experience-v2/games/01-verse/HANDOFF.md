@@ -1,0 +1,2 @@
+# verse: HANDOFF
+NOT VERIFIED. Authoritative scope: SPEC.md; frozen requirements: G06. No design approval or production implementation. Domain packet must refine this document with evidence before execution.

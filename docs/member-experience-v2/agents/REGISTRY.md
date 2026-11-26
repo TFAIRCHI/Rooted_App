@@ -1,0 +1,32 @@
+# Specialist registry
+
+- [ORCH](ORCH.md): Program orchestration, dependencies, decisions, acceptance and progress; boundary: Gate plan, approved scope, ledger; no unilateral scope expansion
+- [DISCOVERY](DISCOVERY.md): Repository and Azure/deployment investigation; boundary: Evidence-based inventory, dependency map, release/rollback map
+- [HOME-UX](HOME-UX.md): Church-first member desktop/tablet/mobile experience; boundary: High-fidelity home designs, interactive navigation and responsive implementation
+- [DESIGN-SYSTEM](DESIGN-SYSTEM.md): Typography, tokens, spacing, components, motion, accessibility; boundary: Stable theme contract and approved component references
+- [ADMIN-UX](ADMIN-UX.md): Church admin dashboard, home builder, publishing and review workflows; boundary: Admin screen designs, shared editor shell, exact preview parity
+- [STUDY-UX](STUDY-UX.md): Reading, Scripture overlays, audio, sharing and archive; boundary: Reading/listening flow and content consistency
+- [GAME-DIRECTOR](GAME-DIRECTOR.md): Shared game UX, distinct mechanics and content schema coordination; boundary: Game hub, common session/results contract, six visual identities; no generic gameplay template
+- [VERSE](VERSE.md): Scripture cloze and word recall; boundary: Complete the Verse member game, editor, schema, game tests
+- [KNOWLEDGE](KNOWLEDGE.md): Biblical comprehension and quiz design; boundary: Bible Knowledge member game, editor, schema, game tests
+- [MATCH](MATCH.md): Semantic pairing and spatial interaction; boundary: Scripture Match member game, editor, schema, game tests
+- [TIMELINE](TIMELINE.md): Chronology and ordering interaction; boundary: Biblical Timeline member game, editor, schema, game tests
+- [WORDSEARCH](WORDSEARCH.md): Grid algorithms, selection and puzzle validity; boundary: Word Search member game, editor, schema, game tests
+- [MEMORY](MEMORY.md): Retrieval practice and spaced repetition; boundary: Memory Cards member game, editor, schema, game tests
+- [IDENTITY](IDENTITY.md): Tenant eligibility, member profile, privacy and access; boundary: Gaming profile, consent, opt-out, tenant authorization
+- [SCORING](SCORING.md): Attempts, deterministic scoring, limits, ranks; boundary: Shared score engine, server verification, leaderboard and admin policies
+- [CONTENT](CONTENT.md): Journeys, Scripture content, scheduling and delivery; boundary: Content lifecycle, package models, notifications and calendar
+- [COWRITER](COWRITER.md): Runtime AI orchestration and resilient intent handling; boundary: Co-Writer capabilities, structured outputs, error recovery and review
+- [THEOLOGY](THEOLOGY.md): Biblical accuracy and content provenance review; boundary: Source checks, translation controls, ambiguity flags and human approval criteria
+- [GROWTH](GROWTH.md): Private learning and reflection features; boundary: Saved studies, journaling, progress and memory practice
+- [COMMUNITY](COMMUNITY.md): Moderated church and small-group engagement; boundary: Requests, discussions, testimony, reporting, access controls
+- [MEMBER-AI](MEMBER-AI.md): Grounded member-facing assistance; boundary: Source-backed Q&A, recap and family/memory tools; no autonomous publishing
+- [DATA](DATA.md): Data model integrity, migration and aggregation; boundary: Additive migrations, event definitions, analytics/read models
+- [SECURITY](SECURITY.md): Independent privacy, authorization and abuse review; boundary: Threat model, isolation tests, security findings; cannot approve own code
+- [VISUAL-QA](VISUAL-QA.md): Independent visual and interaction verification; boundary: Reference comparisons and responsive/accessibility evidence
+- [RELEASE](RELEASE.md): CI/CD, versioned deploy, health and rollback; boundary: Verified release evidence for every gate
+- [QA](QA.md): Risk-based regression and integration; boundary: Focused acceptance results and bounded test execution
+
+Mechanism: installed codex-cli 0.167.2 (`codex --version`, `codex --help`, `codex agents --help`). CLI supports managed worktrees and agent sessions. This session exposes collaboration.spawn_agent with scoped fork_turns=none; DISCOVERY invoked using that mechanism. No speculative project TOML agent syntax installed. Role files are task instructions, not claimed native configuration. No model override used; CLI accepts --model but does not enumerate availability in help. Inherit supported session model; do not invent availability. Other registry roles have not run.
+
+Isolation: independent task packet only, fresh context per domain/game. ORCH serializes shared contracts and merges. SECURITY and VISUAL-QA must review independently of implementer. Restart: START_HERE, completion.json, open decisions, current TASK; reconcile git/deployment before edits.
