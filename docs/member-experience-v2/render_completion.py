@@ -10,10 +10,11 @@ assert len(data['gates']) == 18 and sum(g['weight'] for g in data['gates']) == 1
 lines = [
     '# Completion report', '',
     f"Updated UTC: {data['updatedAtUtc']}",
-    f"Current gate: {data['currentGate']} — {next(g['status'] for g in data['gates'] if g['id'] == data['currentGate'])}",
+    f"Current gate: {data['currentGate']} â€” {next(g['status'] for g in data['gates'] if g['id'] == data['currentGate'])}",
     f"Branch: initiative/member-v2-g00; candidate source {data.get('candidateSourceCommit','bb7a995')}; preserved snapshot5a4a33f.", '',
     f"**Verified implementation: {progress:.1f}%; deployed completion: {data['deployedCompletionPercent']:.1f}%; completed gates: {data['deploymentCount']}/18.**", '',
     'G01.1 restored and verified at owner request. G01.2 rejected and rolled back. Further rollout remains on hold; G02 is local only and its prior artifacts must be rebuilt before promotion.', '',
+    f"G01.1 mobile game repair: {data.get('mobileGameRepair',{}).get('status','not started')}; see gates/G01/mobile-review/RELEASE.md.", '',
     '[Open Development Preview Center](https://rooted-together.com/admin/design-preview).', '',
     f"Next exact action: {data['nextAction']}", '',
     '| Gate | Weight | Status | Verified criteria | Owner | Release |',
@@ -28,6 +29,6 @@ lines += ['', 'Delivered: repository/cloud inventory, frozen ledger/26-role regi
 lines += [f'- {name}: {result}' for name, result in data['tests'].items()]
 lines += ['', 'D013 requested rollback COMPLETE: original G01.1 images restored. Remaining refinement direction and D010 staging decision unresolved; no scope waived.', '',
           'Release evidence: gates/G01/RELEASE.md records accepted G01.1; gates/G01/refinement records the owner-directed G01.2 checks and release when verified. Worker and public member experience preserved. No rollback invoked.', '',
-          'Remaining: finish owner-directed refinement and G02–G17 full production scope. Six isolated specialist game/editor prototypes are not counted as production game releases. Required staging and owner policy decisions cannot be silently bypassed.']
+          'Remaining: finish owner-directed refinement and G02â€“G17 full production scope. Six isolated specialist game/editor prototypes are not counted as production game releases. Required staging and owner policy decisions cannot be silently bypassed.']
 (root / 'COMPLETION.md').write_text('\n'.join(lines) + '\n', encoding='utf-8')
 print(f'Rendered completion: {progress:.1f}% verified; {data["deploymentCount"]}/18 completed gates.')

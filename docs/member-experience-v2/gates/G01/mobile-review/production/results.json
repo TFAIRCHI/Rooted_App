@@ -1,0 +1,16 @@
+{
+  "assetHashMatches": true,
+  "previewLockedPage": 200,
+  "apiAnonymous": 401,
+  "noStore": true,
+  "noIndex": true,
+  "viewports": [
+    1440,
+    390
+  ],
+  "homepage": 200,
+  "authFlagsPreserved": true,
+  "existingChurchPage": 200,
+  "existingReader": 200,
+  "ownerAuthenticatedBrowser": "NOT RUN"
+}

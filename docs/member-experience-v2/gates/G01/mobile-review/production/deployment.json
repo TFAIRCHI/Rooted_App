@@ -1,0 +1,23 @@
+{
+  "api": {
+    "image": "rootedtogethercr-dudpd0aebzeqewa2.azurecr.io/rooted-backend@sha256:4775931534de01ca6feec88ce02b37e7ed7222b58614df88a4b83c814ba89568",
+    "ready": "rooted-api--g011-restore-1127",
+    "revision": "rooted-api--g011-restore-1127"
+  },
+  "frontend": {
+    "image": "rootedtogethercr-dudpd0aebzeqewa2.azurecr.io/rooted-frontend@sha256:1f2eb85ab9a2216fe16c9c85eee18af68b606232d01ea901b8cb7f508b4b2722",
+    "ready": "rooted-frontend-centralus--g011-mobile-1127",
+    "revision": "rooted-frontend-centralus--g011-mobile-1127",
+    "traffic": [
+      {
+        "latestRevision": true,
+        "weight": 100
+      }
+    ]
+  },
+  "worker": {
+    "image": "rootedtogethercr-dudpd0aebzeqewa2.azurecr.io/rooted-backend:ux-migration-20261122-1",
+    "revision": "rooted-worker--ux-migration-1122"
+  },
+  "verifiedAtUtc": "2026-11-27T17:31:01.7720777Z"
+}

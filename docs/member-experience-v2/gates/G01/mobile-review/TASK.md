@@ -1,0 +1,5 @@
+# G01.1 mobile game repair
+Owner reports six Bible Games cramped/unplayable in built-in Mobile view. Scope: responsive CSS only for existing G01.1 games; preserve visuals, rules, scoring, auth, synthetic data and rollback baseline. No G01.2 reintroduction or G02 promotion.
+Root cause evidence: before.json and before-1..6 screenshots. Width queries use browser media, while gallery narrows an existing inline-size container. Independent GAME-DIRECTOR/VISUAL-QA review: /root/mobile_layout_review, fresh context, read-only.
+Implementation: name device query container; convert width media queries to named container queries and responsive vw to cqw in six game styles. Keep reduced-motion media rules.
+Budget: one focused mobile layout/game/editor matrix; at most two targeted repairs for each named failure. Required frontend checks, image validation and production protection/health smoke. Deployment: existing frontend-only Container App, retain exact current API/worker and persistent platform grant. Keep rollout hold for broader initiative; owner review required.

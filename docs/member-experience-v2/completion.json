@@ -1,7 +1,7 @@
 {
   "baselineVersion": "1.0",
   "currentGate": "G01",
-  "updatedAtUtc": "2026-11-27T17:15:03.439315+00:00",
+  "updatedAtUtc": "2026-11-27T17:31:35.712679+00:00",
   "branch": "initiative/member-v2-g00",
   "baselineCommit": "bd4ec7b1d81b47cc6d295b6b3f5a4b9bb755d908",
   "verifiedImplementationPercent": 16.2,
@@ -1019,7 +1019,7 @@
       "pilotEnabled": false
     }
   ],
-  "nextAction": "Owner reviews restored G01.1 and supplies direction for remaining refinement. Rollback COMPLETE. Do not promote stale G02 artifacts or reintroduce G01.2; rebuild/restage only when work resumes and resolve D010 before promotion.",
+  "nextAction": "Owner reviews G01.1 mobile game repair at protected preview. Broader rollout remains held for design review; do not reintroduce G01.2 or promote stale G02 artifacts. See gates/G01/mobile-review/RELEASE.md.",
   "sourceSnapshotCommit": "5a4a33f",
   "candidateVersion": "v2-g01-gallery-20261127-1",
   "tests": {
@@ -1054,5 +1054,15 @@
     "evidence": "gates/G01/rollback/RELEASE.md",
     "rollback": "COMPLETE; both original immutable images restored and verified"
   },
-  "rolloutHold": true
+  "rolloutHold": true,
+  "mobileGameRepair": {
+    "version": "G01.1 mobile responsive repair",
+    "status": "DEPLOYED_VERIFIED",
+    "sourceCommit": "3d09d185f18201cef8b0f7f0021b0daa3b0249e3",
+    "releaseBase": "b272c0ca4b357ce4db4753b668e7a26544e83600",
+    "scope": "Seven preview CSS files only; no gameplay, authorization or member application changes",
+    "image": "rootedtogethercr-dudpd0aebzeqewa2.azurecr.io/rooted-frontend@sha256:1f2eb85ab9a2216fe16c9c85eee18af68b606232d01ea901b8cb7f508b4b2722",
+    "evidence": "gates/G01/mobile-review/RELEASE.md",
+    "revision": "rooted-frontend-centralus--g011-mobile-1127"
+  }
 }

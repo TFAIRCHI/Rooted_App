@@ -1,0 +1,65 @@
+{
+  "results": [
+    {
+      "mode": "simulated390",
+      "name": "verse-500-hints-finish",
+      "status": "PASS"
+    },
+    {
+      "mode": "simulated390",
+      "name": "knowledge-800-and-locked-answer",
+      "status": "PASS"
+    },
+    {
+      "mode": "simulated390",
+      "name": "match-750-wrong-then-correct",
+      "status": "PASS"
+    },
+    {
+      "mode": "simulated390",
+      "name": "timeline-833-keyboard",
+      "status": "PASS"
+    },
+    {
+      "mode": "simulated390",
+      "name": "wordsearch-667-actual-grid",
+      "status": "PASS"
+    },
+    {
+      "mode": "simulated390",
+      "name": "memory-667-whole-passage",
+      "status": "PASS"
+    },
+    {
+      "mode": "simulated320",
+      "name": "verse-500-hints-finish",
+      "status": "PASS"
+    },
+    {
+      "mode": "simulated320",
+      "name": "knowledge-800-and-locked-answer",
+      "status": "PASS"
+    },
+    {
+      "mode": "simulated320",
+      "name": "match-750-wrong-then-correct",
+      "status": "PASS"
+    },
+    {
+      "mode": "simulated320",
+      "name": "timeline-833-keyboard",
+      "status": "PASS"
+    },
+    {
+      "mode": "simulated320",
+      "name": "wordsearch-667-actual-grid",
+      "status": "PASS"
+    },
+    {
+      "mode": "simulated320",
+      "name": "memory-667-whole-passage",
+      "status": "PASS"
+    }
+  ],
+  "pageErrors": []
+}

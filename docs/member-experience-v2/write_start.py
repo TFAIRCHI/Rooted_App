@@ -4,8 +4,17 @@ root=Path(__file__).parent
 ledger=json.loads((root/'completion.json').read_text(encoding='utf-8'))
 current=next(g for g in ledger['gates'] if g['id']==ledger['currentGate'])
 
+if ledger.get('mobileGameRepair',{}).get('status')=='DEPLOYED_VERIFIED':
+    (root/'START_HERE.md').write_text("""# Resume initiative — G01.1 mobile games repaired
+
+Owner selected G01.1 rollback, then reported Bible Games unreadable/unplayable in built-in Mobile view. Scoped responsive repair deployed and verified; see gates/G01/mobile-review/RELEASE.md, REVIEW.md and completion.json. All six retain original G01.1 gameplay and source. Release built from isolated b272c0c plus seven CSS files only; source3d09d185. Current API remains original G01.1; frontend now mobile repair. Access/MFA/worker/member data unchanged; no production049 migration.
+
+Broader rollout remains held for design review. G01.2 remains rejected/archived; this repair is not approval of G01.2 or G02. Prior G02 artifacts are invalid for promotion and must be rebuilt/restaged. D010 approval remains unresolved. Read ledger, DECISIONS and current release before further work. Main dirty app source preserved; authoritative initiative worktree Rooted_App_member_v2_g00; clean mobile release context Rooted_App_g011_mobile_release. Mirror docs only to main. Preserve specialist boundaries and testing budgets. Local authorized QA fixture is synthetic, not production owner sign-in evidence.
+""",encoding='utf-8')
+    print('Wrote mobile repair restart packet'); raise SystemExit(0)
+
 if ledger.get('latestDesignDecision',{}).get('status')=='ROLLED_BACK_TO_G01.1':
-    (root/'START_HERE.md').write_text("""# Resume initiative — G01.1 restored
+    (root/'START_HERE.md').write_text("""# Resume initiative â€” G01.1 restored
 
 Owner selected G01.1 rollback. Both original immutable images are restored at /admin/design-preview, Healthy/latestReady/100%. Rollback COMPLETE; see gates/G01/rollback/RELEASE.md. Access/MFA/worker/member data unchanged; no production049 migration.
 
@@ -15,7 +24,7 @@ G02 code exists locally, but its prior images contain rejected preview and are I
 """,encoding='utf-8')
     print('Wrote verified rollback restart packet'); raise SystemExit(0)
 if ledger.get('latestDesignDecision',{}).get('status')=='REJECTED':
-    (root/'START_HERE.md').write_text("""# Resume initiative — owner rejected current preview
+    (root/'START_HERE.md').write_text("""# Resume initiative â€” owner rejected current preview
 
 Current gate G01 BLOCKED. Deployed G01.2 was explicitly rejected. Further rollout, G02 promotion and staging approval request are on hold; source/evidence preserved. No rollback executed yet.
 

@@ -1,16 +1,18 @@
 # Completion report
 
-Updated UTC: 2026-11-27T17:15:03.439315+00:00
-Current gate: G01 — BLOCKED
+Updated UTC: 2026-11-27T17:31:35.712679+00:00
+Current gate: G01 â€” BLOCKED
 Branch: initiative/member-v2-g00; candidate source 6b32389baab84e46b12a51f0d60c65b61f6534ba; preserved snapshot5a4a33f.
 
 **Verified implementation: 16.2%; deployed completion: 4.0%; completed gates: 1/18.**
 
 G01.1 restored and verified at owner request. G01.2 rejected and rolled back. Further rollout remains on hold; G02 is local only and its prior artifacts must be rebuilt before promotion.
 
+G01.1 mobile game repair: DEPLOYED_VERIFIED; see gates/G01/mobile-review/RELEASE.md.
+
 [Open Development Preview Center](https://rooted-together.com/admin/design-preview).
 
-Next exact action: Owner reviews restored G01.1 and supplies direction for remaining refinement. Rollback COMPLETE. Do not promote stale G02 artifacts or reintroduce G01.2; rebuild/restage only when work resumes and resolve D010 before promotion.
+Next exact action: Owner reviews G01.1 mobile game repair at protected preview. Broader rollout remains held for design review; do not reintroduce G01.2 or promote stale G02 artifacts. See gates/G01/mobile-review/RELEASE.md.
 
 | Gate | Weight | Status | Verified criteria | Owner | Release |
 |---|---:|---|---|---|---|
@@ -58,4 +60,4 @@ D013 requested rollback COMPLETE: original G01.1 images restored. Remaining refi
 
 Release evidence: gates/G01/RELEASE.md records accepted G01.1; gates/G01/refinement records the owner-directed G01.2 checks and release when verified. Worker and public member experience preserved. No rollback invoked.
 
-Remaining: finish owner-directed refinement and G02–G17 full production scope. Six isolated specialist game/editor prototypes are not counted as production game releases. Required staging and owner policy decisions cannot be silently bypassed.
+Remaining: finish owner-directed refinement and G02â€“G17 full production scope. Six isolated specialist game/editor prototypes are not counted as production game releases. Required staging and owner policy decisions cannot be silently bypassed.
