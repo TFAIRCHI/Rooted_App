@@ -1,0 +1,1632 @@
+{
+  "config": {
+    "argv": [
+      "C:\\Program Files\\nodejs\\node.exe",
+      "C:\\Users\\tyler\\Documents\\Rooted_App_member_v2_g00\\node_modules\\@playwright\\test\\cli.js",
+      "test"
+    ],
+    "configFile": "C:\\Users\\tyler\\Documents\\Rooted_App_member_v2_g00\\playwright.config.ts",
+    "rootDir": "C:/Users/tyler/Documents/Rooted_App_member_v2_g00/frontend/e2e",
+    "failOnFlakyTests": false,
+    "forbidOnly": false,
+    "fullyParallel": false,
+    "globalSetup": null,
+    "globalTeardown": null,
+    "globalTimeout": 0,
+    "grep": {},
+    "grepInvert": null,
+    "maxFailures": 0,
+    "metadata": {
+      "actualWorkers": 1
+    },
+    "preserveOutput": "always",
+    "projects": [
+      {
+        "outputDir": "C:/Users/tyler/Documents/Rooted_App_member_v2_g00/frontend/test-results/artifacts",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "",
+        "name": "",
+        "testDir": "C:/Users/tyler/Documents/Rooted_App_member_v2_g00/frontend/e2e",
+        "testIgnore": [],
+        "testMatch": [
+          "*.spec.ts"
+        ],
+        "timeout": 90000
+      }
+    ],
+    "filteredProjects": [
+      {
+        "grep": {},
+        "grepInvert": null,
+        "outputDir": "C:\\Users\\tyler\\Documents\\Rooted_App_member_v2_g00\\frontend\\test-results\\artifacts",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "name": "",
+        "testDir": "C:\\Users\\tyler\\Documents\\Rooted_App_member_v2_g00\\frontend\\e2e",
+        "snapshotDir": "C:\\Users\\tyler\\Documents\\Rooted_App_member_v2_g00\\frontend\\e2e",
+        "testIgnore": [],
+        "testMatch": "*.spec.ts",
+        "timeout": 90000,
+        "use": {
+          "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.8078.4 Safari/537.36",
+          "viewport": {
+            "width": 1280,
+            "height": 720
+          },
+          "screen": {
+            "width": 1920,
+            "height": 1080
+          },
+          "deviceScaleFactor": 1,
+          "isMobile": false,
+          "hasTouch": false,
+          "defaultBrowserType": "chromium",
+          "baseURL": "http://127.0.0.1:3002",
+          "trace": "retain-on-failure",
+          "screenshot": "only-on-failure",
+          "launchOptions": {
+            "executablePath": "C:/Program Files/Google/Chrome/Application/chrome.exe"
+          }
+        },
+        "dependencies": [],
+        "ignoreSnapshots": false,
+        "__projectId": ""
+      }
+    ],
+    "quiet": false,
+    "reporter": [
+      [
+        "list",
+        null
+      ],
+      [
+        "html",
+        {
+          "outputFolder": "frontend/playwright-report",
+          "open": "never"
+        }
+      ],
+      [
+        "json",
+        {
+          "outputFile": "frontend/test-results/results.json"
+        }
+      ]
+    ],
+    "reportSlowTests": {
+      "max": 5,
+      "threshold": 300000
+    },
+    "shard": null,
+    "tags": [],
+    "updateSnapshots": "default",
+    "updateSourceMethod": "patch",
+    "version": "1.64.1",
+    "workers": 1,
+    "webServer": {
+      "command": "node backend/scripts/e2e-stack.mjs",
+      "url": "http://127.0.0.1:3002/api/v1/auth/session",
+      "timeout": 180000,
+      "reuseExistingServer": false,
+      "stdout": "pipe",
+      "stderr": "pipe"
+    }
+  },
+  "suites": [
+    {
+      "title": "admin-review.spec.ts",
+      "file": "admin-review.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "contributor submits to administrator without authoring grants; administrator approves independently",
+          "ok": false,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 90000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "timedOut",
+                  "duration": 90288,
+                  "error": {
+                    "message": "\u001b[31mTest timeout of 90000ms exceeded.\u001b[39m",
+                    "stack": "\u001b[31mTest timeout of 90000ms exceeded.\u001b[39m"
+                  },
+                  "errors": [
+                    {
+                      "message": "\u001b[31mTest timeout of 90000ms exceeded.\u001b[39m"
+                    },
+                    {
+                      "location": {
+                        "file": "C:\\Users\\tyler\\Documents\\Rooted_App_member_v2_g00\\frontend\\e2e\\admin-review.spec.ts",
+                        "column": 75,
+                        "line": 28
+                      },
+                      "message": "Error: locator.click: Test timeout of 90000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByTestId('date-card-374eab97-e6bd-4d70-b8fe-e1b2475528eb')\u001b[22m\n\n\n  26 |     content=await command(page.context(),`/content/${content.id}/revisions`,{baseRevisionId:content.headRevisionId,payload:{schemaVersion:1,title:'Words of life',body:'Read John 6:60–69 in context.',reflection:'Pause and consider the response.',discussionQuestion:'Where do you turn for hope?',application:'Read with someone this week.',references:['John 6:68'],outboundPreview:'Words of life for the week.'}},content.etag);\n  27 |     const route=`/studies?church=${church}&slot=${slot.id}&month=${day.slice(0,7)}`;\n> 28 |     await page.goto(route);await page.getByTestId(`date-card-${slot.id}`).click();\n     |                                                                           ^\n  29 |     await page.getByRole('button',{name:'Next: Gain Approval',exact:true}).click();\n  30 |     await expect(page.getByLabel('Approver',{exact:true}).locator('option[value=\"admin\"]')).toHaveCount(1);\n  31 |     await page.getByLabel('Approver',{exact:true}).selectOption('admin');\n    at C:\\Users\\tyler\\Documents\\Rooted_App_member_v2_g00\\frontend\\e2e\\admin-review.spec.ts:28:75"
+                    }
+                  ],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-27T10:55:27.306Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "screenshot",
+                      "contentType": "image/png",
+                      "path": "C:\\Users\\tyler\\Documents\\Rooted_App_member_v2_g00\\frontend\\test-results\\artifacts\\admin-review-contributor-s-a34fc-ator-approves-independently\\test-failed-2.png"
+                    },
+                    {
+                      "name": "screenshot",
+                      "contentType": "image/png",
+                      "path": "C:\\Users\\tyler\\Documents\\Rooted_App_member_v2_g00\\frontend\\test-results\\artifacts\\admin-review-contributor-s-a34fc-ator-approves-independently\\test-failed-1.png"
+                    },
+                    {
+                      "name": "error-context",
+                      "contentType": "text/markdown",
+                      "path": "C:\\Users\\tyler\\Documents\\Rooted_App_member_v2_g00\\frontend\\test-results\\artifacts\\admin-review-contributor-s-a34fc-ator-approves-independently\\error-context.md"
+                    },
+                    {
+                      "name": "trace",
+                      "contentType": "application/zip",
+                      "path": "C:\\Users\\tyler\\Documents\\Rooted_App_member_v2_g00\\frontend\\test-results\\artifacts\\admin-review-contributor-s-a34fc-ator-approves-independently\\trace.zip"
+                    }
+                  ]
+                }
+              ],
+              "status": "unexpected"
+            }
+          ],
+          "id": "da1b70dc7fc5f05e6570-1fe7259d3193198cb96e",
+          "file": "admin-review.spec.ts",
+          "line": 4,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "core.spec.ts",
+      "file": "core.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "1.1.3 authorized church teams can upload a logo, review object palette, and activate it",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 90000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 3117,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-27T10:57:00.064Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "d064c8ac994e44e7c99b-cd01df9ead8faaf1925b",
+          "file": "core.spec.ts",
+          "line": 37,
+          "column": 1
+        },
+        {
+          "title": "1.1.4 church administrators can edit tenant name without replacing Rooted identity",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 90000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 3167,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-27T10:57:03.620Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "d064c8ac994e44e7c99b-bfd5fd8fcbe6a18ff1e2",
+          "file": "core.spec.ts",
+          "line": 51,
+          "column": 1
+        },
+        {
+          "title": "1.1.5 standalone theme and account pages provide a safe way back home",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 90000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 3201,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-27T10:57:06.802Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "d064c8ac994e44e7c99b-595d10ade8fbc5577ee2",
+          "file": "core.spec.ts",
+          "line": 65,
+          "column": 1
+        },
+        {
+          "title": "public church pages remain readable after sign-out",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 90000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 4121,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-27T10:57:10.023Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "d064c8ac994e44e7c99b-f36f593f75e8b5600ed4",
+          "file": "core.spec.ts",
+          "line": 81,
+          "column": 1
+        },
+        {
+          "title": "1.2.0 calendar view toggles with list view and opens all study details in the visible month",
+          "ok": false,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 90000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "failed",
+                  "duration": 17295,
+                  "error": {
+                    "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator: locator('.calendar-detail-summary')\nExpected: visible\nTimeout: 15000ms\nError: element(s) not found\n\nCall log:\n\u001b[2m  - Expect \"toBeVisible\" locator('.calendar-detail-summary') with timeout 15000ms\u001b[22m\n\u001b[2m  - waiting for locator('.calendar-detail-summary')\u001b[22m\n",
+                    "stack": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator: locator('.calendar-detail-summary')\nExpected: visible\nTimeout: 15000ms\nError: element(s) not found\n\nCall log:\n\u001b[2m  - Expect \"toBeVisible\" locator('.calendar-detail-summary') with timeout 15000ms\u001b[22m\n\u001b[2m  - waiting for locator('.calendar-detail-summary')\u001b[22m\n\n    at C:\\Users\\tyler\\Documents\\Rooted_App_member_v2_g00\\frontend\\e2e\\core.spec.ts:105:58",
+                    "location": {
+                      "file": "C:\\Users\\tyler\\Documents\\Rooted_App_member_v2_g00\\frontend\\e2e\\core.spec.ts",
+                      "column": 58,
+                      "line": 105
+                    },
+                    "snippet": "  103 |   await expect(page.locator('.calendar-study')).toHaveCount(visibleSlots.length);\n  104 |   await page.locator('.calendar-study').first().click();\n> 105 |   await expect(page.locator('.calendar-detail-summary')).toBeVisible();\n      |                                                          ^\n  106 |   await page.getByRole('button', { name: 'List view' }).click();\n  107 |   await expect(page.getByTestId('date-selector')).toBeVisible();\n  108 | });"
+                  },
+                  "errors": [
+                    {
+                      "location": {
+                        "file": "C:\\Users\\tyler\\Documents\\Rooted_App_member_v2_g00\\frontend\\e2e\\core.spec.ts",
+                        "column": 58,
+                        "line": 105
+                      },
+                      "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator: locator('.calendar-detail-summary')\nExpected: visible\nTimeout: 15000ms\nError: element(s) not found\n\nCall log:\n\u001b[2m  - Expect \"toBeVisible\" locator('.calendar-detail-summary') with timeout 15000ms\u001b[22m\n\u001b[2m  - waiting for locator('.calendar-detail-summary')\u001b[22m\n\n\n  103 |   await expect(page.locator('.calendar-study')).toHaveCount(visibleSlots.length);\n  104 |   await page.locator('.calendar-study').first().click();\n> 105 |   await expect(page.locator('.calendar-detail-summary')).toBeVisible();\n      |                                                          ^\n  106 |   await page.getByRole('button', { name: 'List view' }).click();\n  107 |   await expect(page.getByTestId('date-selector')).toBeVisible();\n  108 | });\n    at C:\\Users\\tyler\\Documents\\Rooted_App_member_v2_g00\\frontend\\e2e\\core.spec.ts:105:58"
+                    }
+                  ],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-27T10:57:14.164Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "screenshot",
+                      "contentType": "image/png",
+                      "path": "C:\\Users\\tyler\\Documents\\Rooted_App_member_v2_g00\\frontend\\test-results\\artifacts\\core-1-2-0-calendar-view-t-5212a-etails-in-the-visible-month\\test-failed-1.png"
+                    },
+                    {
+                      "name": "error-context",
+                      "contentType": "text/markdown",
+                      "path": "C:\\Users\\tyler\\Documents\\Rooted_App_member_v2_g00\\frontend\\test-results\\artifacts\\core-1-2-0-calendar-view-t-5212a-etails-in-the-visible-month\\error-context.md"
+                    },
+                    {
+                      "name": "trace",
+                      "contentType": "application/zip",
+                      "path": "C:\\Users\\tyler\\Documents\\Rooted_App_member_v2_g00\\frontend\\test-results\\artifacts\\core-1-2-0-calendar-view-t-5212a-etails-in-the-visible-month\\trace.zip"
+                    }
+                  ],
+                  "errorLocation": {
+                    "file": "C:\\Users\\tyler\\Documents\\Rooted_App_member_v2_g00\\frontend\\e2e\\core.spec.ts",
+                    "column": 58,
+                    "line": 105
+                  }
+                }
+              ],
+              "status": "unexpected"
+            }
+          ],
+          "id": "d064c8ac994e44e7c99b-081248997cee970a3fbd",
+          "file": "core.spec.ts",
+          "line": 90,
+          "column": 1
+        },
+        {
+          "title": "AC13/14 real OIDC session denies unauthenticated, foreign-tenant and implicit approval access",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 90000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 2,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 3825,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-27T10:57:33.651Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "d064c8ac994e44e7c99b-d4653e27e06c2c626d01",
+          "file": "core.spec.ts",
+          "line": 110,
+          "column": 1
+        },
+        {
+          "title": "AC01/02/03/05/06/10 date-first blank manual plan saves through the real API and survives reload",
+          "ok": false,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 90000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 2,
+                  "parallelIndex": 0,
+                  "status": "failed",
+                  "duration": 19348,
+                  "error": {
+                    "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator: getByTestId('date-selector')\nExpected: visible\nTimeout: 15000ms\nError: element(s) not found\n\nCall log:\n\u001b[2m  - Expect \"toBeVisible\" getByTestId('date-selector') with timeout 15000ms\u001b[22m\n\u001b[2m  - waiting for getByTestId('date-selector')\u001b[22m\n",
+                    "stack": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator: getByTestId('date-selector')\nExpected: visible\nTimeout: 15000ms\nError: element(s) not found\n\nCall log:\n\u001b[2m  - Expect \"toBeVisible\" getByTestId('date-selector') with timeout 15000ms\u001b[22m\n\u001b[2m  - waiting for getByTestId('date-selector')\u001b[22m\n\n    at C:\\Users\\tyler\\Documents\\Rooted_App_member_v2_g00\\frontend\\e2e\\core.spec.ts:146:51",
+                    "location": {
+                      "file": "C:\\Users\\tyler\\Documents\\Rooted_App_member_v2_g00\\frontend\\e2e\\core.spec.ts",
+                      "column": 51,
+                      "line": 146
+                    },
+                    "snippet": "  144 |   await login(page, 'contributor');\n  145 |   await page.goto(`/studies?church=${grace}&slot=${slot.id}&month=2031-01`);\n> 146 |   await expect(page.getByTestId('date-selector')).toBeVisible();\n      |                                                   ^\n  147 |   await page.getByTestId(`date-card-${slot.id}`).click();\n  148 |   await expect(page.getByText('Source & planning notes (optional)', { exact: true })).toHaveCount(0);\n  149 |   const createdContent = page.waitForResponse(response => /\\/plans\\/[^/]+\\/content$/.test(response.url()) && response.request().method()==='POST');"
+                  },
+                  "errors": [
+                    {
+                      "location": {
+                        "file": "C:\\Users\\tyler\\Documents\\Rooted_App_member_v2_g00\\frontend\\e2e\\core.spec.ts",
+                        "column": 51,
+                        "line": 146
+                      },
+                      "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator: getByTestId('date-selector')\nExpected: visible\nTimeout: 15000ms\nError: element(s) not found\n\nCall log:\n\u001b[2m  - Expect \"toBeVisible\" getByTestId('date-selector') with timeout 15000ms\u001b[22m\n\u001b[2m  - waiting for getByTestId('date-selector')\u001b[22m\n\n\n  144 |   await login(page, 'contributor');\n  145 |   await page.goto(`/studies?church=${grace}&slot=${slot.id}&month=2031-01`);\n> 146 |   await expect(page.getByTestId('date-selector')).toBeVisible();\n      |                                                   ^\n  147 |   await page.getByTestId(`date-card-${slot.id}`).click();\n  148 |   await expect(page.getByText('Source & planning notes (optional)', { exact: true })).toHaveCount(0);\n  149 |   const createdContent = page.waitForResponse(response => /\\/plans\\/[^/]+\\/content$/.test(response.url()) && response.request().method()==='POST');\n    at C:\\Users\\tyler\\Documents\\Rooted_App_member_v2_g00\\frontend\\e2e\\core.spec.ts:146:51"
+                    }
+                  ],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-27T10:57:37.995Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "screenshot",
+                      "contentType": "image/png",
+                      "path": "C:\\Users\\tyler\\Documents\\Rooted_App_member_v2_g00\\frontend\\test-results\\artifacts\\core-AC01-02-03-05-06-10-d-b5f36-eal-API-and-survives-reload\\test-failed-1.png"
+                    },
+                    {
+                      "name": "screenshot",
+                      "contentType": "image/png",
+                      "path": "C:\\Users\\tyler\\Documents\\Rooted_App_member_v2_g00\\frontend\\test-results\\artifacts\\core-AC01-02-03-05-06-10-d-b5f36-eal-API-and-survives-reload\\test-failed-2.png"
+                    },
+                    {
+                      "name": "error-context",
+                      "contentType": "text/markdown",
+                      "path": "C:\\Users\\tyler\\Documents\\Rooted_App_member_v2_g00\\frontend\\test-results\\artifacts\\core-AC01-02-03-05-06-10-d-b5f36-eal-API-and-survives-reload\\error-context.md"
+                    },
+                    {
+                      "name": "trace",
+                      "contentType": "application/zip",
+                      "path": "C:\\Users\\tyler\\Documents\\Rooted_App_member_v2_g00\\frontend\\test-results\\artifacts\\core-AC01-02-03-05-06-10-d-b5f36-eal-API-and-survives-reload\\trace.zip"
+                    }
+                  ],
+                  "errorLocation": {
+                    "file": "C:\\Users\\tyler\\Documents\\Rooted_App_member_v2_g00\\frontend\\e2e\\core.spec.ts",
+                    "column": 51,
+                    "line": 146
+                  }
+                }
+              ],
+              "status": "unexpected"
+            }
+          ],
+          "id": "d064c8ac994e44e7c99b-7f155373e3072c79b5f3",
+          "file": "core.spec.ts",
+          "line": 123,
+          "column": 1
+        },
+        {
+          "title": "AC07/08/09/11/12/22 one contributor approval gates explicit publication and member snapshots",
+          "ok": false,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 90000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 3,
+                  "parallelIndex": 0,
+                  "status": "timedOut",
+                  "duration": 90500,
+                  "error": {
+                    "message": "\u001b[31mTest timeout of 90000ms exceeded.\u001b[39m",
+                    "stack": "\u001b[31mTest timeout of 90000ms exceeded.\u001b[39m"
+                  },
+                  "errors": [
+                    {
+                      "message": "\u001b[31mTest timeout of 90000ms exceeded.\u001b[39m"
+                    },
+                    {
+                      "location": {
+                        "file": "C:\\Users\\tyler\\Documents\\Rooted_App_member_v2_g00\\frontend\\e2e\\core.spec.ts",
+                        "column": 58,
+                        "line": 199
+                      },
+                      "message": "Error: locator.click: Test ended.\nCall log:\n\u001b[2m  - waiting for getByTestId('date-card-7e386907-033b-45db-be24-0ab7c2539adc')\u001b[22m\n\n\n  197 |   content = await create(staffContext, `/content/${content.id}/submit`, { revisionId: content.headRevisionId, approverId: 'admin', note: 'Review the exact public revision.' }, content.etag, 200);\n  198 |   await reviewerPage.goto(`/studies?church=${grace}&slot=${slot.id}&month=${publicationDate.slice(0, 7)}`);\n> 199 |   await reviewerPage.getByTestId(`date-card-${slot.id}`).click();\n      |                                                          ^\n  200 |   await reviewerPage.getByTestId('content-approve').click();\n  201 |   await expect.poll(async () => (await (await staffContext.request.get(`${baseUrl}/api/v1/churches/${grace}/content/${content.id}`)).json()).status).toBe('approved');\n  202 |   content = await (await staffContext.request.get(`${baseUrl}/api/v1/churches/${grace}/content/${content.id}`)).json();\n    at C:\\Users\\tyler\\Documents\\Rooted_App_member_v2_g00\\frontend\\e2e\\core.spec.ts:199:58"
+                    }
+                  ],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-27T10:57:59.098Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "screenshot",
+                      "contentType": "image/png",
+                      "path": "C:\\Users\\tyler\\Documents\\Rooted_App_member_v2_g00\\frontend\\test-results\\artifacts\\core-AC07-08-09-11-12-22-o-0f1df-cation-and-member-snapshots\\test-failed-2.png"
+                    },
+                    {
+                      "name": "screenshot",
+                      "contentType": "image/png",
+                      "path": "C:\\Users\\tyler\\Documents\\Rooted_App_member_v2_g00\\frontend\\test-results\\artifacts\\core-AC07-08-09-11-12-22-o-0f1df-cation-and-member-snapshots\\test-failed-3.png"
+                    },
+                    {
+                      "name": "screenshot",
+                      "contentType": "image/png",
+                      "path": "C:\\Users\\tyler\\Documents\\Rooted_App_member_v2_g00\\frontend\\test-results\\artifacts\\core-AC07-08-09-11-12-22-o-0f1df-cation-and-member-snapshots\\test-failed-1.png"
+                    },
+                    {
+                      "name": "error-context",
+                      "contentType": "text/markdown",
+                      "path": "C:\\Users\\tyler\\Documents\\Rooted_App_member_v2_g00\\frontend\\test-results\\artifacts\\core-AC07-08-09-11-12-22-o-0f1df-cation-and-member-snapshots\\error-context.md"
+                    },
+                    {
+                      "name": "trace",
+                      "contentType": "application/zip",
+                      "path": "C:\\Users\\tyler\\Documents\\Rooted_App_member_v2_g00\\frontend\\test-results\\artifacts\\core-AC07-08-09-11-12-22-o-0f1df-cation-and-member-snapshots\\trace.zip"
+                    }
+                  ]
+                }
+              ],
+              "status": "unexpected"
+            }
+          ],
+          "id": "d064c8ac994e44e7c99b-fc009424b5ed9eb2a7bd",
+          "file": "core.spec.ts",
+          "line": 175,
+          "column": 1
+        },
+        {
+          "title": "AC10/11 independent browser editors preserve stale and offline writing until explicit recovery",
+          "ok": false,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 90000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 4,
+                  "parallelIndex": 0,
+                  "status": "failed",
+                  "duration": 21925,
+                  "error": {
+                    "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator:  getByTestId('content-title')\nExpected: visible\nReceived: hidden\nTimeout:  15000ms\n\nCall log:\n\u001b[2m  - Expect \"toBeVisible\" getByTestId('content-title') with timeout 15000ms\u001b[22m\n\u001b[2m  - waiting for getByTestId('content-title')\u001b[22m\n\u001b[2m    32 × locator resolved to <input value=\"\" maxlength=\"500\" id=\"content-title\" data-testid=\"content-title\" placeholder=\"Give today’s study a title\"/>\u001b[22m\n\u001b[2m       - unexpected value \"hidden\"\u001b[22m\n",
+                    "stack": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator:  getByTestId('content-title')\nExpected: visible\nReceived: hidden\nTimeout:  15000ms\n\nCall log:\n\u001b[2m  - Expect \"toBeVisible\" getByTestId('content-title') with timeout 15000ms\u001b[22m\n\u001b[2m  - waiting for getByTestId('content-title')\u001b[22m\n\u001b[2m    32 × locator resolved to <input value=\"\" maxlength=\"500\" id=\"content-title\" data-testid=\"content-title\" placeholder=\"Give today’s study a title\"/>\u001b[22m\n\u001b[2m       - unexpected value \"hidden\"\u001b[22m\n\n    at C:\\Users\\tyler\\Documents\\Rooted_App_member_v2_g00\\frontend\\e2e\\core.spec.ts:264:51",
+                    "location": {
+                      "file": "C:\\Users\\tyler\\Documents\\Rooted_App_member_v2_g00\\frontend\\e2e\\core.spec.ts",
+                      "column": 51,
+                      "line": 264
+                    },
+                    "snippet": "  262 |   await page.goto(route);\n  263 |   await otherPage.goto(route);\n> 264 |   await expect(page.getByTestId('content-title')).toBeVisible();\n      |                                                   ^\n  265 |   await expect(otherPage.getByTestId('content-title')).toBeVisible();\n  266 |   await otherContext.setOffline(true);\n  267 |   await page.getByTestId('content-title').fill('First saved revision');"
+                  },
+                  "errors": [
+                    {
+                      "location": {
+                        "file": "C:\\Users\\tyler\\Documents\\Rooted_App_member_v2_g00\\frontend\\e2e\\core.spec.ts",
+                        "column": 51,
+                        "line": 264
+                      },
+                      "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator:  getByTestId('content-title')\nExpected: visible\nReceived: hidden\nTimeout:  15000ms\n\nCall log:\n\u001b[2m  - Expect \"toBeVisible\" getByTestId('content-title') with timeout 15000ms\u001b[22m\n\u001b[2m  - waiting for getByTestId('content-title')\u001b[22m\n\u001b[2m    32 × locator resolved to <input value=\"\" maxlength=\"500\" id=\"content-title\" data-testid=\"content-title\" placeholder=\"Give today’s study a title\"/>\u001b[22m\n\u001b[2m       - unexpected value \"hidden\"\u001b[22m\n\n\n  262 |   await page.goto(route);\n  263 |   await otherPage.goto(route);\n> 264 |   await expect(page.getByTestId('content-title')).toBeVisible();\n      |                                                   ^\n  265 |   await expect(otherPage.getByTestId('content-title')).toBeVisible();\n  266 |   await otherContext.setOffline(true);\n  267 |   await page.getByTestId('content-title').fill('First saved revision');\n    at C:\\Users\\tyler\\Documents\\Rooted_App_member_v2_g00\\frontend\\e2e\\core.spec.ts:264:51"
+                    }
+                  ],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-27T10:59:40.361Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "screenshot",
+                      "contentType": "image/png",
+                      "path": "C:\\Users\\tyler\\Documents\\Rooted_App_member_v2_g00\\frontend\\test-results\\artifacts\\core-AC10-11-independent-b-80aa8-ing-until-explicit-recovery\\test-failed-1.png"
+                    },
+                    {
+                      "name": "screenshot",
+                      "contentType": "image/png",
+                      "path": "C:\\Users\\tyler\\Documents\\Rooted_App_member_v2_g00\\frontend\\test-results\\artifacts\\core-AC10-11-independent-b-80aa8-ing-until-explicit-recovery\\test-failed-2.png"
+                    },
+                    {
+                      "name": "error-context",
+                      "contentType": "text/markdown",
+                      "path": "C:\\Users\\tyler\\Documents\\Rooted_App_member_v2_g00\\frontend\\test-results\\artifacts\\core-AC10-11-independent-b-80aa8-ing-until-explicit-recovery\\error-context.md"
+                    },
+                    {
+                      "name": "trace",
+                      "contentType": "application/zip",
+                      "path": "C:\\Users\\tyler\\Documents\\Rooted_App_member_v2_g00\\frontend\\test-results\\artifacts\\core-AC10-11-independent-b-80aa8-ing-until-explicit-recovery\\trace.zip"
+                    }
+                  ],
+                  "errorLocation": {
+                    "file": "C:\\Users\\tyler\\Documents\\Rooted_App_member_v2_g00\\frontend\\e2e\\core.spec.ts",
+                    "column": 51,
+                    "line": 264
+                  }
+                }
+              ],
+              "status": "unexpected"
+            }
+          ],
+          "id": "d064c8ac994e44e7c99b-4baafe14e119750dbfd9",
+          "file": "core.spec.ts",
+          "line": 247,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "cowriter.spec.ts",
+      "file": "cowriter.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "one Study Co-Writer preserves earlier sources, saves editor changes and explains provider failures",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 90000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 5,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 19511,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-27T11:00:10.781Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "d3546eb7ab7b5f4f5c94-39ca212487c87f2b7e76",
+          "file": "cowriter.spec.ts",
+          "line": 5,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "email-invitation.spec.ts",
+      "file": "email-invitation.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "admin invites by name and email; recipient joins a second church and selects it on later sign-in",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 90000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 5,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 9597,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-27T11:00:33.797Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "d8aa3a9662c444823d94-158d799cb2bd9f280004",
+          "file": "email-invitation.spec.ts",
+          "line": 4,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "marketing-navigation.spec.ts",
+      "file": "marketing-navigation.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "1.2.15 focused public pages preserve the approved layout and accessibility",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 300000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 5,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 38368,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-27T11:00:43.684Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "596442d6bcab7728dfce-982ff20fca2aed5cedc7",
+          "file": "marketing-navigation.spec.ts",
+          "line": 9,
+          "column": 1
+        },
+        {
+          "title": "1.2.15 navigation, disclosure, keyboard, examples, and tour work in the application",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 90000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 5,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 9978,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-27T11:01:22.069Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "596442d6bcab7728dfce-97006197fbea0848131f",
+          "file": "marketing-navigation.spec.ts",
+          "line": 56,
+          "column": 1
+        },
+        {
+          "title": "1.2.15 legacy homepage links resolve without Back loops and preserve requested examples",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 150000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 5,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 23599,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-27T11:01:32.066Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "596442d6bcab7728dfce-0af422f5263d717960e2",
+          "file": "marketing-navigation.spec.ts",
+          "line": 123,
+          "column": 1
+        },
+        {
+          "title": "1.2.15 server-rendered public navigation works without JavaScript",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 90000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 5,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1184,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-27T11:01:55.685Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "596442d6bcab7728dfce-ab96dec59cc89d134c99",
+          "file": "marketing-navigation.spec.ts",
+          "line": 142,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "public-site.spec.ts",
+      "file": "public-site.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "1.2.15 anonymous public pages match the design, work by keyboard and do not call AI",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 5,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 9486,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-27T11:01:56.961Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "b5ee33d81fbb128f3ae4-07cfc61d4822bd090452",
+          "file": "public-site.spec.ts",
+          "line": 28,
+          "column": 1
+        },
+        {
+          "title": "1.2.13 leader sign-in creates one persisted church after uncertain response and shows actual roles",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 5,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 7924,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-27T11:02:06.464Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "b5ee33d81fbb128f3ae4-1f862017ae9c67f089fa",
+          "file": "public-site.spec.ts",
+          "line": 58,
+          "column": 1
+        },
+        {
+          "title": "1.2.13 member entry rejects external links and accepts only an identity-bound invitation",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 90000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 5,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 5855,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-27T11:02:14.413Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "b5ee33d81fbb128f3ae4-91745acd1fbde1933727",
+          "file": "public-site.spec.ts",
+          "line": 94,
+          "column": 1
+        },
+        {
+          "title": "1.2.13 identity continuation rejects external targets, survives callback and cannot be replayed",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 90000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 5,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 2273,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-27T11:02:20.312Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "b5ee33d81fbb128f3ae4-8221268c4bce547c13de",
+          "file": "public-site.spec.ts",
+          "line": 105,
+          "column": 1
+        },
+        {
+          "title": "public church reading needs no sign-in while workspace still does",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 90000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 5,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 3584,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-27T11:02:22.607Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "b5ee33d81fbb128f3ae4-2b04df66adc0d234816d",
+          "file": "public-site.spec.ts",
+          "line": 115,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "reader-responsive.spec.ts",
+      "file": "reader-responsive.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "church landing and study reader reflow at narrow widths and enlarged text",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 5,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 2680,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-27T11:02:26.241Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "f5506cf536b337bef6d6-f48becc8a87068190f05",
+          "file": "reader-responsive.spec.ts",
+          "line": 4,
+          "column": 1
+        },
+        {
+          "title": "published study and populated church landing remain readable with enlarged text",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 90000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 5,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 9153,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-27T11:02:28.945Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "f5506cf536b337bef6d6-380e86720780f49ff05f",
+          "file": "reader-responsive.spec.ts",
+          "line": 21,
+          "column": 1
+        },
+        {
+          "title": "phone and reading previews render the same reader and update from draft edits",
+          "ok": false,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 5,
+                  "parallelIndex": 0,
+                  "status": "timedOut",
+                  "duration": 60138,
+                  "error": {
+                    "message": "\u001b[31mTest timeout of 60000ms exceeded.\u001b[39m",
+                    "stack": "\u001b[31mTest timeout of 60000ms exceeded.\u001b[39m"
+                  },
+                  "errors": [
+                    {
+                      "message": "\u001b[31mTest timeout of 60000ms exceeded.\u001b[39m"
+                    },
+                    {
+                      "location": {
+                        "file": "C:\\Users\\tyler\\Documents\\Rooted_App_member_v2_g00\\frontend\\e2e\\reader-responsive.spec.ts",
+                        "column": 50,
+                        "line": 65
+                      },
+                      "message": "Error: locator.click: Test timeout of 60000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByTestId('date-card-7eb6339a-2c6d-4a29-a9b8-9946be318da8')\u001b[22m\n\n\n  63 |   const slot=workspace.slots.find((item:{localDate:string})=>item.localDate==='2026-10-19');\n  64 |   await page.goto(`/studies?church=${church}&slot=${slot.id}&month=2026-10`);\n> 65 |   await page.getByTestId(`date-card-${slot.id}`).click();\n     |                                                  ^\n  66 |   const create=page.getByRole('button',{name:'Create study draft',exact:true});\n  67 |   if(await create.isVisible())await create.click();\n  68 |   await page.getByTestId('content-title').fill('A shared reader preview');\n    at C:\\Users\\tyler\\Documents\\Rooted_App_member_v2_g00\\frontend\\e2e\\reader-responsive.spec.ts:65:50"
+                    }
+                  ],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-27T11:02:38.126Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "screenshot",
+                      "contentType": "image/png",
+                      "path": "C:\\Users\\tyler\\Documents\\Rooted_App_member_v2_g00\\frontend\\test-results\\artifacts\\reader-responsive-phone-an-85583-and-update-from-draft-edits\\test-failed-1.png"
+                    },
+                    {
+                      "name": "error-context",
+                      "contentType": "text/markdown",
+                      "path": "C:\\Users\\tyler\\Documents\\Rooted_App_member_v2_g00\\frontend\\test-results\\artifacts\\reader-responsive-phone-an-85583-and-update-from-draft-edits\\error-context.md"
+                    },
+                    {
+                      "name": "trace",
+                      "contentType": "application/zip",
+                      "path": "C:\\Users\\tyler\\Documents\\Rooted_App_member_v2_g00\\frontend\\test-results\\artifacts\\reader-responsive-phone-an-85583-and-update-from-draft-edits\\trace.zip"
+                    }
+                  ]
+                }
+              ],
+              "status": "unexpected"
+            }
+          ],
+          "id": "f5506cf536b337bef6d6-b7f0676cd73165f57e9f",
+          "file": "reader-responsive.spec.ts",
+          "line": 55,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "rooted-129.spec.ts",
+      "file": "rooted-129.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "1.2.9 J1/J3 UI create → one approval → member response → answer → withdraw → confirmed Hard Delete",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 150000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 6,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 14225,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-27T11:03:48.176Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "47480a2615de776a1bd0-2b41c9793da028ddfb62",
+          "file": "rooted-129.spec.ts",
+          "line": 18,
+          "column": 1
+        },
+        {
+          "title": "1.2.9 J2 move a study across a week and month, update Dashboard, share an occupied day, then delete its draft",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 90000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 6,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 2999,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-27T11:04:02.731Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "47480a2615de776a1bd0-f60310e6c6b58654ab2f",
+          "file": "rooted-129.spec.ts",
+          "line": 106,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "settings-views.spec.ts",
+      "file": "settings-views.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "settings split keeps church context, functional invitation flow, and four desktop/mobile views",
+          "ok": false,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 90000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 6,
+                  "parallelIndex": 0,
+                  "status": "failed",
+                  "duration": 17786,
+                  "error": {
+                    "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator: getByRole('navigation', { name: 'Workspace' }).getByRole('link', { name: 'Create a Study' })\nExpected: visible\nTimeout: 15000ms\nError: element(s) not found\n\nCall log:\n\u001b[2m  - Expect \"toBeVisible\" getByRole('navigation', { name: 'Workspace' }).getByRole('link', { name: 'Create a Study' }) with timeout 15000ms\u001b[22m\n\u001b[2m  - waiting for getByRole('navigation', { name: 'Workspace' }).getByRole('link', { name: 'Create a Study' })\u001b[22m\n",
+                    "stack": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator: getByRole('navigation', { name: 'Workspace' }).getByRole('link', { name: 'Create a Study' })\nExpected: visible\nTimeout: 15000ms\nError: element(s) not found\n\nCall log:\n\u001b[2m  - Expect \"toBeVisible\" getByRole('navigation', { name: 'Workspace' }).getByRole('link', { name: 'Create a Study' }) with timeout 15000ms\u001b[22m\n\u001b[2m  - waiting for getByRole('navigation', { name: 'Workspace' }).getByRole('link', { name: 'Create a Study' })\u001b[22m\n\n    at C:\\Users\\tyler\\Documents\\Rooted_App_member_v2_g00\\frontend\\e2e\\settings-views.spec.ts:30:233",
+                    "location": {
+                      "file": "C:\\Users\\tyler\\Documents\\Rooted_App_member_v2_g00\\frontend\\e2e\\settings-views.spec.ts",
+                      "column": 233,
+                      "line": 30
+                    },
+                    "snippet": "  28 |   await expect(page).toHaveURL(`/settings/church?church=${churchId}`);\n  29 |   const nav = page.getByRole('navigation', { name: 'Workspace' });\n> 30 |   for (const label of ['Dashboard', 'Calendar', 'Create a Study', 'Study Engagement', 'Members & access', 'Church settings', 'Reading & publishing', 'Integrations & assistance']) await expect(nav.getByRole('link', { name: label })).toBeVisible();\n     |                                                                                                                                                                                                                                         ^\n  31 |   await expect(nav.getByRole('link', { name: 'Settings', exact: true })).toHaveCount(0);\n  32 |   await expect(page.getByRole('heading', { name: 'A workspace shaped by your church.' })).toBeVisible();\n  33 |   await accessible(page);"
+                  },
+                  "errors": [
+                    {
+                      "location": {
+                        "file": "C:\\Users\\tyler\\Documents\\Rooted_App_member_v2_g00\\frontend\\e2e\\settings-views.spec.ts",
+                        "column": 233,
+                        "line": 30
+                      },
+                      "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator: getByRole('navigation', { name: 'Workspace' }).getByRole('link', { name: 'Create a Study' })\nExpected: visible\nTimeout: 15000ms\nError: element(s) not found\n\nCall log:\n\u001b[2m  - Expect \"toBeVisible\" getByRole('navigation', { name: 'Workspace' }).getByRole('link', { name: 'Create a Study' }) with timeout 15000ms\u001b[22m\n\u001b[2m  - waiting for getByRole('navigation', { name: 'Workspace' }).getByRole('link', { name: 'Create a Study' })\u001b[22m\n\n\n  28 |   await expect(page).toHaveURL(`/settings/church?church=${churchId}`);\n  29 |   const nav = page.getByRole('navigation', { name: 'Workspace' });\n> 30 |   for (const label of ['Dashboard', 'Calendar', 'Create a Study', 'Study Engagement', 'Members & access', 'Church settings', 'Reading & publishing', 'Integrations & assistance']) await expect(nav.getByRole('link', { name: label })).toBeVisible();\n     |                                                                                                                                                                                                                                         ^\n  31 |   await expect(nav.getByRole('link', { name: 'Settings', exact: true })).toHaveCount(0);\n  32 |   await expect(page.getByRole('heading', { name: 'A workspace shaped by your church.' })).toBeVisible();\n  33 |   await accessible(page);\n    at C:\\Users\\tyler\\Documents\\Rooted_App_member_v2_g00\\frontend\\e2e\\settings-views.spec.ts:30:233"
+                    }
+                  ],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-27T11:04:05.949Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "screenshot",
+                      "contentType": "image/png",
+                      "path": "C:\\Users\\tyler\\Documents\\Rooted_App_member_v2_g00\\frontend\\test-results\\artifacts\\settings-views-settings-sp-e782f-d-four-desktop-mobile-views\\test-failed-1.png"
+                    },
+                    {
+                      "name": "error-context",
+                      "contentType": "text/markdown",
+                      "path": "C:\\Users\\tyler\\Documents\\Rooted_App_member_v2_g00\\frontend\\test-results\\artifacts\\settings-views-settings-sp-e782f-d-four-desktop-mobile-views\\error-context.md"
+                    },
+                    {
+                      "name": "trace",
+                      "contentType": "application/zip",
+                      "path": "C:\\Users\\tyler\\Documents\\Rooted_App_member_v2_g00\\frontend\\test-results\\artifacts\\settings-views-settings-sp-e782f-d-four-desktop-mobile-views\\trace.zip"
+                    }
+                  ],
+                  "errorLocation": {
+                    "file": "C:\\Users\\tyler\\Documents\\Rooted_App_member_v2_g00\\frontend\\e2e\\settings-views.spec.ts",
+                    "column": 233,
+                    "line": 30
+                  }
+                }
+              ],
+              "status": "unexpected"
+            }
+          ],
+          "id": "844cb228735c505597cc-ff30810f8e1b1efce49a",
+          "file": "settings-views.spec.ts",
+          "line": 25,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "sign-in-public-links.spec.ts",
+      "file": "sign-in-public-links.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "readers use church links while sign-in stays for church teams",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 90000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 7,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 2068,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-27T11:04:26.187Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "eefde7ca9fb255b28b91-8f8d451e4a8b92517b4d",
+          "file": "sign-in-public-links.spec.ts",
+          "line": 3,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "study-workflow.spec.ts",
+      "file": "study-workflow.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "guided co-writer resumes and creates three fully populated drafts through real worker and database",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 90000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 7,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 22497,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-27T11:04:28.601Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "f683d71e01bf43f9a2b8-c893588ca7c4e12711c8",
+          "file": "study-workflow.spec.ts",
+          "line": 2,
+          "column": 1
+        },
+        {
+          "title": "Enter sends a request without setup and the conversation survives reload",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 90000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 7,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 7822,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-27T11:04:51.123Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "f683d71e01bf43f9a2b8-940087c8afd6693aac04",
+          "file": "study-workflow.spec.ts",
+          "line": 74,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "ux-migration.spec.ts",
+      "file": "ux-migration.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "Figma workspace supports persistent ministry groups and directory membership",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 90000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 7,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 3029,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-27T11:04:58.998Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "9854233b6bc38880129a-9a3ff9385d9398e2092e",
+          "file": "ux-migration.spec.ts",
+          "line": 6,
+          "column": 1
+        },
+        {
+          "title": "modular studio saves stable ordered blocks and restores them after reload",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 90000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 7,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 6956,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-27T11:05:02.045Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "9854233b6bc38880129a-babc42366b64008d4920",
+          "file": "ux-migration.spec.ts",
+          "line": 16,
+          "column": 1
+        },
+        {
+          "title": "Figma stages nest after a date, keep actions in view, and share one floating Study Co-Writer",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 90000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 7,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 7901,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-27T11:05:09.026Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "9854233b6bc38880129a-df9e2c9479afe6c4a3ca",
+          "file": "ux-migration.spec.ts",
+          "line": 30,
+          "column": 1
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "stats": {
+    "startTime": "2026-11-27T10:55:15.489Z",
+    "duration": 604689.804,
+    "expected": 26,
+    "skipped": 0,
+    "unexpected": 7,
+    "flaky": 0
+  }
+}

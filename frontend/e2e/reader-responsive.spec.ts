@@ -62,9 +62,11 @@ test('phone and reading previews render the same reader and update from draft ed
   const workspace=await (await page.request.get(`/api/v1/churches/${church}/workspace`)).json();
   const slot=workspace.slots.find((item:{localDate:string})=>item.localDate==='2026-10-19');
   await page.goto(`/studies?church=${church}&slot=${slot.id}&month=2026-10`);
-  await page.getByTestId(`date-card-${slot.id}`).click();
+  await expect(page.getByRole('region',{name:'Selected study workspace',exact:true})).toBeVisible();
   const create=page.getByRole('button',{name:'Create study draft',exact:true});
   if(await create.isVisible())await create.click();
+  await page.getByRole('button',{name:'Study settings',exact:true}).click();
+  await page.getByText('Full content editor & message preview',{exact:true}).click();
   await page.getByTestId('content-title').fill('A shared reader preview');
   await page.getByTestId('content-body').fill('This draft appears in the same reading layout as the published study.');
   const phone=page.frameLocator('.iphone-reader iframe');

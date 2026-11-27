@@ -25,13 +25,15 @@ test('contributor submits to administrator without authoring grants; administrat
     let content=await command(page.context(),`/plans/${plan.id}/content`,{mode:'manual'},plan.etag);
     content=await command(page.context(),`/content/${content.id}/revisions`,{baseRevisionId:content.headRevisionId,payload:{schemaVersion:1,title:'Words of life',body:'Read John 6:60–69 in context.',reflection:'Pause and consider the response.',discussionQuestion:'Where do you turn for hope?',application:'Read with someone this week.',references:['John 6:68'],outboundPreview:'Words of life for the week.'}},content.etag);
     const route=`/studies?church=${church}&slot=${slot.id}&month=${day.slice(0,7)}`;
-    await page.goto(route);await page.getByTestId(`date-card-${slot.id}`).click();
+    await page.goto(route);
+    await expect(page.getByRole('region',{name:'Selected study workspace',exact:true})).toBeVisible();
     await page.getByRole('button',{name:'Next: Gain Approval',exact:true}).click();
     await expect(page.getByLabel('Approver',{exact:true}).locator('option[value="admin"]')).toHaveCount(1);
     await page.getByLabel('Approver',{exact:true}).selectOption('admin');
     await page.getByTestId('content-submit').click();
     await expect.poll(async()=>(await(await page.request.get(prefix+`/content/${content.id}`)).json()).status).toBe('in_review');
-    await admin.goto(route);await admin.getByTestId(`date-card-${slot.id}`).click();
+    await admin.goto(`${route}&stage=review`);
+    await expect(admin.getByRole('heading',{name:'One final study approval',exact:true})).toBeVisible();
     await expect(admin.getByTestId('content-approve')).toBeEnabled();
     await admin.getByTestId('content-approve').click();
     await expect.poll(async()=>(await(await page.request.get(prefix+`/content/${content.id}`)).json()).status).toBe('approved');

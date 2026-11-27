@@ -106,7 +106,7 @@ export function ContentEditorWithPreview({
       <div className="content-editor-main creator-main">
         <ContentEditor {...props} studyContext={studyContext} onDraftChange={updatePreview} />
       </div>
-      <aside className="studio-context-rail"><MemberPhonePreview compact
+      <aside className="studio-context-rail"><MemberPhonePreview
         draft={draft}
         churchName={church?.name ?? "Your church"}
         logoUrl={church?.theme?.logoUrl}

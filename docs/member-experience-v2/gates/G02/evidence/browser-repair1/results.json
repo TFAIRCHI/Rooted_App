@@ -1,0 +1,490 @@
+{
+  "config": {
+    "argv": [
+      "C:\\Program Files\\nodejs\\node.exe",
+      "C:\\Users\\tyler\\Documents\\Rooted_App_member_v2_g00\\node_modules\\@playwright\\test\\cli.js",
+      "test",
+      "--grep",
+      "contributor submits to administrator|calendar view toggles|date-first blank manual plan|one contributor approval gates|independent browser editors preserve|phone and reading previews|settings split keeps"
+    ],
+    "configFile": "C:\\Users\\tyler\\Documents\\Rooted_App_member_v2_g00\\playwright.config.ts",
+    "rootDir": "C:/Users/tyler/Documents/Rooted_App_member_v2_g00/frontend/e2e",
+    "failOnFlakyTests": false,
+    "forbidOnly": false,
+    "fullyParallel": false,
+    "globalSetup": null,
+    "globalTeardown": null,
+    "globalTimeout": 0,
+    "grep": {},
+    "grepInvert": null,
+    "maxFailures": 0,
+    "metadata": {
+      "actualWorkers": 1
+    },
+    "preserveOutput": "always",
+    "projects": [
+      {
+        "outputDir": "C:/Users/tyler/Documents/Rooted_App_member_v2_g00/frontend/test-results/artifacts",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "",
+        "name": "",
+        "testDir": "C:/Users/tyler/Documents/Rooted_App_member_v2_g00/frontend/e2e",
+        "testIgnore": [],
+        "testMatch": [
+          "*.spec.ts"
+        ],
+        "timeout": 90000
+      }
+    ],
+    "filteredProjects": [
+      {
+        "grep": {},
+        "grepInvert": null,
+        "outputDir": "C:\\Users\\tyler\\Documents\\Rooted_App_member_v2_g00\\frontend\\test-results\\artifacts",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "name": "",
+        "testDir": "C:\\Users\\tyler\\Documents\\Rooted_App_member_v2_g00\\frontend\\e2e",
+        "snapshotDir": "C:\\Users\\tyler\\Documents\\Rooted_App_member_v2_g00\\frontend\\e2e",
+        "testIgnore": [],
+        "testMatch": "*.spec.ts",
+        "timeout": 90000,
+        "use": {
+          "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.8078.4 Safari/537.36",
+          "viewport": {
+            "width": 1280,
+            "height": 720
+          },
+          "screen": {
+            "width": 1920,
+            "height": 1080
+          },
+          "deviceScaleFactor": 1,
+          "isMobile": false,
+          "hasTouch": false,
+          "defaultBrowserType": "chromium",
+          "baseURL": "http://127.0.0.1:3002",
+          "trace": "retain-on-failure",
+          "screenshot": "only-on-failure",
+          "launchOptions": {
+            "executablePath": "C:/Program Files/Google/Chrome/Application/chrome.exe"
+          }
+        },
+        "dependencies": [],
+        "ignoreSnapshots": false,
+        "__projectId": ""
+      }
+    ],
+    "quiet": false,
+    "reporter": [
+      [
+        "list",
+        null
+      ],
+      [
+        "html",
+        {
+          "outputFolder": "frontend/playwright-report",
+          "open": "never"
+        }
+      ],
+      [
+        "json",
+        {
+          "outputFile": "frontend/test-results/results.json"
+        }
+      ]
+    ],
+    "reportSlowTests": {
+      "max": 5,
+      "threshold": 300000
+    },
+    "shard": null,
+    "tags": [],
+    "updateSnapshots": "default",
+    "updateSourceMethod": "patch",
+    "version": "1.64.1",
+    "workers": 1,
+    "webServer": {
+      "command": "node backend/scripts/e2e-stack.mjs",
+      "url": "http://127.0.0.1:3002/api/v1/auth/session",
+      "timeout": 180000,
+      "reuseExistingServer": false,
+      "stdout": "pipe",
+      "stderr": "pipe"
+    }
+  },
+  "suites": [
+    {
+      "title": "admin-review.spec.ts",
+      "file": "admin-review.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "contributor submits to administrator without authoring grants; administrator approves independently",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 90000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 7126,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-27T11:11:05.750Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "da1b70dc7fc5f05e6570-1fe7259d3193198cb96e",
+          "file": "admin-review.spec.ts",
+          "line": 4,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "core.spec.ts",
+      "file": "core.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "1.2.0 calendar view toggles with list view and opens all study details in the visible month",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 90000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1731,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-27T11:11:13.352Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "d064c8ac994e44e7c99b-081248997cee970a3fbd",
+          "file": "core.spec.ts",
+          "line": 96,
+          "column": 1
+        },
+        {
+          "title": "AC01/02/03/05/06/10 date-first blank manual plan saves through the real API and survives reload",
+          "ok": false,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 90000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "failed",
+                  "duration": 10436,
+                  "error": {
+                    "message": "Error: Automated WCAG checks do not replace human full-process review\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoEqual\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // deep equality\u001b[22m\n\n\u001b[32m- Expected  -  1\u001b[39m\n\u001b[31m+ Received  + 17\u001b[39m\n\n\u001b[32m- Array []\u001b[39m\n\u001b[31m+ Array [\u001b[39m\n\u001b[31m+   Object {\u001b[39m\n\u001b[31m+     \"id\": \"color-contrast\",\u001b[39m\n\u001b[31m+     \"impact\": \"serious\",\u001b[39m\n\u001b[31m+     \"nodes\": Array [\u001b[39m\n\u001b[31m+       Array [\u001b[39m\n\u001b[31m+         \".unified-study-workflow > .studio-stages[aria-label=\\\"Study stages\\\"] > button[type=\\\"button\\\"]:nth-child(1)\",\u001b[39m\n\u001b[31m+       ],\u001b[39m\n\u001b[31m+       Array [\u001b[39m\n\u001b[31m+         \".unified-study-workflow > .studio-stages[aria-label=\\\"Study stages\\\"] > button[type=\\\"button\\\"]:nth-child(3)\",\u001b[39m\n\u001b[31m+       ],\u001b[39m\n\u001b[31m+       Array [\u001b[39m\n\u001b[31m+         \".unified-study-workflow > .studio-stages[aria-label=\\\"Study stages\\\"] > button[type=\\\"button\\\"]:nth-child(4)\",\u001b[39m\n\u001b[31m+       ],\u001b[39m\n\u001b[31m+     ],\u001b[39m\n\u001b[31m+   },\u001b[39m\n\u001b[31m+ ]\u001b[39m",
+                    "stack": "Error: Automated WCAG checks do not replace human full-process review\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoEqual\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // deep equality\u001b[22m\n\n\u001b[32m- Expected  -  1\u001b[39m\n\u001b[31m+ Received  + 17\u001b[39m\n\n\u001b[32m- Array []\u001b[39m\n\u001b[31m+ Array [\u001b[39m\n\u001b[31m+   Object {\u001b[39m\n\u001b[31m+     \"id\": \"color-contrast\",\u001b[39m\n\u001b[31m+     \"impact\": \"serious\",\u001b[39m\n\u001b[31m+     \"nodes\": Array [\u001b[39m\n\u001b[31m+       Array [\u001b[39m\n\u001b[31m+         \".unified-study-workflow > .studio-stages[aria-label=\\\"Study stages\\\"] > button[type=\\\"button\\\"]:nth-child(1)\",\u001b[39m\n\u001b[31m+       ],\u001b[39m\n\u001b[31m+       Array [\u001b[39m\n\u001b[31m+         \".unified-study-workflow > .studio-stages[aria-label=\\\"Study stages\\\"] > button[type=\\\"button\\\"]:nth-child(3)\",\u001b[39m\n\u001b[31m+       ],\u001b[39m\n\u001b[31m+       Array [\u001b[39m\n\u001b[31m+         \".unified-study-workflow > .studio-stages[aria-label=\\\"Study stages\\\"] > button[type=\\\"button\\\"]:nth-child(4)\",\u001b[39m\n\u001b[31m+       ],\u001b[39m\n\u001b[31m+     ],\u001b[39m\n\u001b[31m+   },\u001b[39m\n\u001b[31m+ ]\u001b[39m\n    at auditAccessibility (C:\\Users\\tyler\\Documents\\Rooted_App_member_v2_g00\\frontend\\e2e\\core.spec.ts:22:88)\n    at C:\\Users\\tyler\\Documents\\Rooted_App_member_v2_g00\\frontend\\e2e\\core.spec.ts:189:3",
+                    "location": {
+                      "file": "C:\\Users\\tyler\\Documents\\Rooted_App_member_v2_g00\\frontend\\e2e\\core.spec.ts",
+                      "column": 88,
+                      "line": 22
+                    },
+                    "snippet": "  20 |     return results.violations.map(violation => ({ id: violation.id, impact: violation.impact, nodes: violation.nodes.map(node => node.target) }));\n  21 |   });\n> 22 |   expect(violations, 'Automated WCAG checks do not replace human full-process review').toEqual([]);\n     |                                                                                        ^\n  23 | }\n  24 |\n  25 | async function login(page: Page, persona: 'admin' | 'contributor' | 'pastor' | 'member') {"
+                  },
+                  "errors": [
+                    {
+                      "location": {
+                        "file": "C:\\Users\\tyler\\Documents\\Rooted_App_member_v2_g00\\frontend\\e2e\\core.spec.ts",
+                        "column": 88,
+                        "line": 22
+                      },
+                      "message": "Error: Automated WCAG checks do not replace human full-process review\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoEqual\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // deep equality\u001b[22m\n\n\u001b[32m- Expected  -  1\u001b[39m\n\u001b[31m+ Received  + 17\u001b[39m\n\n\u001b[32m- Array []\u001b[39m\n\u001b[31m+ Array [\u001b[39m\n\u001b[31m+   Object {\u001b[39m\n\u001b[31m+     \"id\": \"color-contrast\",\u001b[39m\n\u001b[31m+     \"impact\": \"serious\",\u001b[39m\n\u001b[31m+     \"nodes\": Array [\u001b[39m\n\u001b[31m+       Array [\u001b[39m\n\u001b[31m+         \".unified-study-workflow > .studio-stages[aria-label=\\\"Study stages\\\"] > button[type=\\\"button\\\"]:nth-child(1)\",\u001b[39m\n\u001b[31m+       ],\u001b[39m\n\u001b[31m+       Array [\u001b[39m\n\u001b[31m+         \".unified-study-workflow > .studio-stages[aria-label=\\\"Study stages\\\"] > button[type=\\\"button\\\"]:nth-child(3)\",\u001b[39m\n\u001b[31m+       ],\u001b[39m\n\u001b[31m+       Array [\u001b[39m\n\u001b[31m+         \".unified-study-workflow > .studio-stages[aria-label=\\\"Study stages\\\"] > button[type=\\\"button\\\"]:nth-child(4)\",\u001b[39m\n\u001b[31m+       ],\u001b[39m\n\u001b[31m+     ],\u001b[39m\n\u001b[31m+   },\u001b[39m\n\u001b[31m+ ]\u001b[39m\n\n  20 |     return results.violations.map(violation => ({ id: violation.id, impact: violation.impact, nodes: violation.nodes.map(node => node.target) }));\n  21 |   });\n> 22 |   expect(violations, 'Automated WCAG checks do not replace human full-process review').toEqual([]);\n     |                                                                                        ^\n  23 | }\n  24 |\n  25 | async function login(page: Page, persona: 'admin' | 'contributor' | 'pastor' | 'member') {\n    at auditAccessibility (C:\\Users\\tyler\\Documents\\Rooted_App_member_v2_g00\\frontend\\e2e\\core.spec.ts:22:88)\n    at C:\\Users\\tyler\\Documents\\Rooted_App_member_v2_g00\\frontend\\e2e\\core.spec.ts:189:3"
+                    }
+                  ],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-27T11:11:15.097Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "screenshot",
+                      "contentType": "image/png",
+                      "path": "C:\\Users\\tyler\\Documents\\Rooted_App_member_v2_g00\\frontend\\test-results\\artifacts\\core-AC01-02-03-05-06-10-d-b5f36-eal-API-and-survives-reload\\test-failed-1.png"
+                    },
+                    {
+                      "name": "screenshot",
+                      "contentType": "image/png",
+                      "path": "C:\\Users\\tyler\\Documents\\Rooted_App_member_v2_g00\\frontend\\test-results\\artifacts\\core-AC01-02-03-05-06-10-d-b5f36-eal-API-and-survives-reload\\test-failed-2.png"
+                    },
+                    {
+                      "name": "error-context",
+                      "contentType": "text/markdown",
+                      "path": "C:\\Users\\tyler\\Documents\\Rooted_App_member_v2_g00\\frontend\\test-results\\artifacts\\core-AC01-02-03-05-06-10-d-b5f36-eal-API-and-survives-reload\\error-context.md"
+                    },
+                    {
+                      "name": "trace",
+                      "contentType": "application/zip",
+                      "path": "C:\\Users\\tyler\\Documents\\Rooted_App_member_v2_g00\\frontend\\test-results\\artifacts\\core-AC01-02-03-05-06-10-d-b5f36-eal-API-and-survives-reload\\trace.zip"
+                    }
+                  ],
+                  "errorLocation": {
+                    "file": "C:\\Users\\tyler\\Documents\\Rooted_App_member_v2_g00\\frontend\\e2e\\core.spec.ts",
+                    "column": 88,
+                    "line": 22
+                  }
+                }
+              ],
+              "status": "unexpected"
+            }
+          ],
+          "id": "d064c8ac994e44e7c99b-7f155373e3072c79b5f3",
+          "file": "core.spec.ts",
+          "line": 137,
+          "column": 1
+        },
+        {
+          "title": "AC07/08/09/11/12/22 one contributor approval gates explicit publication and member snapshots",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 90000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 13528,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-27T11:11:29.247Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "d064c8ac994e44e7c99b-fc009424b5ed9eb2a7bd",
+          "file": "core.spec.ts",
+          "line": 194,
+          "column": 1
+        },
+        {
+          "title": "AC10/11 independent browser editors preserve stale and offline writing until explicit recovery",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 90000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 12186,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-27T11:11:43.284Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "d064c8ac994e44e7c99b-4baafe14e119750dbfd9",
+          "file": "core.spec.ts",
+          "line": 266,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "reader-responsive.spec.ts",
+      "file": "reader-responsive.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "phone and reading previews render the same reader and update from draft edits",
+          "ok": false,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "failed",
+                  "duration": 18055,
+                  "error": {
+                    "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoHaveText\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m failed\n\nLocator: locator('.iphone-reader iframe').contentFrame().locator('.study-title-row h1')\nExpected: \u001b[32m\"A shared reader preview\"\u001b[39m\nTimeout: 15000ms\nError: element(s) not found\n\nCall log:\n\u001b[2m  - Expect \"toHaveText\" locator('.iphone-reader iframe').contentFrame().locator('.study-title-row h1') with timeout 15000ms\u001b[22m\n\u001b[2m  - waiting for locator('.iphone-reader iframe').contentFrame().locator('.study-title-row h1')\u001b[22m\n",
+                    "stack": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoHaveText\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m failed\n\nLocator: locator('.iphone-reader iframe').contentFrame().locator('.study-title-row h1')\nExpected: \u001b[32m\"A shared reader preview\"\u001b[39m\nTimeout: 15000ms\nError: element(s) not found\n\nCall log:\n\u001b[2m  - Expect \"toHaveText\" locator('.iphone-reader iframe').contentFrame().locator('.study-title-row h1') with timeout 15000ms\u001b[22m\n\u001b[2m  - waiting for locator('.iphone-reader iframe').contentFrame().locator('.study-title-row h1')\u001b[22m\n\n    at C:\\Users\\tyler\\Documents\\Rooted_App_member_v2_g00\\frontend\\e2e\\reader-responsive.spec.ts:73:54",
+                    "location": {
+                      "file": "C:\\Users\\tyler\\Documents\\Rooted_App_member_v2_g00\\frontend\\e2e\\reader-responsive.spec.ts",
+                      "column": 54,
+                      "line": 73
+                    },
+                    "snippet": "  71 |   await page.getByTestId('content-body').fill('This draft appears in the same reading layout as the published study.');\n  72 |   const phone=page.frameLocator('.iphone-reader iframe');\n> 73 |   await expect(phone.locator('.study-title-row h1')).toHaveText('A shared reader preview');\n     |                                                      ^\n  74 |   await expect(phone.locator('.study-article')).toContainText('This draft appears in the same reading layout');\n  75 |   await page.getByRole('button',{name:'Preview reading',exact:true}).click();\n  76 |   const full=page.frameLocator('[aria-label=\"Published reader draft preview\"] iframe');"
+                  },
+                  "errors": [
+                    {
+                      "location": {
+                        "file": "C:\\Users\\tyler\\Documents\\Rooted_App_member_v2_g00\\frontend\\e2e\\reader-responsive.spec.ts",
+                        "column": 54,
+                        "line": 73
+                      },
+                      "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoHaveText\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m failed\n\nLocator: locator('.iphone-reader iframe').contentFrame().locator('.study-title-row h1')\nExpected: \u001b[32m\"A shared reader preview\"\u001b[39m\nTimeout: 15000ms\nError: element(s) not found\n\nCall log:\n\u001b[2m  - Expect \"toHaveText\" locator('.iphone-reader iframe').contentFrame().locator('.study-title-row h1') with timeout 15000ms\u001b[22m\n\u001b[2m  - waiting for locator('.iphone-reader iframe').contentFrame().locator('.study-title-row h1')\u001b[22m\n\n\n  71 |   await page.getByTestId('content-body').fill('This draft appears in the same reading layout as the published study.');\n  72 |   const phone=page.frameLocator('.iphone-reader iframe');\n> 73 |   await expect(phone.locator('.study-title-row h1')).toHaveText('A shared reader preview');\n     |                                                      ^\n  74 |   await expect(phone.locator('.study-article')).toContainText('This draft appears in the same reading layout');\n  75 |   await page.getByRole('button',{name:'Preview reading',exact:true}).click();\n  76 |   const full=page.frameLocator('[aria-label=\"Published reader draft preview\"] iframe');\n    at C:\\Users\\tyler\\Documents\\Rooted_App_member_v2_g00\\frontend\\e2e\\reader-responsive.spec.ts:73:54"
+                    }
+                  ],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-27T11:11:55.900Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "screenshot",
+                      "contentType": "image/png",
+                      "path": "C:\\Users\\tyler\\Documents\\Rooted_App_member_v2_g00\\frontend\\test-results\\artifacts\\reader-responsive-phone-an-85583-and-update-from-draft-edits\\test-failed-1.png"
+                    },
+                    {
+                      "name": "error-context",
+                      "contentType": "text/markdown",
+                      "path": "C:\\Users\\tyler\\Documents\\Rooted_App_member_v2_g00\\frontend\\test-results\\artifacts\\reader-responsive-phone-an-85583-and-update-from-draft-edits\\error-context.md"
+                    },
+                    {
+                      "name": "trace",
+                      "contentType": "application/zip",
+                      "path": "C:\\Users\\tyler\\Documents\\Rooted_App_member_v2_g00\\frontend\\test-results\\artifacts\\reader-responsive-phone-an-85583-and-update-from-draft-edits\\trace.zip"
+                    }
+                  ],
+                  "errorLocation": {
+                    "file": "C:\\Users\\tyler\\Documents\\Rooted_App_member_v2_g00\\frontend\\e2e\\reader-responsive.spec.ts",
+                    "column": 54,
+                    "line": 73
+                  }
+                }
+              ],
+              "status": "unexpected"
+            }
+          ],
+          "id": "f5506cf536b337bef6d6-b7f0676cd73165f57e9f",
+          "file": "reader-responsive.spec.ts",
+          "line": 55,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "settings-views.spec.ts",
+      "file": "settings-views.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "settings split keeps church context, functional invitation flow, and four desktop/mobile views",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 90000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 2,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 27310,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-27T11:12:18.748Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "844cb228735c505597cc-ff30810f8e1b1efce49a",
+          "file": "settings-views.spec.ts",
+          "line": 25,
+          "column": 1
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "stats": {
+    "startTime": "2026-11-27T11:10:58.051Z",
+    "duration": 113101.698,
+    "expected": 5,
+    "skipped": 0,
+    "unexpected": 2,
+    "flaky": 0
+  }
+}

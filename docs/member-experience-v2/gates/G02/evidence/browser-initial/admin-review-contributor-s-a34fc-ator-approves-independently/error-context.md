@@ -1,0 +1,206 @@
+# Instructions
+
+- Following Playwright test failed.
+- Explain why, be concise, respect Playwright best practices.
+- Provide a snippet of code with the fix, if possible.
+
+# Test info
+
+- Name: admin-review.spec.ts >> contributor submits to administrator without authoring grants; administrator approves independently
+- Location: frontend\e2e\admin-review.spec.ts:4:1
+
+# Error details
+
+```
+Test timeout of 90000ms exceeded.
+```
+
+# Page snapshot
+
+```yaml
+- generic [active] [ref=f1e1]:
+  - link "Skip to content" [ref=f1e2] [cursor=pointer]:
+    - /url: "#main"
+  - button "Open Next.js Dev Tools" [ref=f1e8] [cursor=pointer]
+  - alert [ref=f1e12]
+  - generic [ref=f1e13]:
+    - complementary [ref=f1e14]:
+      - link "Grace Community Church · Rooted home" [ref=f1e15] [cursor=pointer]:
+        - /url: /dashboard?church=10000000-0000-4000-8000-000000000001
+        - generic [ref=f1e16]: R
+        - strong [ref=f1e17]: Grace Community Church
+        - generic [ref=f1e18]: Rooted Together
+      - paragraph [ref=f1e19]: WORKSPACE
+      - navigation "Workspace" [ref=f1e20]:
+        - link "Dashboard" [ref=f1e21] [cursor=pointer]:
+          - /url: /dashboard?church=10000000-0000-4000-8000-000000000001
+        - link "Study Studio" [ref=f1e23] [cursor=pointer]:
+          - /url: /studies?church=10000000-0000-4000-8000-000000000001
+        - link "People & Groups" [ref=f1e25] [cursor=pointer]:
+          - /url: /people?church=10000000-0000-4000-8000-000000000001
+        - link "Calendar & Publishing" [ref=f1e27] [cursor=pointer]:
+          - /url: /calendar?church=10000000-0000-4000-8000-000000000001
+        - link "Engagement" [ref=f1e29] [cursor=pointer]:
+          - /url: /engagement?church=10000000-0000-4000-8000-000000000001
+        - link "Church Settings" [ref=f1e31] [cursor=pointer]:
+          - /url: /settings/church?church=10000000-0000-4000-8000-000000000001
+          - generic [aria-hidden] [ref=f1e32]: ⚙
+          - text: Church Settings
+      - generic [ref=f1e33]:
+        - link "c contributor Church team · account" [ref=f1e34] [cursor=pointer]:
+          - /url: /user?church=10000000-0000-4000-8000-000000000001
+          - generic [ref=f1e35]: c
+          - generic [ref=f1e36]:
+            - strong [ref=f1e37]: contributor
+            - generic [ref=f1e38]: Church team · account
+        - link "New workspace / invitation →" [ref=f1e39] [cursor=pointer]:
+          - /url: /onboarding
+        - button "Sign out" [ref=f1e40] [cursor=pointer]
+    - generic [ref=f1e41]:
+      - banner [ref=f1e42]:
+        - generic [ref=f1e43]:
+          - generic [ref=f1e44]: Church workspace
+          - combobox "Church workspace" [ref=f1e45]:
+            - option "Grace Community Church" [selected]
+        - generic [ref=f1e46]:
+          - textbox "Search studies" [ref=f1e48]:
+            - /placeholder: Search studies… Ctrl K
+          - button "Notifications · 1" [ref=f1e50] [cursor=pointer]
+      - main [ref=f1e51]:
+        - region "Selected study workspace" [ref=f1e52]:
+          - generic [ref=f1e53]:
+            - generic [ref=f1e54]:
+              - generic [ref=f1e55]:
+                - paragraph [ref=f1e56]: Study Studio / 2026-11-29
+                - heading "Words of life" [level=1] [ref=f1e57]
+              - button "Ask Study Co-Writer" [ref=f1e58] [cursor=pointer]
+            - navigation "Study stages" [ref=f1e59]:
+              - button "1. Plan" [ref=f1e60] [cursor=pointer]
+              - button "2. Build" [ref=f1e61] [cursor=pointer]
+              - button "3. Review" [ref=f1e62] [cursor=pointer]
+              - button "4. Schedule & publish" [ref=f1e63] [cursor=pointer]
+              - generic [ref=f1e64]: 2026-11-29 · 08:00 · draft
+            - generic [ref=f1e65]:
+              - generic [ref=f1e67]:
+                - status [ref=f1e68]: Study draft saved to backend
+                - generic [ref=f1e70]:
+                  - navigation "Study builder tools" [ref=f1e71]:
+                    - button "Study builder" [pressed] [ref=f1e72] [cursor=pointer]
+                    - button "Study settings" [ref=f1e73] [cursor=pointer]
+                    - button "Images & activities" [ref=f1e74] [cursor=pointer]
+                    - button "Version history" [ref=f1e75] [cursor=pointer]
+                  - region "Modular Study Studio" [ref=f1e77]:
+                    - group [ref=f1e78]:
+                      - heading "Add to your study" [level=3] [ref=f1e79]
+                      - generic [ref=f1e80]:
+                        - text: Search blocks
+                        - textbox "Search blocks" [ref=f1e81]
+                      - paragraph [ref=f1e82]: Content blocks
+                      - button "Scripture reading" [ref=f1e83] [cursor=pointer]:
+                        - text: Scripture reading
+                        - generic [aria-hidden] [ref=f1e84]: ＋
+                      - button "Introduction" [ref=f1e85] [cursor=pointer]:
+                        - text: Introduction
+                        - generic [aria-hidden] [ref=f1e86]: ＋
+                      - button "Key truth / Big idea" [ref=f1e87] [cursor=pointer]:
+                        - text: Key truth / Big idea
+                        - generic [aria-hidden] [ref=f1e88]: ＋
+                      - button "Discussion question" [ref=f1e89] [cursor=pointer]:
+                        - text: Discussion question
+                        - generic [aria-hidden] [ref=f1e90]: ＋
+                      - button "Reflection prompt" [ref=f1e91] [cursor=pointer]:
+                        - text: Reflection prompt
+                        - generic [aria-hidden] [ref=f1e92]: ＋
+                      - button "Application" [ref=f1e93] [cursor=pointer]:
+                        - text: Application
+                        - generic [aria-hidden] [ref=f1e94]: ＋
+                      - button "Review quiz" [ref=f1e95] [cursor=pointer]:
+                        - text: Review quiz
+                        - generic [aria-hidden] [ref=f1e96]: ＋
+                      - button "Activity / Game" [ref=f1e97] [cursor=pointer]:
+                        - text: Activity / Game
+                        - generic [aria-hidden] [ref=f1e98]: ＋
+                      - button "Image / media" [ref=f1e99] [cursor=pointer]:
+                        - text: Image / media
+                        - generic [aria-hidden] [ref=f1e100]: ＋
+                      - button "Closing prayer" [ref=f1e101] [cursor=pointer]:
+                        - text: Closing prayer
+                        - generic [aria-hidden] [ref=f1e102]: ＋
+                      - button "Additional resource" [ref=f1e103] [cursor=pointer]:
+                        - text: Additional resource
+                        - generic [aria-hidden] [ref=f1e104]: ＋
+                      - group [ref=f1e105]:
+                        - generic "Study templates" [ref=f1e106] [cursor=pointer]
+                    - generic [ref=f1e107]:
+                      - generic [ref=f1e108]:
+                        - generic [ref=f1e109]:
+                          - generic [ref=f1e110]:
+                            - generic [ref=f1e111]: Study week
+                            - strong [ref=f1e112]: Admin and contributor review
+                          - generic [ref=f1e113]: Nov 23–Nov 29
+                        - navigation "Study days" [ref=f1e117]:
+                          - link "Sun 29" [ref=f1e118] [cursor=pointer]:
+                            - /url: "?church=10000000-0000-4000-8000-000000000001&slot=374eab97-e6bd-4d70-b8fe-e1b2475528eb&month=2026-11#selected-date-panel"
+                            - generic [ref=f1e119]: Sun
+                            - strong [ref=f1e120]: "29"
+                      - group [ref=f1e122]:
+                        - generic "Study title & audience" [ref=f1e123] [cursor=pointer]
+                      - status
+                      - generic [ref=f1e125]:
+                        - button "Drag Scripture reading" [ref=f1e126] [cursor=pointer]: ⠿
+                        - button "Scripture reading John 6:68" [ref=f1e127] [cursor=pointer]:
+                          - generic [ref=f1e128]: Scripture reading
+                          - generic [ref=f1e129]: John 6:68
+                      - generic [ref=f1e131]:
+                        - button "Drag Introduction" [ref=f1e132] [cursor=pointer]: ⠿
+                        - button "Introduction Read John 6:60–69 in context." [ref=f1e133] [cursor=pointer]:
+                          - generic [ref=f1e134]: Introduction
+                          - generic [ref=f1e135]: Read John 6:60–69 in context.
+                      - generic [ref=f1e137]:
+                        - button "Drag Discussion question" [ref=f1e138] [cursor=pointer]: ⠿
+                        - button "Discussion question Where do you turn for hope?" [ref=f1e139] [cursor=pointer]:
+                          - generic [ref=f1e140]: Discussion question
+                          - generic [ref=f1e141]: Where do you turn for hope?
+                      - generic [ref=f1e143]:
+                        - button "Drag Reflection prompt" [ref=f1e144] [cursor=pointer]: ⠿
+                        - button "Reflection prompt Pause and consider the response." [ref=f1e145] [cursor=pointer]:
+                          - generic [ref=f1e146]: Reflection prompt
+                          - generic [ref=f1e147]: Pause and consider the response.
+                      - generic [ref=f1e149]:
+                        - button "Drag Application" [ref=f1e150] [cursor=pointer]: ⠿
+                        - button "Application Read with someone this week." [ref=f1e151] [cursor=pointer]:
+                          - generic [ref=f1e152]: Application
+                          - generic [ref=f1e153]: Read with someone this week.
+                      - button "＋ Add a block" [ref=f1e154] [cursor=pointer]
+                  - generic [ref=f1e155]:
+                    - button "Preview reading" [ref=f1e156] [cursor=pointer]
+                    - button "Save content" [disabled] [ref=f1e158]
+                  - button "Content revisions & comments" [ref=f1e160] [cursor=pointer]
+                - generic "Study workflow navigation" [ref=f1e161]:
+                  - 'button "Next: Gain Approval" [ref=f1e162] [cursor=pointer]'
+              - complementary [ref=f1e163]:
+                - complementary "Live member preview" [ref=f1e164]:
+                  - generic [ref=f1e165]:
+                    - generic [ref=f1e166]:
+                      - paragraph [ref=f1e167]: Live preview
+                      - heading "See the member view" [level=2] [ref=f1e168]
+                    - generic [ref=f1e169]: Draft only
+                  - button "Hide phone preview" [expanded] [ref=f1e170] [cursor=pointer]
+                  - generic [ref=f1e171]:
+                    - tablist "Preview type" [ref=f1e172]:
+                      - tab "Member view" [selected] [ref=f1e173] [cursor=pointer]
+                      - tab "Message view" [ref=f1e174] [cursor=pointer]
+                    - tabpanel "Member view" [ref=f1e175]:
+                      - paragraph [ref=f1e176]: Grace Community Church · 2026-11-29
+                      - heading "Words of life" [level=3] [ref=f1e177]
+                      - paragraph [ref=f1e178]: John 6:68
+                      - paragraph [ref=f1e179]: Read John 6:60–69 in context.
+                      - heading "Discussion" [level=4] [ref=f1e180]
+                      - paragraph [ref=f1e181]: Where do you turn for hope?
+                      - heading "Reflection" [level=4] [ref=f1e182]
+                      - paragraph [ref=f1e183]: Pause and consider the response.
+                      - heading "Application" [level=4] [ref=f1e184]
+                      - paragraph [ref=f1e185]: Read with someone this week.
+                    - paragraph [ref=f1e186]: Previewing your draft. It is not published or sent.
+  - button "Open Study Co-Writer" [ref=f1e187] [cursor=pointer]
+```

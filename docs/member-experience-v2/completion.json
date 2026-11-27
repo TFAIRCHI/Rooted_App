@@ -1,10 +1,10 @@
 {
   "baselineVersion": "1.0",
   "currentGate": "G02",
-  "updatedAtUtc": "2026-11-27T10:41:10.963472+00:00",
+  "updatedAtUtc": "2026-11-27T16:02:00.634298+00:00",
   "branch": "initiative/member-v2-g00",
   "baselineCommit": "bd4ec7b1d81b47cc6d295b6b3f5a4b9bb755d908",
-  "verifiedImplementationPercent": 14.0,
+  "verifiedImplementationPercent": 17.6,
   "deployedCompletionPercent": 14,
   "deploymentCount": 2,
   "gates": [
@@ -227,42 +227,69 @@
     {
       "id": "G02",
       "weight": 6,
-      "status": "IN_PROGRESS",
+      "status": "BLOCKED",
       "owner": "DATA / IDENTITY / SECURITY / RELEASE. Depends on G01 and resolved security/architecture decisions.",
       "criteria": [
         {
           "id": "G02.A01",
           "description": "Approved architecture contracts, feature flags, tenant-aware configuration, API permissions, publishing/versioning and event contracts with migration plan; reuse existing components.",
-          "status": "IN_PROGRESS",
-          "evidence": []
+          "status": "VERIFIED",
+          "evidence": [
+            {
+              "path": "contracts/foundation-v1.md",
+              "result": "PASS disabled internal contract/security, isolated migration/roles/public reading and typed seams; deployment separately required"
+            }
+          ]
         },
         {
           "id": "G02.A02",
           "description": "Implement additive migrations, tenant isolation, access checks and flags with backwards compatibility; verify guest public reading and existing admin roles remain functional.",
-          "status": "NOT_STARTED",
-          "evidence": []
+          "status": "VERIFIED",
+          "evidence": [
+            {
+              "path": "gates/G02/TEST-EVIDENCE.md",
+              "result": "PASS disabled internal contract/security, isolated migration/roles/public reading and typed seams; deployment separately required"
+            }
+          ]
         },
         {
           "id": "G02.A03",
           "description": "Establish typed game/session/scoring/profile contracts and infrastructure hooks, no premature exposure of incomplete modules. Document integration paths for future game agents.",
-          "status": "NOT_STARTED",
-          "evidence": []
+          "status": "VERIFIED",
+          "evidence": [
+            {
+              "path": "gates/G02/SECURITY-CANDIDATE.md",
+              "result": "PASS disabled internal contract/security, isolated migration/roles/public reading and typed seams; deployment separately required"
+            }
+          ]
         },
         {
           "id": "G02.A04",
           "description": "Validate cross-tenant access, migration/recovery and existing CI baseline; deploy foundation to staging/production with new features disabled and verify.",
-          "status": "NOT_STARTED",
-          "evidence": []
+          "status": "BLOCKED",
+          "evidence": [
+            {
+              "path": "gates/G02/STAGING-EQUIVALENT-PROPOSAL.md",
+              "result": "PASS local exact candidate/baseline/upgrade/recovery; BLOCKED approval of staging equivalent then required production promotion"
+            }
+          ]
         },
         {
           "id": "G02.U01",
           "description": "Pass applicable fixed \u00a710.2 universal checks and \u00a711 deployment protocol; for discovery/design verify protection, redaction, version and release evidence.",
-          "status": "NOT_STARTED",
-          "evidence": []
+          "status": "BLOCKED",
+          "evidence": [
+            {
+              "path": "gates/G02/STAGING-EQUIVALENT-PROPOSAL.md",
+              "result": "PASS local exact candidate/baseline/upgrade/recovery; BLOCKED approval of staging equivalent then required production promotion"
+            }
+          ]
         }
       ],
       "deployments": [],
-      "blockers": [],
+      "blockers": [
+        "D010: owner approval of verified isolated staging equivalent required by master section11 before foundation promotion"
+      ],
       "pilotEnabled": false
     },
     {
@@ -977,7 +1004,7 @@
       "pilotEnabled": false
     }
   ],
-  "nextAction": "Implement and verify the disabled G02 foundation candidate on isolated local infrastructure; resolve D010 staging-equivalent approval before any production foundation promotion. Preserve downstream policy blockers.",
+  "nextAction": "Resolve D010 using the verified no-new-Azure-cost staging-equivalent proposal; then promote exact G02 artifacts/migration049 via established workflow, verify and continue G03. All new features remain disabled.",
   "sourceSnapshotCommit": "5a4a33f",
   "candidateVersion": "v2-g01-gallery-20261127-1",
   "tests": {
@@ -1000,7 +1027,8 @@
     "g01Accessibility": "PASS axe WCAG A/AA11 reviewed screens, zero reported violations after focused contrast repair; keyboard,320\u20131920 and200% text scale",
     "g01Security": "PASS independent source review, strict local-voice guards, unchanged immutable-identity/MFA boundary; no live domain/provider mutations",
     "g01Production": "PASS exact digest revisions Healthy/latestReady/100%; readiness200; guest API401/page contains no gallery; no-store/noindex; old home/church/reader200; auth flags unchanged",
-    "G01.2": "PASS10 behavior cases,6 scores,6 edited previews,219-state fit plus targeted6 final states; source/privacy/voice, axe contrast repair, preflight and verified protected release (gates/G01/refinement/RELEASE.md)."
+    "G01.2": "PASS10 behavior cases,6 scores,6 edited previews,219-state fit plus targeted6 final states; source/privacy/voice, axe contrast repair, preflight and verified protected release (gates/G01/refinement/RELEASE.md).",
+    "G02 candidate": "PASS composed baseline: frontend70/backend74/operations7; PostgreSQL72; browser33(26+5+2); final root typecheck/build; independent SECURITY; exact canonical048-to049 local upgrade preserved state; old-image recovery; final exact-stack4 roles/public/settings smoke. D010 staging approval and production promotion pending."
   },
   "candidateSourceCommit": "2829ccc925149c6229ea36527f234bb0c43ca86f"
 }

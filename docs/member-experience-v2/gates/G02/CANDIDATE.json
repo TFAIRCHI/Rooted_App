@@ -1,0 +1,26 @@
+{
+  "version": "v2-g02-foundation-20261127-2",
+  "status": "VERIFIED_LOCAL_CANDIDATE_PENDING_D010",
+  "backendImageId": "sha256:873ec0348be4faf076602ce9b9b361bc9c7090dc7081d55c321b4eb1def032e6",
+  "frontendImageId": "sha256:2f4834431cdf71079b4d01e66e1a62851702f89c62a76882e35f438e57bfdad6",
+  "sourceHashes": {
+    "backend/contracts/member-v2.ts": "0e2c686ac67d51b7d0cc1190936b7cf9fb1cad72a3139de4dec4eb8e0fe93df5",
+    "backend/contracts/study-workflow.ts": "4a779eb312f795f842f94a26785af6600950fb3e18415aaea14a51e310ba8039",
+    "backend/migrations/049_member_v2_foundation.sql": "3ec88fdb2731634185eb6bd2edc41ef193232325f915491c51bb8dda08d15bb8",
+    "backend/migrations/checksums.json": "713716727d5c5dd038e076e704331201acdcc8451649bdeeb1b1d3ab8469196f",
+    "backend/scripts/prepare-migrations.mjs": "deb5f23decd9fbdab04f37f9635eb3ae76709b6234b3caec842e5bedd5cf75f7",
+    "backend/src/infrastructure/config.ts": "a270cee53a1f836c1233a3fb84095bca3f33bce27743784cf96fd4b19c7d1122",
+    "backend/src/infrastructure/database.ts": "e4eff80b2b3d6d261431e4b158576c3a21fa80bf81ff28ac14f7a6008e794aa8",
+    "backend/src/integrations/study-workflow.ts": "42d3cdff743461d8b3e7ccc33e658aeeab08ad772e74b5a43c07fefb8557a403",
+    "backend/src/modules/member-v2-configuration.ts": "922281c2623b27830bbeabca8ce17c4ef57a1c72591cb77222ea2bd5cd8d8c38",
+    "backend/src/modules/member-v2-private.ts": "79d639e05d4f7fa5469c884af64cbb12477a0e9305c2addf6a721af974fadc7b",
+    "Dockerfile": "c65b34cd2f07adb27a23a110ff274f23271c2e8ad3ea4e26a02702bb68100bb3",
+    "frontend/app/studio-stages.css": "dfd937fe6df7552a6f64f803598daf63e83c9f21b6f726538e601ee1509a8bd4",
+    "frontend/components/content-editor-with-preview.tsx": "fa26d3e04e4e22ae57f64d1fde088378314c08d6a27d91f5a6ec3812505ea05a",
+    "frontend/components/settings-view.tsx": "a332a11571638ef4e6363c17a141d62caa9fe1ded8cafa13a50ae0ddb1d815df"
+  },
+  "migration": "049_member_v2_foundation.sql",
+  "newModules": "OFF",
+  "productionMigrationRun": false,
+  "stagingApproval": false
+}

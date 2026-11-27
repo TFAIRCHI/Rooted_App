@@ -1,0 +1,142 @@
+[
+  {
+    "name": "001_core.sql",
+    "matchesLF": true,
+    "matchesCRLF": false
+  },
+  {
+    "name": "002_providers.sql",
+    "matchesLF": true,
+    "matchesCRLF": false
+  },
+  {
+    "name": "003_core_hardening.sql",
+    "matchesLF": true,
+    "matchesCRLF": false
+  },
+  {
+    "name": "004_community_and_onboarding.sql",
+    "matchesLF": true,
+    "matchesCRLF": false
+  },
+  {
+    "name": "005_privacy_and_participation.sql",
+    "matchesLF": true,
+    "matchesCRLF": false
+  },
+  {
+    "name": "006_revision_source_snapshots.sql",
+    "matchesLF": true,
+    "matchesCRLF": false
+  },
+  {
+    "name": "007_rooted_theme.sql",
+    "matchesLF": true,
+    "matchesCRLF": false
+  },
+  {
+    "name": "008_unified_study_approval.sql",
+    "matchesLF": true,
+    "matchesCRLF": false
+  },
+  {
+    "name": "009_rooted_brand_assets.sql",
+    "matchesLF": true,
+    "matchesCRLF": false
+  },
+  {
+    "name": "010_theme_capability_backfill.sql",
+    "matchesLF": true,
+    "matchesCRLF": false
+  },
+  {
+    "name": "011_unique_study_dates.sql",
+    "matchesLF": true,
+    "matchesCRLF": false
+  },
+  {
+    "name": "012_study_review_requests.sql",
+    "matchesLF": true,
+    "matchesCRLF": false
+  },
+  {
+    "name": "013_engagement_read.sql",
+    "matchesLF": true,
+    "matchesCRLF": false
+  },
+  {
+    "name": "014_manual_publication_mode.sql",
+    "matchesLF": true,
+    "matchesCRLF": false
+  },
+  {
+    "name": "015_local_demo_credentials.sql",
+    "matchesLF": true,
+    "matchesCRLF": false
+  },
+  {
+    "name": "016_single_study_approval.sql",
+    "matchesLF": true,
+    "matchesCRLF": false
+  },
+  {
+    "name": "017_study_lifecycle.sql",
+    "matchesLF": true,
+    "matchesCRLF": false
+  },
+  {
+    "name": "018_community_engagement.sql",
+    "matchesLF": true,
+    "matchesCRLF": false
+  },
+  {
+    "name": "019_study_cowriter.sql",
+    "matchesLF": true,
+    "matchesCRLF": false
+  },
+  {
+    "name": "020_cowriter_day_scope.sql",
+    "matchesLF": true,
+    "matchesCRLF": false
+  },
+  {
+    "name": "021_guided_study_workflows.sql",
+    "matchesLF": true,
+    "matchesCRLF": false
+  },
+  {
+    "name": "022_cowriter_day_confirmation.sql",
+    "matchesLF": true,
+    "matchesCRLF": false
+  },
+  {
+    "name": "023_cowriter_conversation_first.sql",
+    "matchesLF": true,
+    "matchesCRLF": false
+  },
+  {
+    "name": "024_conversation_plan_bridge.sql",
+    "matchesLF": true,
+    "matchesCRLF": false
+  },
+  {
+    "name": "025_auth_continuation.sql",
+    "matchesLF": true,
+    "matchesCRLF": false
+  },
+  {
+    "name": "026_positive_reactions.sql",
+    "matchesLF": true,
+    "matchesCRLF": false
+  },
+  {
+    "name": "027_access_based_sessions.sql",
+    "matchesLF": true,
+    "matchesCRLF": false
+  },
+  {
+    "name": "028_admin_review_authority.sql",
+    "matchesLF": true,
+    "matchesCRLF": false
+  }
+]

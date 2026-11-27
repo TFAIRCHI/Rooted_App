@@ -1,6 +1,7 @@
 import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, resolve } from 'node:path';
+import { parseMemberV2DeploymentEnabled } from '../modules/member-v2-configuration.js';
 
 if (process.env.NODE_ENV !== 'production') {
   const modulePath=fileURLToPath(import.meta.url);
@@ -34,6 +35,7 @@ export function config() {
   }
   return {
     production, issuer, discoveryUrl, appOrigin, databaseUrl,
+    memberV2Enabled: parseMemberV2DeploymentEnabled(process.env.ROOTED_MEMBER_V2_ENABLED),
     clientId: process.env.OIDC_CLIENT_ID ?? 'gather-local',
     clientSecret: process.env.OIDC_CLIENT_SECRET,
     contributorClientId: process.env.OIDC_CONTRIBUTOR_CLIENT_ID ?? process.env.OIDC_CLIENT_ID ?? 'gather-local',

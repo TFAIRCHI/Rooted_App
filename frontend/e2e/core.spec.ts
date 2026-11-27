@@ -6,6 +6,12 @@ const grace = '10000000-0000-4000-8000-000000000001';
 const riverside = '10000000-0000-4000-8000-000000000002';
 const baseUrl = 'http://127.0.0.1:3002';
 
+async function openContentFields(page: Page) {
+  await page.getByRole('button', { name: 'Study settings', exact: true }).click();
+  await page.getByText('Full content editor & message preview', { exact: true }).click();
+  await expect(page.getByTestId('content-title')).toBeVisible();
+}
+
 async function auditAccessibility(page: Page) {
   await page.addScriptTag({ content: axe.source });
   const violations = await page.evaluate(async () => {
@@ -101,8 +107,16 @@ test('1.2.0 calendar view toggles with list view and opens all study details in 
   const visibleSlots = workspace.slots.filter((slot: { localDate: string }) => slot.localDate.startsWith(month));
   await expect(page.locator('.calendar-grid')).toBeVisible();
   await expect(page.locator('.calendar-study')).toHaveCount(visibleSlots.length);
-  await page.locator('.calendar-study').first().click();
-  await expect(page.locator('.calendar-detail-summary')).toBeVisible();
+  for (const study of await page.locator('.calendar-study').all()) {
+    const slotId = await study.getAttribute('data-slot-id');
+    expect(slotId).toBeTruthy();
+    await study.click();
+    const detail = page.getByRole('complementary', { name: 'Selected delivery', exact: true });
+    await expect(detail).toBeVisible();
+    await expect(study).toHaveClass(/selected/);
+    await expect(detail.getByRole('link', { name: 'Manage delivery', exact: true })).toHaveAttribute('href', `/studies?church=${grace}&slot=${slotId}&stage=publish`);
+    await expect(detail.getByRole('link', { name: 'Review study', exact: true })).toHaveAttribute('href', `/studies?church=${grace}&slot=${slotId}&stage=review`);
+  }
   await page.getByRole('button', { name: 'List view' }).click();
   await expect(page.getByTestId('date-selector')).toBeVisible();
 });
@@ -142,19 +156,23 @@ test('AC01/02/03/05/06/10 date-first blank manual plan saves through the real AP
   expect(slotResponse.status()).toBe(201);
   const slot = await slotResponse.json();
   await login(page, 'contributor');
-  await page.goto(`/studies?church=${grace}&slot=${slot.id}&month=2031-01`);
+  await page.goto(`/studies?church=${grace}&month=2031-01`);
+  await page.getByRole('button', { name: /Week 2 · Jan 5/ }).click();
   await expect(page.getByTestId('date-selector')).toBeVisible();
   await page.getByTestId(`date-card-${slot.id}`).click();
+  await expect(page.getByRole('region', { name: 'Selected study workspace', exact: true })).toContainText('2031-01-06');
   await expect(page.getByText('Source & planning notes (optional)', { exact: true })).toHaveCount(0);
   const createdContent = page.waitForResponse(response => /\/plans\/[^/]+\/content$/.test(response.url()) && response.request().method()==='POST');
   await page.getByRole('button',{name:'Create study draft',exact:true}).click();
   const content = await (await createdContent).json();
+  await expect(page.getByRole('region', { name: 'Modular Study Studio', exact: true })).toBeVisible();
+  const dates = await page.locator('.creator-planning-header').boundingBox();
+  const pane = await page.locator('.study-block').first().boundingBox();
+  expect(dates && pane && dates.y < pane.y).toBeTruthy();
+  await openContentFields(page);
   for (const field of ['content-title', 'content-references', 'content-body', 'content-reflection', 'content-question', 'content-application']) {
     await expect(page.getByTestId(field)).toHaveValue('');
   }
-  const dates = await page.getByTestId('date-selector').boundingBox();
-  const pane = await page.locator('.content-section').boundingBox();
-  expect(dates && pane && dates.y < pane.y).toBeTruthy();
   await page.getByTestId('content-title').fill('Words of eternal life');
   await page.getByTestId('content-references').fill('John 6:68');
   await page.getByTestId('content-body').fill('Read Peter’s response within its narrative context.');
@@ -164,6 +182,7 @@ test('AC01/02/03/05/06/10 date-first blank manual plan saves through the real AP
     return (await response.json()).head.payload.discussionQuestion;
   }).toBe('What does Peter’s response invite us to consider?');
   await page.reload();
+  await openContentFields(page);
   await expect(page.getByTestId('content-title')).toHaveValue('Words of eternal life');
   await page.setViewportSize({ width: 390, height: 844 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBeTruthy();
@@ -195,8 +214,8 @@ test('AC07/08/09/11/12/22 one contributor approval gates explicit publication an
   const denied = await command(reviewerContext, 'POST', `/churches/${grace}/content/${content.id}/publish`, { revisionId: content.headRevisionId, approvalId: randomUUID() }, content.etag);
   expect([404,409]).toContain(denied.status());
   content = await create(staffContext, `/content/${content.id}/submit`, { revisionId: content.headRevisionId, approverId: 'admin', note: 'Review the exact public revision.' }, content.etag, 200);
-  await reviewerPage.goto(`/studies?church=${grace}&slot=${slot.id}&month=${publicationDate.slice(0, 7)}`);
-  await reviewerPage.getByTestId(`date-card-${slot.id}`).click();
+  await reviewerPage.goto(`/studies?church=${grace}&slot=${slot.id}&month=${publicationDate.slice(0, 7)}&stage=review`);
+  await expect(reviewerPage.getByRole('heading', { name: 'One final study approval', exact: true })).toBeVisible();
   await reviewerPage.getByTestId('content-approve').click();
   await expect.poll(async () => (await (await staffContext.request.get(`${baseUrl}/api/v1/churches/${grace}/content/${content.id}`)).json()).status).toBe('approved');
   content = await (await staffContext.request.get(`${baseUrl}/api/v1/churches/${grace}/content/${content.id}`)).json();
@@ -261,6 +280,8 @@ test('AC10/11 independent browser editors preserve stale and offline writing unt
   const route = `/studies?church=${grace}&slot=${slot.id}&month=2031-03`;
   await page.goto(route);
   await otherPage.goto(route);
+  await openContentFields(page);
+  await openContentFields(otherPage);
   await expect(page.getByTestId('content-title')).toBeVisible();
   await expect(otherPage.getByTestId('content-title')).toBeVisible();
   await otherContext.setOffline(true);
@@ -279,6 +300,7 @@ test('AC10/11 independent browser editors preserve stale and offline writing unt
   await otherContext.setOffline(false);
   await otherPage.reload();
   await otherPage.getByRole('button', { name: 'Restore local content' }).click();
+  await openContentFields(otherPage);
   await expect(otherPage.getByTestId('content-reflection')).toHaveValue('Offline reflection that must survive a reload');
   await expect.poll(async () => (await (await page.request.get(`/api/v1/churches/${grace}/content/${content.id}`)).json()).head.payload.reflection).toBe('Offline reflection that must survive a reload');
   await otherContext.close();

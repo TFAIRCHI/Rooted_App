@@ -73,7 +73,7 @@ test('G1A existing core schema upgrades through additive migrations without repl
   });
 });
 
-test('lifecycle migration stops on churchwide duplicates without discarding history and replaces the unconditional date index',async()=>{
+test('lifecycle migration preserves duplicate preflight and later permits independent shared-date studies',async()=>{
   await isolatedDatabase(async(url,client)=>{
     const directory=new URL('../../migrations/',import.meta.url);
     await client.query('CREATE TABLE schema_migrations(name text PRIMARY KEY,applied_at timestamptz NOT NULL DEFAULT now(),checksum text)');
@@ -94,7 +94,11 @@ test('lifecycle migration stops on churchwide duplicates without discarding hist
     assert.equal((await client.query("SELECT to_regclass('public.one_study_per_series_date') IS NULL AS removed")).rows[0].removed,true);
     await client.query("UPDATE slots SET deleted_at=now(),deleted_by='administrator' WHERE church_id=$1 AND id=$2",[churchId,firstSlot]);
     await client.query("INSERT INTO slots(church_id,id,series_id,local_date,local_time,time_zone,assignee_ids) VALUES($1,$2,$3,'2035-01-01','08:00','UTC','{}')",[churchId,randomUUID(),firstSeries]);
-    await assert.rejects(client.query("INSERT INTO slots(church_id,id,series_id,local_date,local_time,time_zone,assignee_ids) VALUES($1,$2,$3,'2035-01-01','08:00','UTC','{}')",[churchId,randomUUID(),secondSeries]),{code:'23505'});
+    // Existing migration048 deliberately permits independently identified studies at the same date/time.
+    await client.query("INSERT INTO slots(church_id,id,series_id,local_date,local_time,time_zone,assignee_ids) VALUES($1,$2,$3,'2035-01-01','08:00','UTC','{}')",[churchId,randomUUID(),secondSeries]);
+    assert.equal((await client.query("SELECT count(*)::integer AS count FROM slots WHERE church_id=$1 AND local_date='2035-01-01' AND deleted_at IS NULL AND withdrawn_at IS NULL",[churchId])).rows[0].count,2);
+    assert.equal((await client.query("SELECT to_regclass('public.one_active_study_per_church_date') IS NULL AS removed")).rows[0].removed,true);
+    assert.equal((await client.query("SELECT indisunique FROM pg_index WHERE indexrelid='active_studies_by_church_calendar'::regclass")).rows[0].indisunique,false);
     assert.deepEqual((await client.query("SELECT 'studies:delete'=ANY(capabilities) AS deletes,'engagement:read'=ANY(capabilities) AS history,'moderation:manage'=ANY(capabilities) AS moderation FROM memberships WHERE church_id=$1 AND user_id='administrator'",[churchId])).rows[0],{deletes:true,history:true,moderation:false});
   });
 });

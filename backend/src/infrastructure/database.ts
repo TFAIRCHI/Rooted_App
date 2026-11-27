@@ -24,6 +24,7 @@ export class Database {
   async assertSchema() {
     const result = await this.pool.query(`SELECT
       to_regclass('public.provider_jobs') IS NOT NULL AND to_regclass('public.privacy_tombstones') IS NOT NULL
+      AND to_regclass('public.member_experience_configuration') IS NOT NULL AND to_regclass('public.member_experience_config_revisions') IS NOT NULL
       AND to_regclass('public.study_purge_audit') IS NOT NULL AND to_regclass('public.publication_audiences') IS NOT NULL
       AND to_regclass('public.church_people') IS NOT NULL AND to_regclass('public.ministry_groups') IS NOT NULL
       AND EXISTS(SELECT 1 FROM pg_policies WHERE schemaname='public' AND tablename='publications' AND policyname='group_read_scope')

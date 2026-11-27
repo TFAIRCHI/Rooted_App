@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { prepareWorkflowRequest, sourceReferences, validateCompleteDay, validateWorkflowPlan, weekSunday, WorkflowModel } from '../../src/integrations/study-workflow.js';
 import type { WorkflowPlan } from '../../contracts/study-workflow.js';
+import { completeDayWithoutQuizSchema, completeDayWithQuizSchema, completeDayWithMatchingSchema } from '../../contracts/study-workflow.js';
+import { contentPayloadSchema } from '../../contracts/payloads.js';
 
 export const fixtureDirection={audience:'Adults of varied familiarity',takeaway:'Bring honest questions to Jesus',depth:'Simple through intermediate',translation:'Use supplied references; no quotations',illustrations:'A daily decision',application:'Name one question and one faithful next step'};
 export function fixtureDay(date:string,sourceId:string){return {date,content:{schemaVersion:1,title:'Trust with questions',references:['John 6:68'],body:'Synthetic devotional explanation grounded in the outline.',reflection:'Where do you feel uncertain?',discussionQuestion:'How can trust and questions coexist?',application:'Name one question and speak with a trusted friend.',outboundPreview:'Explore trust with honest questions.'},evidence:['title','references','body','reflection','discussionQuestion','application','outboundPreview'].map(field=>({field,sourceId,spanId:'outline'})),warnings:['References require human verification.']};}
@@ -20,6 +22,28 @@ test('every draft output variant satisfies Azure strict required-field rules and
     const content=(prepared.schema.properties as Record<string,{properties:Record<string,unknown>}>).content!;
     assert.equal(content.properties.image,undefined);
   }
+  const sourceId=randomUUID(),day=fixtureDay('2026-11-16',sourceId);
+  const quiz={type:'multiple_choice' as const,prompt:'What did Peter say Jesus has?',choices:['The words of eternal life','A place to hide','A new boat'],correctIndex:0,explanation:'Peter points to Jesus as the source of eternal life.',reference:'John 6:68'};
+  const matching={type:'matching' as const,prompt:'Match each statement to the passage detail.',pairs:[{left:'Peter',right:'Follower'},{left:'Jesus',right:'Teacher'},{left:'Words',right:'Eternal life'}],explanation:'Each pair is tied to the reviewed passage.',reference:'John 6:68'};
+  const blocks=[{id:randomUUID(),type:'quiz' as const,title:'Review',text:'Review the passage.',quiz,matching}];
+  const metadata={audience:'Adults',distribution:{mode:'groups' as const,groupIds:[randomUUID()]},blocks};
+  for(const [schema,activity] of [[completeDayWithoutQuizSchema,{}],[completeDayWithQuizSchema,{quiz}],[completeDayWithMatchingSchema,{matching}]] as const){
+    const absent=schema.parse({...day,content:{...day.content,...activity,audience:null,distribution:null,blocks:null}});
+    assert.deepEqual(validateCompleteDay(absent,day.date,sourceId,['John 6:68']).content,{...day.content,...activity});
+    for(const distribution of [metadata.distribution,{mode:'congregation' as const,groupIds:[]}]){
+      const content={...day.content,...activity,...metadata,distribution};
+      const parsed=validateCompleteDay(schema.parse({...day,content}),day.date,sourceId,['John 6:68']).content;
+      assert.deepEqual(parsed,content);
+      assert.deepEqual(contentPayloadSchema.parse(parsed),content);
+    }
+    const nullableBlock={...blocks[0],quiz:null,matching:null};
+    const withBlock=schema.parse({...day,content:{...day.content,...activity,audience:null,distribution:null,blocks:[nullableBlock]}});
+    assert.ok(blocks[0]);
+    const {quiz:_quiz,matching:_matching,...plainBlock}=blocks[0];
+    assert.deepEqual(validateCompleteDay(withBlock,day.date,sourceId,['John 6:68']).content.blocks,[plainBlock]);
+  }
+  assert.deepEqual(validateCompleteDay(day,day.date,sourceId,['John 6:68']).content,day.content);
+  for(const invalid of [{...day.content,unexpected:null},{...day.content,title:null},{...day.content,distribution:{mode:'groups',groupIds:[],unexpected:null}},{...day.content,blocks:[{...blocks[0],unexpected:null}]}])assert.throws(()=>validateCompleteDay({...day,content:invalid},day.date,sourceId,['John 6:68']));
 });
 test('workflow dates use the church timezone, Sunday boundaries and cross-month weeks',()=>{
   assert.equal(weekSunday(new Date('2026-11-01T03:30:00Z'),'America/New_York'),'2026-10-25');

@@ -1,0 +1,6 @@
+{
+  "backendImage": "rooted-backend:v2-g02-foundation-20261127-2",
+  "database": "gather_g02_stage_533b4d91337548a9ae8aa8a23a26c840",
+  "status": "proposed-equivalent-not-yet-approved",
+  "frontendImage": "rooted-frontend:v2-g02-foundation-20261127-2"
+}

@@ -29,6 +29,7 @@
 .rooted-workspace nav.studio-stages,.rooted-workspace nav.builder-tools { display:flex; align-items:center; flex-wrap:wrap; gap:8px; }
 .studio-stages { flex-shrink:0; padding-bottom:12px; border-bottom:1px solid #dce5df; }
 .studio-stages button { padding:8px 12px; border:0; background:transparent; color:#647c83; }
+.studio-stages button:not(:disabled):not([aria-current=step]) { color:#465d64; }
 .studio-stages button[aria-current=step] { background:#e7f1e8; color:#287335; font-weight:600; }
 .studio-stages span { color:#4e666d; font-size:11px; margin-left:auto; }
 .stage-save-status { flex-shrink:0; margin:0; font-size:11px; color:#4e666d; }

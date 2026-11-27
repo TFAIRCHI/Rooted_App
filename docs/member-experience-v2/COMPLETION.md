@@ -1,22 +1,22 @@
 # Completion report
 
-Updated UTC: 2026-11-27T10:41:10.963472+00:00
-Current gate: G02 — IN_PROGRESS
+Updated UTC: 2026-11-27T16:02:00.634298+00:00
+Current gate: G02 — BLOCKED
 Branch: initiative/member-v2-g00; candidate source 2829ccc925149c6229ea36527f234bb0c43ca86f; preserved snapshot5a4a33f.
 
-**Verified implementation: 14.0%; deployed completion: 14.0%; completed gates: 2/18.**
+**Verified implementation: 17.6%; deployed completion: 14.0%; completed gates: 2/18.**
 
 G00 protected report verified, including owner authenticated access. G01.1 explicitly approved; owner-directed G01.2 wording and focused-screen refinement tracked separately. No member pilot production features enabled; no staging release.
 
 [Open Development Preview Center](https://rooted-together.com/admin/design-preview).
 
-Next exact action: Implement and verify the disabled G02 foundation candidate on isolated local infrastructure; resolve D010 staging-equivalent approval before any production foundation promotion. Preserve downstream policy blockers.
+Next exact action: Resolve D010 using the verified no-new-Azure-cost staging-equivalent proposal; then promote exact G02 artifacts/migration049 via established workflow, verify and continue G03. All new features remain disabled.
 
 | Gate | Weight | Status | Verified criteria | Owner | Release |
 |---|---:|---|---|---|---|
 | G00 | 4 | COMPLETE | 6/6 | DISCOVERY / ORCH / RELEASE. Read-only investigation before production changes. | verified protected report |
 | G01 | 10 | COMPLETE | 7/7 | HOME-UX / DESIGN-SYSTEM / ADMIN-UX / GAME-DIRECTOR, specialists + VISUAL-QA. | G01.1 verified and approved; refinement COMPLETE |
-| G02 | 6 | IN_PROGRESS | 0/5 | DATA / IDENTITY / SECURITY / RELEASE. Depends on G01 and resolved security/architecture decisions. | none |
+| G02 | 6 | BLOCKED | 3/5 | DATA / IDENTITY / SECURITY / RELEASE. Depends on G01 and resolved security/architecture decisions. | none |
 | G03 | 6 | NOT_STARTED | 0/5 | HOME-UX / ADMIN-UX / DESIGN-SYSTEM. | none |
 | G04 | 6 | NOT_STARTED | 0/5 | STUDY-UX / CONTENT. | none |
 | G05 | 8 | NOT_STARTED | 0/6 | IDENTITY / SCORING / GAME-DIRECTOR / ADMIN-UX / SECURITY. | none |
@@ -51,6 +51,7 @@ Tests and verification:
 - g01Security: PASS independent source review, strict local-voice guards, unchanged immutable-identity/MFA boundary; no live domain/provider mutations
 - g01Production: PASS exact digest revisions Healthy/latestReady/100%; readiness200; guest API401/page contains no gallery; no-store/noindex; old home/church/reader200; auth flags unchanged
 - G01.2: PASS10 behavior cases,6 scores,6 edited previews,219-state fit plus targeted6 final states; source/privacy/voice, axe contrast repair, preflight and verified protected release (gates/G01/refinement/RELEASE.md).
+- G02 candidate: PASS composed baseline: frontend70/backend74/operations7; PostgreSQL72; browser33(26+5+2); final root typecheck/build; independent SECURITY; exact canonical048-to049 local upgrade preserved state; old-image recovery; final exact-stack4 roles/public/settings smoke. D010 staging approval and production promotion pending.
 
 Decisions: D009 resolved by recorded G01.1 approval. D010 staging target and D002–D006 downstream policy work remain mapped; no scope waived.
 

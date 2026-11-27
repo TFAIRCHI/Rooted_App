@@ -27,7 +27,17 @@ export function validateWorkflowPlan(value:unknown, allowed:string[], zone:strin
   return plan;
 }
 export function validateCompleteDay(value:unknown, date:string, sourceId:string, allowed:string[],quizRequested=false,matchingRequested=false):CompleteDay {
-  const result=completeDaySchema.parse(value);
+  // Normalize only nullable wire representations of originally optional fields.
+  // Preserve unknown properties so the existing strict runtime schema rejects them.
+  const omitNulls=(input:Record<string,unknown>,keys:string[])=>Object.fromEntries(Object.entries(input).filter(([key,item])=>item!==null||!keys.includes(key)));
+  const isRecord=(input:unknown):input is Record<string,unknown>=>!!input&&typeof input==='object'&&!Array.isArray(input);
+  let normalized=value;
+  if(isRecord(value)&&isRecord(value.content)){
+    const content=omitNulls(value.content,['blocks','audience','distribution','quiz','matching']);
+    if(Array.isArray(content.blocks))content.blocks=content.blocks.map(block=>isRecord(block)?omitNulls(block,['quiz','matching']):block);
+    normalized={...value,content};
+  }
+  const result=completeDaySchema.parse(normalized);
   const fields=['title','references','body','reflection','discussionQuestion','application','outboundPreview'] as const;
   const quiz=result.content.quiz;
   const matching=result.content.matching;
@@ -90,6 +100,7 @@ export function prepareWorkflowRequest(input:WorkflowModelInput, outputLimit=300
     if(key==='reference'&&(input.quizRequested||input.matchingRequested))value.enum=input.allowedReferences;
     if(value.type==='object'&&value.properties)for(const [name,child]of Object.entries(value.properties as Record<string,unknown>))constrain(child,name);
     if(value.items)constrain(value.items);
+    for(const union of ['anyOf','oneOf'])if(Array.isArray(value[union]))for(const child of value[union])constrain(child,key);
   }
   constrain(json);
   const instructions=cowriterInstructions+' Use only the supplied allowedReferences exactly. The exact KJV verse text in scriptureContext is read-only context; do not write or paraphrase it as canonical quotation in the content fields. Rooted attaches the verified reading after drafting. For a plan include a conversational reply that directly answers the latest question, explains your understanding or proposed adjustment, and asks for confirmation without claiming any action was taken. Interpret the request and follow-up in context, propose 1–21 days across up to three weeks. weekday is the day offset from the first Sunday (0–20), so a three-week Monday/Wednesday/Friday series uses offsets 1,3,5,8,10,12,15,17,19. weekOffset is counted from referenceSunday; next week is 1. Honor the latest USER corrections over earlier assistant suggestions, especially dates. If the user asks for consecutive days starting on a date, use consecutive calendar days rather than assuming a Monday/Wednesday/Friday cadence. Preserve the agreed audience, reading duration, requested prayers and exclusions. Split sermon notes into distinct study sections, one per requested date. A requested three-day recap starting Monday November 16 every other day needs separate studies on November 16, 18 and 20. For each day, when requested, include exactly two numbered recap quiz questions in the body and a clearly labeled Memory verse with an allowed Scripture reference. Use the supplied verified KJV context for that verse. These belong in the study text, never in image instructions. If the user asks to explain a source story, retell the actual events, people and outcome supported by the selected excerpt before discussing its teaching value. Do not invent missing facts or merely explain why the story was included. Ask at most three focused questions only when material context is missing. Do not repeat answered questions. Otherwise use clearly labeled assumptions for adult mixed familiarity and simple-to-intermediate depth. For a day return the full content schema, every text field meaningfully filled, a body sized to the agreed reading duration (normally 300–450 words; a roughly five-minute devotional can include 450–600 words with reflection and prayer), include a closing prayer in the body when requested, nonempty references, and evidence for ALL seven fields with exact sourceId and spanId outline. No HTML, hyperlinks, publication or approval claims.';

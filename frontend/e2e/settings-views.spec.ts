@@ -27,20 +27,28 @@ test('settings split keeps church context, functional invitation flow, and four 
   await page.goto(`/settings?church=${churchId}`);
   await expect(page).toHaveURL(`/settings/church?church=${churchId}`);
   const nav = page.getByRole('navigation', { name: 'Workspace' });
-  for (const label of ['Dashboard', 'Calendar', 'Create a Study', 'Study Engagement', 'Members & access', 'Church settings', 'Reading & publishing', 'Integrations & assistance']) await expect(nav.getByRole('link', { name: label })).toBeVisible();
+  for (const label of ['Dashboard', 'Study Studio', 'People & Groups', 'Calendar & Publishing', 'Engagement', 'Church Settings']) await expect(nav.getByRole('link', { name: label, exact: true })).toBeVisible();
   await expect(nav.getByRole('link', { name: 'Settings', exact: true })).toHaveCount(0);
+  const sections = page.getByRole('combobox', { name: 'Settings section', exact: true });
+  await expect(sections.locator('option')).toHaveText(['Church', 'People', 'Reading', 'Connected tools']);
+  await expect(sections).toHaveValue('church');
   await expect(page.getByRole('heading', { name: 'A workspace shaped by your church.' })).toBeVisible();
   await accessible(page);
   await page.screenshot({ path: `${evidence}/church-desktop.png`, fullPage: true });
 
-  await nav.getByRole('link', { name: 'Reading & publishing' }).click();
+  await sections.selectOption('reading');
+  await page.getByRole('button', { name: 'Open section', exact: true }).click();
   await expect(page).toHaveURL(`/settings/reading?church=${churchId}`);
+  await expect(sections).toHaveValue('reading');
   await expect(page.getByRole('heading', { name: 'A clear path from study to community.' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Public study access' })).toBeVisible();
   await accessible(page);
   await page.screenshot({ path: `${evidence}/reading-desktop.png`, fullPage: true });
 
-  await nav.getByRole('link', { name: 'Integrations & assistance' }).click();
+  await sections.selectOption('integrations');
+  await page.getByRole('button', { name: 'Open section', exact: true }).click();
+  await expect(page).toHaveURL(`/settings/integrations?church=${churchId}`);
+  await expect(sections).toHaveValue('integrations');
   await expect(page.getByRole('heading', { name: 'Helpful tools. Thoughtful boundaries.' })).toBeVisible();
   await expect(page.getByText('External services are disabled by the operator.')).toBeVisible();
   await page.getByLabel('Denominational and biblical principles').fill('Human church review and Scripture context are required.');
@@ -53,7 +61,10 @@ test('settings split keeps church context, functional invitation flow, and four 
   await accessible(page);
   await page.screenshot({ path: `${evidence}/integrations-desktop.png`, fullPage: true });
 
-  await nav.getByRole('link', { name: 'Members & access' }).click();
+  await sections.selectOption('members');
+  await page.getByRole('button', { name: 'Open section', exact: true }).click();
+  await expect(page).toHaveURL(`/settings/members?church=${churchId}`);
+  await expect(sections).toHaveValue('members');
   await expect(page.getByRole('heading', { name: 'The people shaping the work.' })).toBeVisible();
   await accessible(page);
   await page.getByRole('button', { name: 'Invite person' }).click();
@@ -82,5 +93,5 @@ test('settings split keeps church context, functional invitation flow, and four 
   await page.screenshot({ path: `${evidence}/members-mobile.png`, fullPage: true });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   await page.getByRole('button', { name: 'Toggle navigation' }).click();
-  await expect(nav.getByRole('link', { name: 'Church settings' })).toBeVisible();
+  await expect(nav.getByRole('link', { name: 'Church Settings', exact: true })).toBeVisible();
 });

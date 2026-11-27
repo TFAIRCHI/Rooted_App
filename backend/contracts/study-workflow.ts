@@ -20,9 +20,20 @@ export const completeDaySchema = z.object({
   evidence: z.array(z.object({ field: z.enum(['title','references','body','reflection','discussionQuestion','application','outboundPreview']), sourceId: z.string().uuid(), spanId: z.literal('outline') }).strict()).min(7).max(21),
   warnings: z.array(z.string().min(1).max(500)).max(10),
 }).strict();
-export const completeDayWithoutQuizSchema = completeDaySchema.extend({content:contentPayloadSchema.omit({scriptureReading:true,image:true,quiz:true,matching:true})});
-export const completeDayWithQuizSchema = completeDaySchema.extend({content:contentPayloadSchema.omit({scriptureReading:true,image:true,matching:true}).required({quiz:true})});
-export const completeDayWithMatchingSchema = completeDaySchema.extend({content:contentPayloadSchema.omit({scriptureReading:true,image:true,quiz:true}).required({matching:true})});
+// Azure strict output requires every property, using null for optional values.
+// Keep the persisted/manual payload and completeDaySchema optional-field contract intact.
+const draftBlockSchema = contentPayloadSchema.shape.blocks.unwrap().element.extend({
+  quiz:contentPayloadSchema.shape.quiz.unwrap().nullable(),
+  matching:contentPayloadSchema.shape.matching.unwrap().nullable(),
+});
+const draftContentSchema = contentPayloadSchema.omit({scriptureReading:true,image:true}).extend({
+  blocks:z.array(draftBlockSchema).max(100).nullable(),
+  audience:contentPayloadSchema.shape.audience.unwrap().nullable(),
+  distribution:contentPayloadSchema.shape.distribution.unwrap().nullable(),
+});
+export const completeDayWithoutQuizSchema = completeDaySchema.extend({content:draftContentSchema.omit({quiz:true,matching:true})});
+export const completeDayWithQuizSchema = completeDaySchema.extend({content:draftContentSchema.omit({matching:true}).required({quiz:true})});
+export const completeDayWithMatchingSchema = completeDaySchema.extend({content:draftContentSchema.omit({quiz:true}).required({matching:true})});
 export type WorkflowPlan = z.infer<typeof workflowPlanSchema>;
 export type CompleteDay = z.infer<typeof completeDaySchema>;
 export type WorkflowState = 'plan_queued'|'planning'|'direction_review'|'awaiting_generation_confirmation'|'queued'|'generating'|'paused_conflict'|'failed'|'canceled'|'drafts_saved'|'partially_completed'|'erased';
