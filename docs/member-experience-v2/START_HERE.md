@@ -1,8 +1,8 @@
 # Resume initiative
 
-Current gate: G01 COMPLETE. G00 and G01.1 COMPLETE; owner approval in design/APPROVAL-G01.1.md. Progress 14.0% verified / 14% deployed, 2/18 gates. Fixed18-gate/109-criterion denominator unchanged.
+Current gate: G02 IN_PROGRESS. G00 and G01.1 COMPLETE; owner approval in design/APPROVAL-G01.1.md. Progress 14.0% verified / 14% deployed, 2/18 gates. Fixed18-gate/109-criterion denominator unchanged.
 
-Next: Verify and deploy owner-directed G01.2 simplification, then begin G02. No new approval needed for faithful wording/task-layout refinements.
+Next: Implement and verify the disabled G02 foundation candidate on isolated local infrastructure; resolve D010 staging-equivalent approval before any production foundation promotion. Preserve downstream policy blockers.
 
 Protected preview: https://rooted-together.com/admin/design-preview. G01.2 applies explicit owner-requested simple wording, one-task screens and short Help. Original approved G01.1 source/manifests/captures retained. No general member modules or live-data simulations authorized in preview. Existing platform subject grant and MFA preserved.
 
