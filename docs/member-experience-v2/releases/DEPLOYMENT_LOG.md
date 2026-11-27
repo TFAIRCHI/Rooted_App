@@ -1,5 +1,7 @@
 # Deployment log
 
+2026-11-27UTC — G01.1 protected interactive gallery v2-g01-gallery-20261127-1 technically deployed and verified, API/frontend v2-g01-gallery-1127 Healthy/latestReady/100%. Exact digests, source b272c0c and recovery references in gates/G01/RELEASE.md. No new resources/schema/worker/member data/provider changes. All95 design scopes remain unapproved; G01 DEPLOYED_PENDING_VERIFICATION awaiting D009. Completed gates1/18; deployed completion4%, not14%. URL https://rooted-together.com/admin/design-preview. No rollback invoked.
+
 G00 final verification: owner confirmed actual authenticated report loads. G00 COMPLETE; deployment credit4%,1/18 complete. See gates/G00/OWNER-ACCESS.md. Earlier pending-owner notes below are historical.
 
 2026-11-26: G00 protected production preview v2-g00-preview-20261126-1 deployed on existing API/frontend; both Healthy, latestReady and100% traffic. See gates/G00/RELEASE.md for immutable digests and previous compatible images. No new resources/schema/worker/member-record changes. Live URL https://rooted-together.com/admin/design-preview. Exactly one immutable platform identity assigned independently of church roles, existing MFA retained. Actual owner browser access pending; G00 not COMPLETE, no completed-gate credit. No rollback invoked.

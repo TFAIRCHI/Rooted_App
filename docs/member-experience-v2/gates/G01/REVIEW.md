@@ -1,0 +1,16 @@
+# G01.1 consolidated owner design review
+
+Open https://rooted-together.com/admin/design-preview with the same authorized platform account. Review candidate G01.1, release v2-g01-gallery-20261127-1, source b272c0ca4b357ce4db4753b668e7a26544e83600. This is an isolated demo gallery; no production member modules are activated.
+
+1. Home: desktop/tablet/mobile/320px controls, alternate synthetic tenant, missing-logo text wordmark, latest study and weekly journey first. Supplied colors/landscape are proposals, never claimed approved church assets.
+2. Studies: archive search, each demo source, Scripture pane, device narration/explicit fallback, simulated timeline controls, reading completion/resume, attributed share card and saved-study connection to My Growth.
+3. Bible Games: play all six independently. Verse uses inline blanks; Knowledge a comprehension trail; Match a connected board; Timeline reorderable events; Word Search a real deterministic grid; Memory a flip practice deck and separate objective whole-passage recall. Results, wrong/hint/finish/replay states are interactive. No real points.
+4. Profile & ranks: first try Visitor (standings protected), then Eligible member fixture. Choose alias/actual name/nickname with consent; opt out/rejoin; switch period/game and own-row/empty states. Display names are synthetic, never real member records.
+5. Church admin: homepage builder draft preview/publish/restore, six real manual game editors with playable edited snapshots, scripted weekly package generation/review/version invalidation, calendar scheduling, contributor boundaries, alias/score moderation and honest synthetic analytics.
+6. My Growth: private note/prayer CRUD, saved studies, recorded-history fixture and memory due practice. Community: switch to Eligible member fixture for audience-confirmed prayer/testimony/discussion/group/pastoral flows; moderator simulation excludes private pastoral questions.
+7. Study helper: grounded/scripted Q&A, sermon-source missing state, related Scripture, family conversation, weekly recap, guided memory and local-device/text-only overview. No AI provider is called; unavailable/failure/usage-limit states are explicit.
+8. Use State selector for empty/loading/error/offline recovery. Progress explains G00 completion, G01 approval and remaining gates. Proposed tokens/provenance: design/G01-design-system.md. Versioned screen/state IDs and source/capture hashes: design/manifests/G01.1.json.
+
+Approval request: explicitly approve G01.1 for all mandatory manifest scopes, or provide consolidated changes with tab/game/editor names (and screen IDs if useful). G01 cannot close and production feature implementation cannot begin before this approval under MASTER_UPDATE.md §5.2/§12.G01.A06. No per-button micro-approvals requested.
+
+Limits are visible in the prototype: scripted backend/AI behavior, synthetic fixtures, session-local state, device-speech availability and simulated precise audio seeking. These are design simulations; actual secure APIs/persistence/scoring/publishing arrive in their later gates, not silently counted complete here. Church production policies/assets/translation/eligibility/retention decisions remain in DECISIONS.md.

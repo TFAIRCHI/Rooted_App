@@ -30,3 +30,11 @@ No blocking functional defect reproduced within the tested paths. This statement
 No screen-reader session, automated full contrast audit, touch-device hardware session, complete six-game finish/replay matrix, full editor validation matrix, or deployed-browser pass. Existing domain captures primarily show Visitor fixture; eligible-member community and ranking interactions were not independently exercised. Parent owns consolidated tests, fixes, required preflight and deployed verification. No UI/shared source files changed by this reviewer.
 
 Files authored: this report and `visual-qa.mjs`. Script intentionally asserts behavior without changing canonical screenshot files. Browser screenshots remain proposed design evidence; no approval is inferred.
+
+## Final production-artifact focused check — source b272c0c
+
+Parent identifies localhost3312 as the exact Linux production Docker candidate. Independently re-opened canonical `evidence/home-320.png`, `home-390.png` and `game-6-intro.png` with `view_image`. The development indicator is absent; no overlapping subtitle/hero text remains. The mobile game illustrations retain the repaired stacked layout. Memory intro retains clear separation between practice and recall, and explicit demo/rank boundaries. No new visual defect observed in this focused check.
+
+Re-measured the previously flagged targets in actual Chrome at 320×844 and 390×844 using the same localhost-only fixture context. Each of the three weekly-study link buttons measures exactly44px high at both widths. Each of the four gallery device buttons measures exactly44px high at both widths. Prior finding1 is RESOLVED. Prior finding2 is RESOLVED in the production-artifact screenshots. Prior finding3 remains RESOLVED.
+
+This addendum supersedes the earlier open findings for the checked artifact. Parent-provided axe results and broader tests were not independently repeated here. The earlier interaction batch was against the prior local candidate; this final pass intentionally checks only the requested artifact visuals and prior touch targets. No owner approval or full design-reference fidelity is claimed.

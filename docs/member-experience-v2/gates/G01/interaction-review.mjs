@@ -8,8 +8,8 @@ const page=await context.newPage();page.setDefaultTimeout(8000);const results=[]
 const tab=n=>page.getByRole('navigation',{name:'Design gallery sections'}).getByRole('button',{name:n,exact:true});
 const games=['Complete the Verse','Bible Knowledge','Scripture Match','Biblical Timeline','Word Search','Memory Cards'];
 async function choose(i){await tab('Bible Games').click();await page.getByRole('button',{name:games[i],exact:true}).last().click();}
-async function shot(name){await page.screenshot({path:`${out}/${name}.png`,fullPage:true});}
-async function check(name,fn){if(process.env.CHECK_FILTER&&!process.env.CHECK_FILTER.split(',').includes(name))return;try{await fn();results.push({name,status:'PASS'});}catch(e){results.push({name,status:'FAIL',error:String(e.message).slice(0,1100)});await shot(`FAILED-${name}`);}}
+async function shot(name){await page.screenshot({path:`${out}/${name}.png`,fullPage:true,timeout:30000,animations:"disabled"});}
+async function check(name,fn){if(process.env.CHECK_FILTER&&!process.env.CHECK_FILTER.split(',').includes(name))return;try{await fn();results.push({name,status:'PASS'});}catch(e){results.push({name,status:'FAIL',error:String(e.message).slice(0,1100)});try{await shot(`FAILED-${name}`);}catch(captureError){results.push({name:'capture-'+name,status:'FAIL',error:String(captureError.message).slice(0,500)});}}finally{await writeFile(`${out}/${process.env.RESULT_NAME||"interaction-results"}.json`,JSON.stringify({results,pageErrors},null,2));}}
 const region=n=>page.locator(`section[aria-label="${n}"]`);
 try{
  await page.goto('http://127.0.0.1:3312/admin/design-preview');await tab('Home').waitFor();

@@ -1,10 +1,10 @@
 {
   "baselineVersion": "1.0",
   "currentGate": "G01",
-  "updatedAtUtc": "2026-11-26T23:32:11.914482+00:00",
+  "updatedAtUtc": "2026-11-27T00:21:29.579382+00:00",
   "branch": "initiative/member-v2-g00",
   "baselineCommit": "bd4ec7b1d81b47cc6d295b6b3f5a4b9bb755d908",
-  "verifiedImplementationPercent": 4.0,
+  "verifiedImplementationPercent": 12.6,
   "deployedCompletionPercent": 4,
   "deploymentCount": 1,
   "gates": [
@@ -108,54 +108,105 @@
     {
       "id": "G01",
       "weight": 10,
-      "status": "IN_PROGRESS",
+      "status": "DEPLOYED_PENDING_VERIFICATION",
       "owner": "HOME-UX / DESIGN-SYSTEM / ADMIN-UX / GAME-DIRECTOR, specialists + VISUAL-QA.",
       "criteria": [
         {
           "id": "G01.A01",
           "description": "High-fidelity church-first home and reading/archives desktop/tablet/mobile design, two tenant branding examples using approved or synthetic assets, and all relevant states.",
-          "status": "NOT_STARTED",
-          "evidence": []
+          "status": "VERIFIED",
+          "evidence": [
+            {
+              "path": "gates/G01/EVIDENCE.md",
+              "result": "PASS exact artifact interactions, responsive/source/security/accessibility checks and protected deployment smoke; owner approval separately gated A06"
+            }
+          ]
         },
         {
           "id": "G01.A02",
           "description": "Six separately playable game prototypes conforming to \u00a77; distinctive visual mechanics, scoring demonstrations and results, independent editor simulations. No screenshot-only game.",
-          "status": "NOT_STARTED",
-          "evidence": []
+          "status": "VERIFIED",
+          "evidence": [
+            {
+              "path": "gates/G01/EVIDENCE.md",
+              "result": "PASS exact artifact interactions, responsive/source/security/accessibility checks and protected deployment smoke; owner approval separately gated A06"
+            }
+          ]
         },
         {
           "id": "G01.A03",
           "description": "Profile identity options including actual name, anonymous and nickname; opt-out, rankings/filters, admin configuration/moderation; protected member flows.",
-          "status": "NOT_STARTED",
-          "evidence": []
+          "status": "VERIFIED",
+          "evidence": [
+            {
+              "path": "gates/G01/EVIDENCE.md",
+              "result": "PASS exact artifact interactions, responsive/source/security/accessibility checks and protected deployment smoke; owner approval separately gated A06"
+            }
+          ]
         },
         {
           "id": "G01.A04",
           "description": "Admin homepage builder, dashboard, package generation/review, scheduling, permission and analytics designs; personal growth, community and member AI prototypes for their required flows.",
-          "status": "NOT_STARTED",
-          "evidence": []
+          "status": "VERIFIED",
+          "evidence": [
+            {
+              "path": "gates/G01/EVIDENCE.md",
+              "result": "PASS exact artifact interactions, responsive/source/security/accessibility checks and protected deployment smoke; owner approval separately gated A06"
+            }
+          ]
         },
         {
           "id": "G01.A05",
           "description": "Versioned design system, references, screenshots, prototype files, interaction checks, asset/translation provenance; review fidelity and accessibility. Resolve design deviations from earlier references.",
-          "status": "NOT_STARTED",
-          "evidence": []
+          "status": "VERIFIED",
+          "evidence": [
+            {
+              "path": "gates/G01/EVIDENCE.md",
+              "result": "PASS exact artifact interactions, responsive/source/security/accessibility checks and protected deployment smoke; owner approval separately gated A06"
+            }
+          ]
         },
         {
           "id": "G01.A06",
           "description": "Deploy protected interactive gallery, owner receives URL and approves versioned screen manifest for all mandatory designs. Recheck approved preview version and release record. Explicit owner approval required; no production features before this gate completes.",
-          "status": "NOT_STARTED",
-          "evidence": []
+          "status": "BLOCKED",
+          "evidence": [
+            {
+              "path": "gates/G01/REVIEW.md",
+              "result": "Gallery deployed and URL delivered; mandatory explicit owner G01.1 design approval pending"
+            }
+          ]
         },
         {
           "id": "G01.U01",
           "description": "Pass applicable fixed \u00a710.2 universal checks and \u00a711 deployment protocol; for discovery/design verify protection, redaction, version and release evidence.",
-          "status": "NOT_STARTED",
-          "evidence": []
+          "status": "VERIFIED",
+          "evidence": [
+            {
+              "path": "gates/G01/EVIDENCE.md",
+              "result": "PASS exact artifact interactions, responsive/source/security/accessibility checks and protected deployment smoke; owner approval separately gated A06"
+            }
+          ]
         }
       ],
-      "deployments": [],
-      "blockers": [],
+      "deployments": [
+        {
+          "environment": "production-protected-preview",
+          "apiRevision": "rooted-api--v2-g01-gallery-1127",
+          "frontendRevision": "rooted-frontend-centralus--v2-g01-gallery-1127",
+          "apiDigest": "sha256:4775931534de01ca6feec88ce02b37e7ed7222b58614df88a4b83c814ba89568",
+          "frontendDigest": "sha256:cbca138e8a14e94268097e644f53f27967b29d834e308bdca16634d3837997f6",
+          "health": "Healthy; one replica each; latestReady and100% traffic",
+          "ownerDesignApproval": "PENDING \u2014 explicit owner versioned action required",
+          "url": "https://rooted-together.com/admin/design-preview",
+          "version": "v2-g01-gallery-20261127-1",
+          "requiredDeploymentVerified": false,
+          "technicalDeploymentVerified": true
+        }
+      ],
+      "blockers": [
+        "D009: explicit owner approval of deployed G01.1 design manifest"
+      ],
       "pilotEnabled": false
     },
     {
@@ -911,9 +962,9 @@
       "pilotEnabled": false
     }
   ],
-  "nextAction": "Implement, verify and deploy G01 protected interactive gallery; consolidate versioned owner design approval before G02.",
+  "nextAction": "Owner reviews protected G01.1 gallery and approves all mandatory manifest scopes or supplies consolidated changes. Do not start G02 until G01 COMPLETE.",
   "sourceSnapshotCommit": "5a4a33f",
-  "candidateVersion": "v2-g00-preview-20261126-1",
+  "candidateVersion": "v2-g01-gallery-20261127-1",
   "tests": {
     "focused": "3 passed",
     "contracts": "passed",
@@ -925,8 +976,15 @@
     "productionBrowserSmoke": "PASS signed-out page/API protection, existing home/church/reader200, auth flags unchanged",
     "notRun": [
       "hosted CI",
-      "full integration/e2e suites (not claimed)"
+      "full application integration/e2e suites (targeted unchanged baseline reused)",
+      "manual screen-reader/physical iOS/touch-device review",
+      "owner G01.1 design approval and authenticated gallery review (G00 report access previously verified)"
     ],
-    "ownerProductionAccess": "PASS explicit owner confirmed deployed report loads after sign-in"
-  }
+    "ownerProductionAccess": "PASS explicit owner confirmed deployed report loads after sign-in",
+    "g01ArtifactInteractions": "PASS14 cross-module cases; six scores500/800/750/833/667/667; six edited playable previews; actual Linux frontend artifact",
+    "g01Accessibility": "PASS axe WCAG A/AA11 reviewed screens, zero reported violations after focused contrast repair; keyboard,320\u20131920 and200% text scale",
+    "g01Security": "PASS independent source review, strict local-voice guards, unchanged immutable-identity/MFA boundary; no live domain/provider mutations",
+    "g01Production": "PASS exact digest revisions Healthy/latestReady/100%; readiness200; guest API401/page contains no gallery; no-store/noindex; old home/church/reader200; auth flags unchanged"
+  },
+  "candidateSourceCommit": "b272c0ca4b357ce4db4753b668e7a26544e83600"
 }

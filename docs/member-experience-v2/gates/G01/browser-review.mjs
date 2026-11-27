@@ -12,7 +12,7 @@ async function capture(name){await page.screenshot({path:`${out}/${name}.png`,fu
 try{
  await page.goto('http://127.0.0.1:3312/admin/design-preview');await page.getByRole('heading',{name:'A church-first experience, thoughtfully connected.'}).waitFor();
  for(const [width,height] of [[1440,900],[1280,800],[768,1024],[390,844],[320,844],[1920,1080]]){await page.setViewportSize({width,height});await capture(`home-${width}`);const overflow=await page.evaluate(()=>({width:innerWidth,scroll:document.documentElement.scrollWidth}));results.push({check:`home-${width}-overflow`,...overflow});assert.ok(overflow.scroll<=overflow.width,JSON.stringify(overflow));}
- await page.setViewportSize({width:1440,height:900});
+ await page.setViewportSize({width:1440,height:900});await page.getByLabel('Church',{exact:true}).selectOption('synthetic');await capture('home-synthetic-1440');await page.setViewportSize({width:390,height:844});await capture('home-synthetic-390');await page.setViewportSize({width:1440,height:900});await page.getByLabel('Church',{exact:true}).selectOption('victory');
  for(const name of ['Studies','Profile & ranks','Church admin','My Growth','Community','Study helper','Progress']){await tab(name).click();await capture(name.toLowerCase().replaceAll(/[^a-z]+/g,'-'));}
  await tab('Bible Games').click();
  for(const [i,name] of ['Complete the Verse','Bible Knowledge','Scripture Match','Biblical Timeline','Word Search','Memory Cards'].entries()){await page.getByRole('button',{name,exact:true}).last().click();await capture(`game-${i+1}-intro`);}

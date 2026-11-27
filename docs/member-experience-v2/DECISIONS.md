@@ -1,5 +1,7 @@
 # Decisions
 
+D009 — REQUIRED OWNER DESIGN GATE, G01.A06; owner: initiative owner. Deployed G01.1 at https://rooted-together.com/admin/design-preview, source b272c0ca4b357ce4db4753b668e7a26544e83600. All95 screen/state entries and six game/editor experiences in design/manifests/G01.1.json await explicit consolidated approval or requested changes. G00 access confirmation and general continuation do not approve these previously unshown designs. Dependent G02–G17 implementation blocked until G01 COMPLETE. Recommended action: review the gallery and approve the named version/all mandatory scopes, or provide one change packet. No additional paid resources requested. Technical deployment is verified; no owner design approval fabricated.
+
 D001 — BLOCKED, owner: deployment/account owner; needed now for G00.A02/A05, G01.A06 and G02+ staging.
 Evidence: deploy/azure/ci-cd-process.md defines manual Docker/Portal release; latest ux-flow-release-20261123.md records production revision, no protected preview target. No provision authorization.
 Options: existing authenticated nonproduction Azure target; approved isolated authenticated path on existing hosting; explicitly approve provision/cost if neither exists.
