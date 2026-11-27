@@ -1,6 +1,6 @@
 # G02 release candidate — blocked on D010
 
-Requirements G02.A01–A04/U01; design G01.1 approved and G01.2 refinement verified/deployed. Candidate v2-g02-foundation-20261127-2; source commit recorded in completion.json and CANDIDATE.json once frozen. This record distinguishes actual isolated preparation from the required approved staging/production releases. G02 is NOT COMPLETE.
+Requirements G02.A01–A04/U01; design G01.1 approved and G01.2 refinement verified/deployed. Candidate v2-g02-foundation-20261127-2; source commit 6b32389baab84e46b12a51f0d60c65b61f6534ba. This record distinguishes actual isolated preparation from the required approved staging/production releases. G02 is NOT COMPLETE.
 
 Exact local artifacts: backend873ec0348be4faf076602ce9b9b361bc9c7090dc7081d55c321b4eb1def032e6; frontend2f4834431cdf71079b4d01e66e1a62851702f89c62a76882e35f438e57bfdad6. Docker Linux amd64 builds passed. Backend build asserts49 exact packaged migration hashes against actual production001–048 and candidate049. No historical SQL/source or production checksum record modified. Existing copier already supplies canonical LF bytes; read-only guard protects future packaging.
 

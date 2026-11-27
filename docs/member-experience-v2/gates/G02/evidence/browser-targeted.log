@@ -1,0 +1,314 @@
+
+> gather-discipleship@1.1.1 test:e2e
+> playwright test --grep contributor submits to administrator|calendar view toggles|date-first blank manual plan|one contributor approval gates|independent browser editors preserve|phone and reading previews|settings split keeps
+
+[WebServer] (node:4336) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:12000) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:25044) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6 (Turbopack)
+[WebServer] - Local:         http://127.0.0.1:3002
+[WebServer] - Network:       http://127.0.0.1:3002
+[WebServer] ✓ Ready in 1068ms
+[WebServer] ✓ Running next.config.ts took 95ms
+[WebServer] 
+[WebServer] Failed to proxy http://127.0.0.1:4102/v1/auth/session Error: connect ECONNREFUSED 127.0.0.1:4102
+[WebServer]     at ignore-listed frames {
+[WebServer]   errno: -4078,
+[WebServer]   code: 'ECONNREFUSED',
+[WebServer]   syscall: 'connect',
+[WebServer]   address: '127.0.0.1',
+[WebServer]   port: 4102
+[WebServer] }
+[WebServer] Error: connect ECONNREFUSED 127.0.0.1:4102
+[WebServer]     at ignore-listed frames {
+[WebServer]   errno: -4078,
+[WebServer]   code: 'ECONNREFUSED',
+[WebServer]   syscall: 'connect',
+[WebServer]   address: '127.0.0.1',
+[WebServer]   port: 4102
+[WebServer] }
+[WebServer] (node:11076) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] Failed to proxy http://127.0.0.1:4102/v1/auth/session Error: connect ECONNREFUSED 127.0.0.1:4102
+[WebServer]     at ignore-listed frames {
+[WebServer]   errno: -4078,
+[WebServer]   code: 'ECONNREFUSED',
+[WebServer]   syscall: 'connect',
+[WebServer]   address: '127.0.0.1',
+[WebServer]   port: 4102
+[WebServer] }
+[WebServer] Error: connect ECONNREFUSED 127.0.0.1:4102
+[WebServer]     at ignore-listed frames {
+[WebServer]   errno: -4078,
+[WebServer]   code: 'ECONNREFUSED',
+[WebServer]   syscall: 'connect',
+[WebServer]   address: '127.0.0.1',
+[WebServer]   port: 4102
+[WebServer] }
+[WebServer] oidc-provider WARNING: a quick start development-only in-memory adapter is used, you MUST change it in order to not lose all stateful provider data upon restart and to be able to share these between processes
+[WebServer] oidc-provider WARNING: quick start development-only signing keys are used, you are expected to provide your own in the configuration "jwks" property
+[WebServer] Failed to proxy http://127.0.0.1:4102/v1/auth/session Error: connect ECONNREFUSED 127.0.0.1:4102
+[WebServer]     at ignore-listed frames {
+[WebServer]   errno: -4078,
+[WebServer]   code: 'ECONNREFUSED',
+[WebServer]   syscall: 'connect',
+[WebServer]   address: '127.0.0.1',
+[WebServer]   port: 4102
+[WebServer] }
+[WebServer] Error: connect ECONNREFUSED 127.0.0.1:4102
+[WebServer]     at ignore-listed frames {
+[WebServer]   errno: -4078,
+[WebServer]   code: 'ECONNREFUSED',
+[WebServer]   syscall: 'connect',
+[WebServer]   address: '127.0.0.1',
+[WebServer]   port: 4102
+[WebServer] }
+[WebServer] Isolated browser API :4102, OIDC :4014, controlled publication clock; external providers disabled
+
+Running 7 tests using 1 worker
+
+(node:33032) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] oidc-provider NOTICE: default ttl.Interaction function called, you SHOULD change it in order to define the expiration for Interaction artifacts.
+[WebServer] oidc-provider NOTICE: default ttl.Session function called, you SHOULD change it in order to define the expiration for Session artifacts.
+[WebServer] oidc-provider NOTICE: default ttl.Grant function called, you SHOULD change it in order to define the expiration for Grant artifacts.
+[WebServer] oidc-provider NOTICE: default ttl.AccessToken function called, you SHOULD change it in order to define the expiration for AccessToken artifacts.
+[WebServer] oidc-provider NOTICE: default ttl.IdToken function called, you SHOULD change it in order to define the expiration for IdToken artifacts.
+[WebServer] (node:24768) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /dashboard?church=10000000-0000-4000-8000-000000000001 200 in 1631ms (next.js: 1307ms, application-code: 324ms)
+[WebServer] (node:5044) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /favicon.ico 200 in 226ms (next.js: 14ms, application-code: 211ms)
+[WebServer]  GET /choose-church 200 in 172ms (next.js: 22ms, application-code: 150ms)
+[WebServer]  GET /favicon.ico 200 in 92ms (next.js: 1.3ms, application-code: 90ms)
+[WebServer]  GET /studies?church=10000000-0000-4000-8000-000000000001&slot=8141d22b-2ba5-43ea-a86d-e6b2f386d7b5&month=2026-11 200 in 57ms (next.js: 1.6ms, application-code: 55ms)
+[WebServer]  GET /favicon.ico 200 in 138ms (next.js: 1.7ms, application-code: 136ms)
+[WebServer]  GET /favicon.ico 200 in 88ms (next.js: 13ms, application-code: 75ms)
+[WebServer] (node:34348) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /studies?church=10000000-0000-4000-8000-000000000001&slot=8141d22b-2ba5-43ea-a86d-e6b2f386d7b5&month=2026-11&stage=review 200 in 63ms (next.js: 2ms, application-code: 61ms)
+[WebServer]  GET /favicon.ico 200 in 73ms (next.js: 1.6ms, application-code: 72ms)
+  ok 1 frontend\e2e\admin-review.spec.ts:4:1 › contributor submits to administrator without authoring grants; administrator approves independently (7.1s)
+[WebServer]  GET /choose-church 200 in 42ms (next.js: 0.7ms, application-code: 41ms)
+[WebServer]  GET /favicon.ico 200 in 94ms (next.js: 11ms, application-code: 82ms)
+[WebServer] (node:18816) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /calendar?church=10000000-0000-4000-8000-000000000001 200 in 162ms (next.js: 1.1ms, application-code: 161ms)
+[WebServer]  GET /favicon.ico 200 in 55ms (next.js: 1.0ms, application-code: 54ms)
+[WebServer]  GET /favicon.ico 200 in 53ms (next.js: 1.3ms, application-code: 52ms)
+[WebServer]  GET /favicon.ico 200 in 63ms (next.js: 1.2ms, application-code: 62ms)
+  ok 2 frontend\e2e\core.spec.ts:96:1 › 1.2.0 calendar view toggles with list view and opens all study details in the visible month (1.7s)
+[WebServer]  GET /choose-church 200 in 48ms (next.js: 0.7ms, application-code: 47ms)
+[WebServer]  GET /favicon.ico 200 in 83ms (next.js: 13ms, application-code: 70ms)
+[WebServer] (node:7484) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /sermons 200 in 107ms (next.js: 1.3ms, application-code: 105ms)
+[WebServer]  GET /favicon.ico 200 in 92ms (next.js: 1.2ms, application-code: 91ms)
+[WebServer]  GET /dashboard?church=10000000-0000-4000-8000-000000000001 200 in 110ms (next.js: 1.4ms, application-code: 109ms)
+[WebServer]  GET /favicon.ico 200 in 103ms (next.js: 1.3ms, application-code: 102ms)
+[WebServer]  GET /studies?church=10000000-0000-4000-8000-000000000001&month=2031-01 200 in 204ms (next.js: 3ms, application-code: 202ms)
+[WebServer]  GET /favicon.ico 200 in 117ms (next.js: 16ms, application-code: 101ms)
+[WebServer] (node:21932) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /favicon.ico 200 in 109ms (next.js: 1.3ms, application-code: 108ms)
+[WebServer]  GET /studies?church=10000000-0000-4000-8000-000000000001&month=2031-01&slot=939a0c37-2212-4786-bff1-61ef7f69ab45&stage=build 200 in 80ms (next.js: 11ms, application-code: 69ms)
+[WebServer] (node:29104) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /favicon.ico 200 in 136ms (next.js: 1.1ms, application-code: 135ms)
+  x  3 frontend\e2e\core.spec.ts:137:1 › AC01/02/03/05/06/10 date-first blank manual plan saves through the real API and survives reload (10.4s)
+(node:15564) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /dashboard?church=10000000-0000-4000-8000-000000000001 200 in 130ms (next.js: 14ms, application-code: 116ms)
+[WebServer] (node:12936) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /favicon.ico 200 in 106ms (next.js: 1.3ms, application-code: 105ms)
+[WebServer]  GET /choose-church 200 in 107ms (next.js: 1.3ms, application-code: 105ms)
+[WebServer]  GET /favicon.ico 200 in 145ms (next.js: 1.7ms, application-code: 144ms)
+[WebServer]  GET /studies?church=10000000-0000-4000-8000-000000000001&slot=6af7794a-fd3e-47f3-a5c9-79b432d73921&month=2031-02&stage=review 200 in 75ms (next.js: 1.4ms, application-code: 74ms)
+[WebServer]  GET /favicon.ico 200 in 100ms (next.js: 16ms, application-code: 85ms)
+[WebServer] (node:28656) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /choose-church 200 in 60ms (next.js: 0.9ms, application-code: 60ms)
+[WebServer]  GET /favicon.ico 200 in 78ms (next.js: 1.3ms, application-code: 76ms)
+[WebServer] (node:32964) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /c/grace/studies/3a82b3ce-0877-4b2d-888c-ac9f3188bb80 200 in 1974ms (next.js: 1396ms, application-code: 578ms)
+[WebServer]  GET /favicon.ico 200 in 134ms (next.js: 14ms, application-code: 120ms)
+[WebServer] (node:20200) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:33800) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /c/grace/studies/3a82b3ce-0877-4b2d-888c-ac9f3188bb80 200 in 291ms (next.js: 13ms, application-code: 278ms)
+[WebServer]  GET /favicon.ico 200 in 90ms (next.js: 1.6ms, application-code: 88ms)
+[WebServer]  GET /c/grace/studies/3a82b3ce-0877-4b2d-888c-ac9f3188bb80 200 in 203ms (next.js: 1.0ms, application-code: 202ms)
+[WebServer]  GET /favicon.ico 200 in 124ms (next.js: 15ms, application-code: 108ms)
+[WebServer] (node:21048) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+  ok 4 frontend\e2e\core.spec.ts:194:1 › AC07/08/09/11/12/22 one contributor approval gates explicit publication and member snapshots (13.5s)
+[WebServer]  GET /dashboard?church=10000000-0000-4000-8000-000000000001 200 in 93ms (next.js: 1.2ms, application-code: 91ms)
+[WebServer]  GET /favicon.ico 200 in 96ms (next.js: 1.6ms, application-code: 95ms)
+[WebServer]  GET /dashboard?church=10000000-0000-4000-8000-000000000001 200 in 109ms (next.js: 14ms, application-code: 96ms)
+[WebServer] (node:29024) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /favicon.ico 200 in 116ms (next.js: 1.2ms, application-code: 115ms)
+[WebServer]  GET /studies?church=10000000-0000-4000-8000-000000000001&slot=d5a9e65b-6727-4798-b388-eeeb4f3e645c&month=2031-03 200 in 195ms (next.js: 2ms, application-code: 193ms)
+[WebServer]  GET /favicon.ico 200 in 150ms (next.js: 1.1ms, application-code: 149ms)
+[WebServer]  GET /studies?church=10000000-0000-4000-8000-000000000001&slot=d5a9e65b-6727-4798-b388-eeeb4f3e645c&month=2031-03 200 in 166ms (next.js: 1.5ms, application-code: 165ms)
+[WebServer]  GET /favicon.ico 200 in 121ms (next.js: 1.1ms, application-code: 120ms)
+[WebServer]  GET /studies?church=10000000-0000-4000-8000-000000000001&slot=d5a9e65b-6727-4798-b388-eeeb4f3e645c&month=2031-03 200 in 72ms (next.js: 9ms, application-code: 63ms)
+[WebServer] (node:3976) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /favicon.ico 200 in 100ms (next.js: 1.1ms, application-code: 99ms)
+  ok 5 frontend\e2e\core.spec.ts:266:1 › AC10/11 independent browser editors preserve stale and offline writing until explicit recovery (12.2s)
+[WebServer]  GET /dashboard?church=10000000-0000-4000-8000-000000000001 200 in 70ms (next.js: 11ms, application-code: 60ms)
+[WebServer] (node:12164) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /favicon.ico 200 in 101ms (next.js: 1.2ms, application-code: 100ms)
+[WebServer]  GET /studies?church=10000000-0000-4000-8000-000000000001&slot=db7437a4-e55a-45eb-ae7d-666b22d670bb&month=2026-10 200 in 147ms (next.js: 1.2ms, application-code: 146ms)
+[WebServer]  GET /favicon.ico 200 in 107ms (next.js: 1.6ms, application-code: 106ms)
+  x  6 frontend\e2e\reader-responsive.spec.ts:55:1 › phone and reading previews render the same reader and update from draft edits (18.1s)
+(node:15472) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /choose-church 200 in 147ms (next.js: 2ms, application-code: 144ms)
+[WebServer]  GET /favicon.ico 200 in 105ms (next.js: 14ms, application-code: 92ms)
+[WebServer] (node:7324) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /settings?church=10000000-0000-4000-8000-000000000001 200 in 154ms (next.js: 33ms, application-code: 120ms)
+[WebServer]  GET /favicon.ico 200 in 171ms (next.js: 2ms, application-code: 169ms)
+[WebServer] (node:7200) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /settings/church?church=10000000-0000-4000-8000-000000000001 200 in 2.4s (next.js: 2.3s, application-code: 108ms)
+[WebServer]  GET /favicon.ico 200 in 213ms (next.js: 17ms, application-code: 196ms)
+[WebServer] (node:11884) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /settings/reading?church=10000000-0000-4000-8000-000000000001 200 in 143ms (next.js: 25ms, application-code: 119ms)
+[WebServer] (node:24616) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /favicon.ico 200 in 177ms (next.js: 1.7ms, application-code: 175ms)
+[WebServer]  GET /settings/integrations?church=10000000-0000-4000-8000-000000000001 200 in 56ms (next.js: 3ms, application-code: 53ms)
+[WebServer]  GET /favicon.ico 200 in 150ms (next.js: 21ms, application-code: 129ms)
+[WebServer] (node:29140) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /settings/integrations?church=10000000-0000-4000-8000-000000000001 200 in 110ms (next.js: 1.5ms, application-code: 109ms)
+[WebServer]  GET /favicon.ico 200 in 87ms (next.js: 1.4ms, application-code: 86ms)
+[WebServer]  GET /settings/members?church=10000000-0000-4000-8000-000000000001 200 in 169ms (next.js: 136ms, application-code: 33ms)
+[WebServer]  GET /favicon.ico 200 in 81ms (next.js: 11ms, application-code: 71ms)
+[WebServer] (node:20928) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:21212) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /settings/members?church=10000000-0000-4000-8000-000000000001 200 in 314ms (next.js: 18ms, application-code: 296ms)
+[WebServer] (node:14164) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /favicon.ico 200 in 432ms (next.js: 31ms, application-code: 401ms)
+[WebServer] (node:21096) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+  ok 7 frontend\e2e\settings-views.spec.ts:25:1 › settings split keeps church context, functional invitation flow, and four desktop/mobile views (27.3s)
+
+
+  1) frontend\e2e\core.spec.ts:137:1 › AC01/02/03/05/06/10 date-first blank manual plan saves through the real API and survives reload 
+
+    Error: Automated WCAG checks do not replace human full-process review
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  -  1
+    + Received  + 17
+
+    - Array []
+    + Array [
+    +   Object {
+    +     "id": "color-contrast",
+    +     "impact": "serious",
+    +     "nodes": Array [
+    +       Array [
+    +         ".unified-study-workflow > .studio-stages[aria-label=\"Study stages\"] > button[type=\"button\"]:nth-child(1)",
+    +       ],
+    +       Array [
+    +         ".unified-study-workflow > .studio-stages[aria-label=\"Study stages\"] > button[type=\"button\"]:nth-child(3)",
+    +       ],
+    +       Array [
+    +         ".unified-study-workflow > .studio-stages[aria-label=\"Study stages\"] > button[type=\"button\"]:nth-child(4)",
+    +       ],
+    +     ],
+    +   },
+    + ]
+
+      20 |     return results.violations.map(violation => ({ id: violation.id, impact: violation.impact, nodes: violation.nodes.map(node => node.target) }));
+      21 |   });
+    > 22 |   expect(violations, 'Automated WCAG checks do not replace human full-process review').toEqual([]);
+         |                                                                                        ^
+      23 | }
+      24 |
+      25 | async function login(page: Page, persona: 'admin' | 'contributor' | 'pastor' | 'member') {
+        at auditAccessibility (C:\Users\tyler\Documents\Rooted_App_member_v2_g00\frontend\e2e\core.spec.ts:22:88)
+        at C:\Users\tyler\Documents\Rooted_App_member_v2_g00\frontend\e2e\core.spec.ts:189:3
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    frontend\test-results\artifacts\core-AC01-02-03-05-06-10-d-b5f36-eal-API-and-survives-reload\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: screenshot (image/png) ──────────────────────────────────────────────────────────
+    frontend\test-results\artifacts\core-AC01-02-03-05-06-10-d-b5f36-eal-API-and-survives-reload\test-failed-2.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: frontend\test-results\artifacts\core-AC01-02-03-05-06-10-d-b5f36-eal-API-and-survives-reload\error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    frontend\test-results\artifacts\core-AC01-02-03-05-06-10-d-b5f36-eal-API-and-survives-reload\trace.zip
+    Usage:
+
+        npx playwright show-trace frontend\test-results\artifacts\core-AC01-02-03-05-06-10-d-b5f36-eal-API-and-survives-reload\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) frontend\e2e\reader-responsive.spec.ts:55:1 › phone and reading previews render the same reader and update from draft edits 
+
+    Error: expect(locator).toHaveText(expected) failed
+
+    Locator: locator('.iphone-reader iframe').contentFrame().locator('.study-title-row h1')
+    Expected: "A shared reader preview"
+    Timeout: 15000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toHaveText" locator('.iphone-reader iframe').contentFrame().locator('.study-title-row h1') with timeout 15000ms
+      - waiting for locator('.iphone-reader iframe').contentFrame().locator('.study-title-row h1')
+
+
+      71 |   await page.getByTestId('content-body').fill('This draft appears in the same reading layout as the published study.');
+      72 |   const phone=page.frameLocator('.iphone-reader iframe');
+    > 73 |   await expect(phone.locator('.study-title-row h1')).toHaveText('A shared reader preview');
+         |                                                      ^
+      74 |   await expect(phone.locator('.study-article')).toContainText('This draft appears in the same reading layout');
+      75 |   await page.getByRole('button',{name:'Preview reading',exact:true}).click();
+      76 |   const full=page.frameLocator('[aria-label="Published reader draft preview"] iframe');
+        at C:\Users\tyler\Documents\Rooted_App_member_v2_g00\frontend\e2e\reader-responsive.spec.ts:73:54
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    frontend\test-results\artifacts\reader-responsive-phone-an-85583-and-update-from-draft-edits\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: frontend\test-results\artifacts\reader-responsive-phone-an-85583-and-update-from-draft-edits\error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    frontend\test-results\artifacts\reader-responsive-phone-an-85583-and-update-from-draft-edits\trace.zip
+    Usage:
+
+        npx playwright show-trace frontend\test-results\artifacts\reader-responsive-phone-an-85583-and-update-from-draft-edits\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2 failed
+    frontend\e2e\core.spec.ts:137:1 › AC01/02/03/05/06/10 date-first blank manual plan saves through the real API and survives reload 
+    frontend\e2e\reader-responsive.spec.ts:55:1 › phone and reading previews render the same reader and update from draft edits 
+  5 passed (1.9m)
+Exception: C:\Users\tyler\Documents\Rooted_App_member_v2_g00\docs\member-experience-v2\gates\G02\run-isolated.ps1:32
+Line |
+  32 |  if ($LASTEXITCODE -ne 0) { throw "G02 isolated $Batch batch failed" }
+     |                             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+     | G02 isolated browser batch failed

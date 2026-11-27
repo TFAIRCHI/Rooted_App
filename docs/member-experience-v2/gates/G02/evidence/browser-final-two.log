@@ -1,0 +1,124 @@
+
+> gather-discipleship@1.1.1 test:e2e
+> playwright test --grep date-first blank manual plan|phone and reading previews
+
+[WebServer] (node:13916) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:5500) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:11692) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ Next.js 16.4.6 (Turbopack)
+[WebServer] - Local:         http://127.0.0.1:3002
+[WebServer] - Network:       http://127.0.0.1:3002
+[WebServer] ✓ Ready in 1230ms
+[WebServer] ✓ Running next.config.ts took 172ms
+[WebServer] (node:15432) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] 
+[WebServer] Failed to proxy http://127.0.0.1:4102/v1/auth/session Error: connect ECONNREFUSED 127.0.0.1:4102
+[WebServer]     at ignore-listed frames {
+[WebServer]   errno: -4078,
+[WebServer]   code: 'ECONNREFUSED',
+[WebServer]   syscall: 'connect',
+[WebServer]   address: '127.0.0.1',
+[WebServer]   port: 4102
+[WebServer] }
+[WebServer] Error: connect ECONNREFUSED 127.0.0.1:4102
+[WebServer]     at ignore-listed frames {
+[WebServer]   errno: -4078,
+[WebServer]   code: 'ECONNREFUSED',
+[WebServer]   syscall: 'connect',
+[WebServer]   address: '127.0.0.1',
+[WebServer]   port: 4102
+[WebServer] }
+[WebServer] Failed to proxy http://127.0.0.1:4102/v1/auth/session Error: connect ECONNREFUSED 127.0.0.1:4102
+[WebServer]     at ignore-listed frames {
+[WebServer]   errno: -4078,
+[WebServer]   code: 'ECONNREFUSED',
+[WebServer]   syscall: 'connect',
+[WebServer]   address: '127.0.0.1',
+[WebServer]   port: 4102
+[WebServer] }
+[WebServer] Error: connect ECONNREFUSED 127.0.0.1:4102
+[WebServer]     at ignore-listed frames {
+[WebServer]   errno: -4078,
+[WebServer]   code: 'ECONNREFUSED',
+[WebServer]   syscall: 'connect',
+[WebServer]   address: '127.0.0.1',
+[WebServer]   port: 4102
+[WebServer] }
+[WebServer] Failed to proxy http://127.0.0.1:4102/v1/auth/session Error: connect ECONNREFUSED 127.0.0.1:4102
+[WebServer]     at ignore-listed frames {
+[WebServer]   errno: -4078,
+[WebServer]   code: 'ECONNREFUSED',
+[WebServer]   syscall: 'connect',
+[WebServer]   address: '127.0.0.1',
+[WebServer]   port: 4102
+[WebServer] }
+[WebServer] Error: connect ECONNREFUSED 127.0.0.1:4102
+[WebServer]     at ignore-listed frames {
+[WebServer]   errno: -4078,
+[WebServer]   code: 'ECONNREFUSED',
+[WebServer]   syscall: 'connect',
+[WebServer]   address: '127.0.0.1',
+[WebServer]   port: 4102
+[WebServer] }
+[WebServer] Failed to proxy http://127.0.0.1:4102/v1/auth/session Error: connect ECONNREFUSED 127.0.0.1:4102
+[WebServer]     at ignore-listed frames {
+[WebServer]   errno: -4078,
+[WebServer]   code: 'ECONNREFUSED',
+[WebServer]   syscall: 'connect',
+[WebServer]   address: '127.0.0.1',
+[WebServer]   port: 4102
+[WebServer] }
+[WebServer] Error: connect ECONNREFUSED 127.0.0.1:4102
+[WebServer]     at ignore-listed frames {
+[WebServer]   errno: -4078,
+[WebServer]   code: 'ECONNREFUSED',
+[WebServer]   syscall: 'connect',
+[WebServer]   address: '127.0.0.1',
+[WebServer]   port: 4102
+[WebServer] }
+[WebServer] oidc-provider WARNING: a quick start development-only in-memory adapter is used, you MUST change it in order to not lose all stateful provider data upon restart and to be able to share these between processes
+[WebServer] oidc-provider WARNING: quick start development-only signing keys are used, you are expected to provide your own in the configuration "jwks" property
+[WebServer] Isolated browser API :4102, OIDC :4014, controlled publication clock; external providers disabled
+
+Running 2 tests using 1 worker
+
+(node:33140) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] oidc-provider NOTICE: default ttl.Interaction function called, you SHOULD change it in order to define the expiration for Interaction artifacts.
+[WebServer] oidc-provider NOTICE: default ttl.Session function called, you SHOULD change it in order to define the expiration for Session artifacts.
+[WebServer] oidc-provider NOTICE: default ttl.Grant function called, you SHOULD change it in order to define the expiration for Grant artifacts.
+[WebServer] oidc-provider NOTICE: default ttl.AccessToken function called, you SHOULD change it in order to define the expiration for AccessToken artifacts.
+[WebServer] oidc-provider NOTICE: default ttl.IdToken function called, you SHOULD change it in order to define the expiration for IdToken artifacts.
+[WebServer]  GET /choose-church 200 in 593ms (next.js: 277ms, application-code: 317ms)
+[WebServer] (node:1632) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /favicon.ico 200 in 1587ms (next.js: 1380ms, application-code: 207ms)
+[WebServer]  GET /sermons 200 in 1481ms (next.js: 1274ms, application-code: 207ms)
+[WebServer]  GET /favicon.ico 200 in 88ms (next.js: 12ms, application-code: 76ms)
+[WebServer] (node:27712) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /dashboard?church=10000000-0000-4000-8000-000000000001 200 in 72ms (next.js: 1.4ms, application-code: 71ms)
+[WebServer]  GET /favicon.ico 200 in 98ms (next.js: 1.7ms, application-code: 96ms)
+[WebServer]  GET /studies?church=10000000-0000-4000-8000-000000000001&month=2031-01 200 in 100ms (next.js: 1.3ms, application-code: 99ms)
+[WebServer]  GET /favicon.ico 200 in 120ms (next.js: 15ms, application-code: 105ms)
+[WebServer] (node:29732) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /favicon.ico 200 in 67ms (next.js: 1.4ms, application-code: 66ms)
+[WebServer]  GET /studies?church=10000000-0000-4000-8000-000000000001&month=2031-01&slot=aa2e91db-ca31-46b7-b01a-cb566079065e&stage=build 200 in 97ms (next.js: 11ms, application-code: 87ms)
+[WebServer] (node:26832) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /favicon.ico 200 in 103ms (next.js: 1.5ms, application-code: 101ms)
+  ok 1 frontend\e2e\core.spec.ts:137:1 › AC01/02/03/05/06/10 date-first blank manual plan saves through the real API and survives reload (12.2s)
+[WebServer]  GET /dashboard?church=10000000-0000-4000-8000-000000000001 200 in 122ms (next.js: 14ms, application-code: 108ms)
+[WebServer] (node:10312) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]  GET /favicon.ico 200 in 98ms (next.js: 1.5ms, application-code: 96ms)
+[WebServer]  GET /studies?church=10000000-0000-4000-8000-000000000001&slot=f6ff6b16-6a52-4c63-800b-6863c44ea9aa&month=2026-10 200 in 146ms (next.js: 1.6ms, application-code: 145ms)
+[WebServer]  GET /favicon.ico 200 in 90ms (next.js: 1.3ms, application-code: 88ms)
+  ok 2 frontend\e2e\reader-responsive.spec.ts:55:1 › phone and reading previews render the same reader and update from draft edits (5.6s)
+
+  2 passed (28.9s)

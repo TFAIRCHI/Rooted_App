@@ -10,3 +10,5 @@ Historical pre-rollout note:
 No initiative gate deployed. Existing production November 23 release is baseline evidence only, not G00 credit. Protected preview target unresolved (D001).
 
 G01.2 — v2-g01-simple-20261127-2, source2829ccc925149c6229ea36527f234bb0c43ca86f. API/frontend v2-g01-simple-1127 Healthy/latestReady/100%. Immutable digests and runtime/access/old-reader evidence: gates/G01/refinement/RELEASE.md. Owner-directed wording/task-layout refinement COMPLETE; worker/config/grant unchanged. No migration, resources, real data/provider writes or rollback.
+
+G02 — source 6b32389baab84e46b12a51f0d60c65b61f6534ba, v2-g02-foundation-20261127-2 exact local candidate verified; canonical048→049 upgrade and prior-image recovery pass. Proposed isolated equivalent localhost3322; owner D010 decision pending. No approved staging or production G02 deployment credited. Detailed records gates/G02/RELEASE.md; new flags/providers OFF, grants unchanged.

@@ -1,7 +1,7 @@
 {
   "baselineVersion": "1.0",
   "currentGate": "G02",
-  "updatedAtUtc": "2026-11-27T16:02:00.634298+00:00",
+  "updatedAtUtc": "2026-11-27T16:05:16.259537+00:00",
   "branch": "initiative/member-v2-g00",
   "baselineCommit": "bd4ec7b1d81b47cc6d295b6b3f5a4b9bb755d908",
   "verifiedImplementationPercent": 17.6,
@@ -1004,7 +1004,7 @@
       "pilotEnabled": false
     }
   ],
-  "nextAction": "Resolve D010 using the verified no-new-Azure-cost staging-equivalent proposal; then promote exact G02 artifacts/migration049 via established workflow, verify and continue G03. All new features remain disabled.",
+  "nextAction": "Owner staging-equivalent approval requested explicitly (D010); on approval promote exact G02 candidate/migration049 through existing workflow, verify and continue G03. Do not interpret absence of response as approval.",
   "sourceSnapshotCommit": "5a4a33f",
   "candidateVersion": "v2-g01-gallery-20261127-1",
   "tests": {
@@ -1030,5 +1030,5 @@
     "G01.2": "PASS10 behavior cases,6 scores,6 edited previews,219-state fit plus targeted6 final states; source/privacy/voice, axe contrast repair, preflight and verified protected release (gates/G01/refinement/RELEASE.md).",
     "G02 candidate": "PASS composed baseline: frontend70/backend74/operations7; PostgreSQL72; browser33(26+5+2); final root typecheck/build; independent SECURITY; exact canonical048-to049 local upgrade preserved state; old-image recovery; final exact-stack4 roles/public/settings smoke. D010 staging approval and production promotion pending."
   },
-  "candidateSourceCommit": "2829ccc925149c6229ea36527f234bb0c43ca86f"
+  "candidateSourceCommit": "6b32389baab84e46b12a51f0d60c65b61f6534ba"
 }

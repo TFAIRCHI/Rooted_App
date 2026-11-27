@@ -2,7 +2,7 @@
 
 Current gate: G02 BLOCKED. G00 and G01.1 COMPLETE; owner approval in design/APPROVAL-G01.1.md. Progress 17.6% verified / 14% deployed, 2/18 gates. Fixed18-gate/109-criterion denominator unchanged.
 
-Next: Resolve D010 using the verified no-new-Azure-cost staging-equivalent proposal; then promote exact G02 artifacts/migration049 via established workflow, verify and continue G03. All new features remain disabled.
+Next: Owner staging-equivalent approval requested explicitly (D010); on approval promote exact G02 candidate/migration049 through existing workflow, verify and continue G03. Do not interpret absence of response as approval.
 
 Protected preview: https://rooted-together.com/admin/design-preview. G01.2 applies explicit owner-requested simple wording, one-task screens and short Help. Original approved G01.1 source/manifests/captures retained. No general member modules or live-data simulations authorized in preview. Existing platform subject grant and MFA preserved.
 

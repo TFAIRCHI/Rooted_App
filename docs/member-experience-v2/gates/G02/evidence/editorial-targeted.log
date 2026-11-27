@@ -1,0 +1,28 @@
+oidc-provider WARNING: a quick start development-only in-memory adapter is used, you MUST change it in order to not lose all stateful provider data upon restart and to be able to share these between processes
+oidc-provider WARNING: quick start development-only signing keys are used, you are expected to provide your own in the configuration "jwks" property
+oidc-provider NOTICE: default ttl.Interaction function called, you SHOULD change it in order to define the expiration for Interaction artifacts.
+oidc-provider NOTICE: default ttl.Session function called, you SHOULD change it in order to define the expiration for Session artifacts.
+oidc-provider NOTICE: default ttl.Grant function called, you SHOULD change it in order to define the expiration for Grant artifacts.
+oidc-provider NOTICE: default ttl.AccessToken function called, you SHOULD change it in order to define the expiration for AccessToken artifacts.
+oidc-provider NOTICE: default ttl.IdToken function called, you SHOULD change it in order to define the expiration for IdToken artifacts.
+✔ existing administrators gain audited review grants; contributor authors and admin approves/publishes without authoring grants (3308.6888ms)
+✔ real local OIDC code+PKCE establishes separate fixture sessions; auth and CSRF boundaries hold (14.7722ms)
+✔ atomic idempotency replays committed draft; conflicting body and stale/missing ETags reject (400.2304ms)
+✔ self approval is denied and incomplete drafts cannot submit (171.4915ms)
+✔ content creation checks content capability independently of plan editing (196.3218ms)
+✔ explicit publish overrides the planned delivery time, pins old live bytes after edits, and deduplicates outbox effects (493.6637ms)
+✔ optional plan edit retains independent final content approval and schedule (1040.2307ms)
+✔ expired session and removed membership cannot authorize later requests (69.8513ms)
+✔ workspace applies the same assigned-draft read boundary as individual aggregate routes (414.731ms)
+✔ community is opt-in, comments require moderation, reports stay private, and edits return to review (2169.2556ms)
+✔ onboarding and subject-bound invitations preserve separate authority and forbid self-elevation (445.7457ms)
+✔ publication locks final authority until commit; a revocation committed first blocks publication (1267.135ms)
+✔ privacy exports isolate the subject and reviewed erasure removes live data without claiming immutable or external deletion (764.707ms)
+ℹ tests 13
+ℹ suites 0
+ℹ pass 13
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 14316.4248

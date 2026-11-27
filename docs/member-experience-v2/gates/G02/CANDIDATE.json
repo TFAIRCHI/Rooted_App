@@ -22,5 +22,6 @@
   "migration": "049_member_v2_foundation.sql",
   "newModules": "OFF",
   "productionMigrationRun": false,
-  "stagingApproval": false
+  "stagingApproval": false,
+  "sourceCommit": "6b32389baab84e46b12a51f0d60c65b61f6534ba"
 }

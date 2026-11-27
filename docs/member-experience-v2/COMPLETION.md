@@ -1,8 +1,8 @@
 # Completion report
 
-Updated UTC: 2026-11-27T16:02:00.634298+00:00
+Updated UTC: 2026-11-27T16:05:16.259537+00:00
 Current gate: G02 — BLOCKED
-Branch: initiative/member-v2-g00; candidate source 2829ccc925149c6229ea36527f234bb0c43ca86f; preserved snapshot5a4a33f.
+Branch: initiative/member-v2-g00; candidate source 6b32389baab84e46b12a51f0d60c65b61f6534ba; preserved snapshot5a4a33f.
 
 **Verified implementation: 17.6%; deployed completion: 14.0%; completed gates: 2/18.**
 
@@ -10,7 +10,7 @@ G00 protected report verified, including owner authenticated access. G01.1 expli
 
 [Open Development Preview Center](https://rooted-together.com/admin/design-preview).
 
-Next exact action: Resolve D010 using the verified no-new-Azure-cost staging-equivalent proposal; then promote exact G02 artifacts/migration049 via established workflow, verify and continue G03. All new features remain disabled.
+Next exact action: Owner staging-equivalent approval requested explicitly (D010); on approval promote exact G02 candidate/migration049 through existing workflow, verify and continue G03. Do not interpret absence of response as approval.
 
 | Gate | Weight | Status | Verified criteria | Owner | Release |
 |---|---:|---|---|---|---|

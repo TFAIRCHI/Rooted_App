@@ -1,0 +1,473 @@
+
+> gather-discipleship@1.1.1 test:integration
+> npm run test:integration --workspace=@gather/backend
+
+
+> @gather/backend@0.1.0 test:integration
+> tsx --test --test-concurrency=1 tests/integration/*.test.ts
+
+▶ production access sessions: persistent reading, verified MFA, account binding and revocation
+  ✔ email-only member login creates a persistent, private reading session (74.6237ms)
+  ✔ direct privileged API calls and owner onboarding require MFA, even after role promotion (27.5548ms)
+  ✔ member invitation succeeds without MFA; a privileged invitation cannot elevate it (39.8769ms)
+{"level":40,"time":1795776883428,"pid":25220,"hostname":"LAPTOP-K8CDQTDB","reqId":"req-u","event":"identity_token_verification_failed","access":"contributor","verificationCode":"claim_validation_failed","claim":"aud","reason":"check_failed","msg":"Identity token verification failed"}
+  ✔ failed or mismatched contributor verification preserves reading access (93.1477ms)
+  ✔ verified contributor login maps pairwise subjects to the same identity and rotates the session (41.9288ms)
+  ✔ MFA expiry removes workspace access while reading persists; logout revokes immediately (21.1062ms)
+✔ production access sessions: persistent reading, verified MFA, account binding and revocation (2248.6343ms)
+▶ Rooted member conversation, reach, answers, withdrawal and permanent history lifecycle
+  ✔ one final approval publishes without any plan approval and snapshots the member audience once (430.0232ms)
+  ✔ public link, anonymous reactions and reviewed named comments (253.8931ms)
+  ✔ reviewed public SMS creates one intent only for audited consent (173.2159ms)
+  ✔ unique member opens exclude previews and new members do not inflate the original audience percentage (94.1977ms)
+  ✔ questions stay private, clear attacks auto-decline and a posted contributor reply resolves the exact question (227.806ms)
+  ✔ reviewed privacy erasure reopens a question when its only published answer is removed (155.1344ms)
+  ✔ Dashboard metrics and engagement agree; member and foreign-tenant analytics stay protected (63.6459ms)
+  ✔ published artifacts forbid ordinary delete; withdrawal retains immutable history until explicitly confirmed admin Hard Delete (185.4351ms)
+  ✔ retention routine is tenant scoped and safe on a tenant without tracked publications (10.4825ms)
+✔ Rooted member conversation, reach, answers, withdrawal and permanent history lifecycle (3483.8879ms)
+✔ existing contributors regain publication permission without changing readers or inactive accounts (1236.6167ms)
+✔ co-writer review progress follows each current approval and resets on a new draft (5.7172ms)
+✔ co-writer with restricted PostgreSQL: private context, idempotency, grounding, adoption and limits (3437.2691ms)
+oidc-provider WARNING: a quick start development-only in-memory adapter is used, you MUST change it in order to not lose all stateful provider data upon restart and to be able to share these between processes
+oidc-provider WARNING: quick start development-only signing keys are used, you are expected to provide your own in the configuration "jwks" property
+✖ existing administrators gain audited review grants; contributor authors and admin approves/publishes without authoring grants (1178.6636ms)
+✖ real local OIDC code+PKCE establishes separate fixture sessions; auth and CSRF boundaries hold (1.5834ms)
+✖ atomic idempotency replays committed draft; conflicting body and stale/missing ETags reject (0.0935ms)
+✖ self approval is denied and incomplete drafts cannot submit (0.0486ms)
+✖ content creation checks content capability independently of plan editing (0.06ms)
+✖ explicit publish overrides the planned delivery time, pins old live bytes after edits, and deduplicates outbox effects (0.0444ms)
+✖ optional plan edit retains independent final content approval and schedule (0.0592ms)
+✖ expired session and removed membership cannot authorize later requests (0.0456ms)
+✖ workspace applies the same assigned-draft read boundary as individual aggregate routes (0.0522ms)
+✖ community is opt-in, comments require moderation, reports stay private, and edits return to review (0.0621ms)
+✖ onboarding and subject-bound invitations preserve separate authority and forbid self-elevation (0.0382ms)
+✖ publication locks final authority until commit; a revocation committed first blocks publication (0.0535ms)
+✖ privacy exports isolate the subject and reviewed erasure removes live data without claiming immutable or external deletion (0.0316ms)
+✔ email invitations bind one verified identity to two churches without cross-church access (2271.1038ms)
+✔ G02 isolated 048 upgrade, recovery, reapply, capability isolation, immutable history and concurrent exact versions (2094.4683ms)
+✔ G1A migrations install an empty real database, rerun without schema drift, and detect modified history (1344.9613ms)
+✔ G1A existing core schema upgrades through additive migrations without replacing stored tenant data (982.2619ms)
+✔ lifecycle migration preserves duplicate preflight and later permits independent shared-date studies (1232.7268ms)
+✔ demo login seeding preserves contributor assignments in disposable databases outside test NODE_ENV (1447.6916ms)
+✔ ministry groups persist people, overlapping memberships and scoped leadership under tenant RLS (5338.4464ms)
+▶ provider API + worker contracts with real isolated PostgreSQL and loopback provider HTTP
+  ✔ tenant/auth/CSRF and provider default-disabled gates do not fake connectivity (102.3409ms)
+  ✔ manual source upload, immutable version, review and provider budget setup persist (124.8253ms)
+  ✔ structured church guidance is versioned, immutable and tenant scoped (62.8315ms)
+  ✔ AI queued job uses real HTTP worker once, stores proposal and actual budget usage, explicit adoption creates draft (1360.9999ms)
+  ✔ PCO OAuth encrypted lifecycle, refresh, stable maps, source changes and raw webhook inbox deduplicate (3158.4342ms)
+  ✔ configured transcription sends multipart actual HTTP and persists an unreviewed source (481.2036ms)
+  ✔ reviewed sources outside the series cannot bypass canonical plan source dependencies (193.5547ms)
+  ✔ real editorial approvals/publication plus consent registry submits one SMS and reconciles signed callbacks (2981.6733ms)
+  ✔ dispatch rejects recipient removal and final-content approver or publisher revocation after enqueue (802.6948ms)
+  ✔ accepted but malformed SMS response becomes submission_unknown and is never blindly retried (287.1449ms)
+  ✔ unknown recipient zone and expired notification never reach the provider (428.3608ms)
+  ✔ disconnect performs remote revoke, clears encrypted tokens, and stops imports (204.2042ms)
+✔ provider API + worker contracts with real isolated PostgreSQL and loopback provider HTTP (16761.9217ms)
+✔ AC13 runtime connection is a nonowner without privileged bypass (1502.2088ms)
+✔ AC13 every tenant table forces RLS including secondary provider records (3.8505ms)
+✔ AC13/14 tenant membership is server checked and foreign rows remain hidden (66.8003ms)
+✔ AC13 cross-tenant writes, reassignment and existing-parent references fail (127.8103ms)
+✔ AC13 pooled connection loses context after commit, rollback and malformed context (21.1355ms)
+✔ AC13 runtime cannot create tables, truncate tenant data or alter policy (157.5288ms)
+✔ natural narration escapes study text and uses only the approved neural voice (14.2309ms)
+✔ published audio is generated once, budgeted, range-readable, isolated and revoked on withdrawal (2895.8268ms)
+✔ image tasks are tenant-scoped, idempotent, attach by revision, and use fake transport only (2895.4858ms)
+✔ members can read their church brand without workspace access; foreign tenants and theme writes remain protected (2362.985ms)
+✔ plan-only deletion is tenant authorized, idempotent, hides drafts, and frees the same-container date (520.9285ms)
+✔ no-op and assignment-only PUT retain approval; moving revises both calendars and cancels old schedules (473.0694ms)
+✔ ever-published studies require withdrawal, retain one immutable history, and admin purge removes the exact root graph (800.4461ms)
+✔ runtime SQL cannot delete roots, forge immutable purge context, or purge without admin authority (58.9285ms)
+✔ delete cancels reserved AI work and stale review requests; publication races cannot resurrect a deleted study (231.8074ms)
+✔ past-due final approval publishes immediately without requiring plan approval (202.4484ms)
+✔ AI drafts and selective adoption work without plan approval and reject withdrawal during generation (466.6254ms)
+✔ withdrawal serializes with provider claims, retains accepted-send evidence, and permits authenticated callbacks (757.0985ms)
+Study workflow claim failed 23514 exec_stmt_raise
+✔ guided workflow plans, resumes, stages and atomically saves complete private drafts (12643.3939ms)
+ℹ tests 72
+ℹ suites 0
+ℹ pass 59
+ℹ fail 13
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 104954.4745
+
+✖ failing tests:
+
+test at tests\integration\editorial.test.ts:99:1
+✖ existing administrators gain audited review grants; contributor authors and admin approves/publishes without authoring grants (1178.6636ms)
+  error: database "gather_editorial_694a5ec5c6c74aea9a15c7d1574991da" does not exist
+      at C:\Users\tyler\Documents\Rooted_App_member_v2_g00\node_modules\pg-pool\index.js:45:11
+      at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+      at async Database.assertRuntime (C:\Users\tyler\Documents\Rooted_App_member_v2_g00\backend\src\infrastructure\database.ts:16:20)
+      at async buildApp (C:\Users\tyler\Documents\Rooted_App_member_v2_g00\backend\src\app.ts:31:3)
+      at async TestContext.<anonymous> (C:\Users\tyler\Documents\Rooted_App_member_v2_g00\backend\tests\integration\editorial.test.ts:41:7)
+      at async TestHook.run (node:internal/test_runner/test:1113:7) {
+    length: 135,
+    severity: 'FATAL',
+    code: '3D000',
+    detail: undefined,
+    hint: undefined,
+    position: undefined,
+    internalPosition: undefined,
+    internalQuery: undefined,
+    where: undefined,
+    schema: undefined,
+    table: undefined,
+    column: undefined,
+    dataType: undefined,
+    constraint: undefined,
+    file: 'postinit.c',
+    line: '1050',
+    routine: 'InitPostgres'
+  }
+
+test at tests\integration\editorial.test.ts:132:1
+✖ real local OIDC code+PKCE establishes separate fixture sessions; auth and CSRF boundaries hold (1.5834ms)
+  error: database "gather_editorial_694a5ec5c6c74aea9a15c7d1574991da" does not exist
+      at C:\Users\tyler\Documents\Rooted_App_member_v2_g00\node_modules\pg-pool\index.js:45:11
+      at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+      at async Database.assertRuntime (C:\Users\tyler\Documents\Rooted_App_member_v2_g00\backend\src\infrastructure\database.ts:16:20)
+      at async buildApp (C:\Users\tyler\Documents\Rooted_App_member_v2_g00\backend\src\app.ts:31:3)
+      at async TestContext.<anonymous> (C:\Users\tyler\Documents\Rooted_App_member_v2_g00\backend\tests\integration\editorial.test.ts:41:7)
+      at async TestHook.run (node:internal/test_runner/test:1113:7) {
+    length: 135,
+    severity: 'FATAL',
+    code: '3D000',
+    detail: undefined,
+    hint: undefined,
+    position: undefined,
+    internalPosition: undefined,
+    internalQuery: undefined,
+    where: undefined,
+    schema: undefined,
+    table: undefined,
+    column: undefined,
+    dataType: undefined,
+    constraint: undefined,
+    file: 'postinit.c',
+    line: '1050',
+    routine: 'InitPostgres'
+  }
+
+test at tests\integration\editorial.test.ts:141:1
+✖ atomic idempotency replays committed draft; conflicting body and stale/missing ETags reject (0.0935ms)
+  error: database "gather_editorial_694a5ec5c6c74aea9a15c7d1574991da" does not exist
+      at C:\Users\tyler\Documents\Rooted_App_member_v2_g00\node_modules\pg-pool\index.js:45:11
+      at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+      at async Database.assertRuntime (C:\Users\tyler\Documents\Rooted_App_member_v2_g00\backend\src\infrastructure\database.ts:16:20)
+      at async buildApp (C:\Users\tyler\Documents\Rooted_App_member_v2_g00\backend\src\app.ts:31:3)
+      at async TestContext.<anonymous> (C:\Users\tyler\Documents\Rooted_App_member_v2_g00\backend\tests\integration\editorial.test.ts:41:7)
+      at async TestHook.run (node:internal/test_runner/test:1113:7) {
+    length: 135,
+    severity: 'FATAL',
+    code: '3D000',
+    detail: undefined,
+    hint: undefined,
+    position: undefined,
+    internalPosition: undefined,
+    internalQuery: undefined,
+    where: undefined,
+    schema: undefined,
+    table: undefined,
+    column: undefined,
+    dataType: undefined,
+    constraint: undefined,
+    file: 'postinit.c',
+    line: '1050',
+    routine: 'InitPostgres'
+  }
+
+test at tests\integration\editorial.test.ts:150:1
+✖ self approval is denied and incomplete drafts cannot submit (0.0486ms)
+  error: database "gather_editorial_694a5ec5c6c74aea9a15c7d1574991da" does not exist
+      at C:\Users\tyler\Documents\Rooted_App_member_v2_g00\node_modules\pg-pool\index.js:45:11
+      at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+      at async Database.assertRuntime (C:\Users\tyler\Documents\Rooted_App_member_v2_g00\backend\src\infrastructure\database.ts:16:20)
+      at async buildApp (C:\Users\tyler\Documents\Rooted_App_member_v2_g00\backend\src\app.ts:31:3)
+      at async TestContext.<anonymous> (C:\Users\tyler\Documents\Rooted_App_member_v2_g00\backend\tests\integration\editorial.test.ts:41:7)
+      at async TestHook.run (node:internal/test_runner/test:1113:7) {
+    length: 135,
+    severity: 'FATAL',
+    code: '3D000',
+    detail: undefined,
+    hint: undefined,
+    position: undefined,
+    internalPosition: undefined,
+    internalQuery: undefined,
+    where: undefined,
+    schema: undefined,
+    table: undefined,
+    column: undefined,
+    dataType: undefined,
+    constraint: undefined,
+    file: 'postinit.c',
+    line: '1050',
+    routine: 'InitPostgres'
+  }
+
+test at tests\integration\editorial.test.ts:159:1
+✖ content creation checks content capability independently of plan editing (0.06ms)
+  error: database "gather_editorial_694a5ec5c6c74aea9a15c7d1574991da" does not exist
+      at C:\Users\tyler\Documents\Rooted_App_member_v2_g00\node_modules\pg-pool\index.js:45:11
+      at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+      at async Database.assertRuntime (C:\Users\tyler\Documents\Rooted_App_member_v2_g00\backend\src\infrastructure\database.ts:16:20)
+      at async buildApp (C:\Users\tyler\Documents\Rooted_App_member_v2_g00\backend\src\app.ts:31:3)
+      at async TestContext.<anonymous> (C:\Users\tyler\Documents\Rooted_App_member_v2_g00\backend\tests\integration\editorial.test.ts:41:7)
+      at async TestHook.run (node:internal/test_runner/test:1113:7) {
+    length: 135,
+    severity: 'FATAL',
+    code: '3D000',
+    detail: undefined,
+    hint: undefined,
+    position: undefined,
+    internalPosition: undefined,
+    internalQuery: undefined,
+    where: undefined,
+    schema: undefined,
+    table: undefined,
+    column: undefined,
+    dataType: undefined,
+    constraint: undefined,
+    file: 'postinit.c',
+    line: '1050',
+    routine: 'InitPostgres'
+  }
+
+test at tests\integration\editorial.test.ts:167:1
+✖ explicit publish overrides the planned delivery time, pins old live bytes after edits, and deduplicates outbox effects (0.0444ms)
+  error: database "gather_editorial_694a5ec5c6c74aea9a15c7d1574991da" does not exist
+      at C:\Users\tyler\Documents\Rooted_App_member_v2_g00\node_modules\pg-pool\index.js:45:11
+      at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+      at async Database.assertRuntime (C:\Users\tyler\Documents\Rooted_App_member_v2_g00\backend\src\infrastructure\database.ts:16:20)
+      at async buildApp (C:\Users\tyler\Documents\Rooted_App_member_v2_g00\backend\src\app.ts:31:3)
+      at async TestContext.<anonymous> (C:\Users\tyler\Documents\Rooted_App_member_v2_g00\backend\tests\integration\editorial.test.ts:41:7)
+      at async TestHook.run (node:internal/test_runner/test:1113:7) {
+    length: 135,
+    severity: 'FATAL',
+    code: '3D000',
+    detail: undefined,
+    hint: undefined,
+    position: undefined,
+    internalPosition: undefined,
+    internalQuery: undefined,
+    where: undefined,
+    schema: undefined,
+    table: undefined,
+    column: undefined,
+    dataType: undefined,
+    constraint: undefined,
+    file: 'postinit.c',
+    line: '1050',
+    routine: 'InitPostgres'
+  }
+
+test at tests\integration\editorial.test.ts:180:1
+✖ optional plan edit retains independent final content approval and schedule (0.0592ms)
+  error: database "gather_editorial_694a5ec5c6c74aea9a15c7d1574991da" does not exist
+      at C:\Users\tyler\Documents\Rooted_App_member_v2_g00\node_modules\pg-pool\index.js:45:11
+      at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+      at async Database.assertRuntime (C:\Users\tyler\Documents\Rooted_App_member_v2_g00\backend\src\infrastructure\database.ts:16:20)
+      at async buildApp (C:\Users\tyler\Documents\Rooted_App_member_v2_g00\backend\src\app.ts:31:3)
+      at async TestContext.<anonymous> (C:\Users\tyler\Documents\Rooted_App_member_v2_g00\backend\tests\integration\editorial.test.ts:41:7)
+      at async TestHook.run (node:internal/test_runner/test:1113:7) {
+    length: 135,
+    severity: 'FATAL',
+    code: '3D000',
+    detail: undefined,
+    hint: undefined,
+    position: undefined,
+    internalPosition: undefined,
+    internalQuery: undefined,
+    where: undefined,
+    schema: undefined,
+    table: undefined,
+    column: undefined,
+    dataType: undefined,
+    constraint: undefined,
+    file: 'postinit.c',
+    line: '1050',
+    routine: 'InitPostgres'
+  }
+
+test at tests\integration\editorial.test.ts:189:1
+✖ expired session and removed membership cannot authorize later requests (0.0456ms)
+  error: database "gather_editorial_694a5ec5c6c74aea9a15c7d1574991da" does not exist
+      at C:\Users\tyler\Documents\Rooted_App_member_v2_g00\node_modules\pg-pool\index.js:45:11
+      at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+      at async Database.assertRuntime (C:\Users\tyler\Documents\Rooted_App_member_v2_g00\backend\src\infrastructure\database.ts:16:20)
+      at async buildApp (C:\Users\tyler\Documents\Rooted_App_member_v2_g00\backend\src\app.ts:31:3)
+      at async TestContext.<anonymous> (C:\Users\tyler\Documents\Rooted_App_member_v2_g00\backend\tests\integration\editorial.test.ts:41:7)
+      at async TestHook.run (node:internal/test_runner/test:1113:7) {
+    length: 135,
+    severity: 'FATAL',
+    code: '3D000',
+    detail: undefined,
+    hint: undefined,
+    position: undefined,
+    internalPosition: undefined,
+    internalQuery: undefined,
+    where: undefined,
+    schema: undefined,
+    table: undefined,
+    column: undefined,
+    dataType: undefined,
+    constraint: undefined,
+    file: 'postinit.c',
+    line: '1050',
+    routine: 'InitPostgres'
+  }
+
+test at tests\integration\editorial.test.ts:197:1
+✖ workspace applies the same assigned-draft read boundary as individual aggregate routes (0.0522ms)
+  error: database "gather_editorial_694a5ec5c6c74aea9a15c7d1574991da" does not exist
+      at C:\Users\tyler\Documents\Rooted_App_member_v2_g00\node_modules\pg-pool\index.js:45:11
+      at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+      at async Database.assertRuntime (C:\Users\tyler\Documents\Rooted_App_member_v2_g00\backend\src\infrastructure\database.ts:16:20)
+      at async buildApp (C:\Users\tyler\Documents\Rooted_App_member_v2_g00\backend\src\app.ts:31:3)
+      at async TestContext.<anonymous> (C:\Users\tyler\Documents\Rooted_App_member_v2_g00\backend\tests\integration\editorial.test.ts:41:7)
+      at async TestHook.run (node:internal/test_runner/test:1113:7) {
+    length: 135,
+    severity: 'FATAL',
+    code: '3D000',
+    detail: undefined,
+    hint: undefined,
+    position: undefined,
+    internalPosition: undefined,
+    internalQuery: undefined,
+    where: undefined,
+    schema: undefined,
+    table: undefined,
+    column: undefined,
+    dataType: undefined,
+    constraint: undefined,
+    file: 'postinit.c',
+    line: '1050',
+    routine: 'InitPostgres'
+  }
+
+test at tests\integration\editorial.test.ts:210:1
+✖ community is opt-in, comments require moderation, reports stay private, and edits return to review (0.0621ms)
+  error: database "gather_editorial_694a5ec5c6c74aea9a15c7d1574991da" does not exist
+      at C:\Users\tyler\Documents\Rooted_App_member_v2_g00\node_modules\pg-pool\index.js:45:11
+      at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+      at async Database.assertRuntime (C:\Users\tyler\Documents\Rooted_App_member_v2_g00\backend\src\infrastructure\database.ts:16:20)
+      at async buildApp (C:\Users\tyler\Documents\Rooted_App_member_v2_g00\backend\src\app.ts:31:3)
+      at async TestContext.<anonymous> (C:\Users\tyler\Documents\Rooted_App_member_v2_g00\backend\tests\integration\editorial.test.ts:41:7)
+      at async TestHook.run (node:internal/test_runner/test:1113:7) {
+    length: 135,
+    severity: 'FATAL',
+    code: '3D000',
+    detail: undefined,
+    hint: undefined,
+    position: undefined,
+    internalPosition: undefined,
+    internalQuery: undefined,
+    where: undefined,
+    schema: undefined,
+    table: undefined,
+    column: undefined,
+    dataType: undefined,
+    constraint: undefined,
+    file: 'postinit.c',
+    line: '1050',
+    routine: 'InitPostgres'
+  }
+
+test at tests\integration\editorial.test.ts:242:1
+✖ onboarding and subject-bound invitations preserve separate authority and forbid self-elevation (0.0382ms)
+  error: database "gather_editorial_694a5ec5c6c74aea9a15c7d1574991da" does not exist
+      at C:\Users\tyler\Documents\Rooted_App_member_v2_g00\node_modules\pg-pool\index.js:45:11
+      at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+      at async Database.assertRuntime (C:\Users\tyler\Documents\Rooted_App_member_v2_g00\backend\src\infrastructure\database.ts:16:20)
+      at async buildApp (C:\Users\tyler\Documents\Rooted_App_member_v2_g00\backend\src\app.ts:31:3)
+      at async TestContext.<anonymous> (C:\Users\tyler\Documents\Rooted_App_member_v2_g00\backend\tests\integration\editorial.test.ts:41:7)
+      at async TestHook.run (node:internal/test_runner/test:1113:7) {
+    length: 135,
+    severity: 'FATAL',
+    code: '3D000',
+    detail: undefined,
+    hint: undefined,
+    position: undefined,
+    internalPosition: undefined,
+    internalQuery: undefined,
+    where: undefined,
+    schema: undefined,
+    table: undefined,
+    column: undefined,
+    dataType: undefined,
+    constraint: undefined,
+    file: 'postinit.c',
+    line: '1050',
+    routine: 'InitPostgres'
+  }
+
+test at tests\integration\editorial.test.ts:274:1
+✖ publication locks final authority until commit; a revocation committed first blocks publication (0.0535ms)
+  error: database "gather_editorial_694a5ec5c6c74aea9a15c7d1574991da" does not exist
+      at C:\Users\tyler\Documents\Rooted_App_member_v2_g00\node_modules\pg-pool\index.js:45:11
+      at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+      at async Database.assertRuntime (C:\Users\tyler\Documents\Rooted_App_member_v2_g00\backend\src\infrastructure\database.ts:16:20)
+      at async buildApp (C:\Users\tyler\Documents\Rooted_App_member_v2_g00\backend\src\app.ts:31:3)
+      at async TestContext.<anonymous> (C:\Users\tyler\Documents\Rooted_App_member_v2_g00\backend\tests\integration\editorial.test.ts:41:7)
+      at async TestHook.run (node:internal/test_runner/test:1113:7) {
+    length: 135,
+    severity: 'FATAL',
+    code: '3D000',
+    detail: undefined,
+    hint: undefined,
+    position: undefined,
+    internalPosition: undefined,
+    internalQuery: undefined,
+    where: undefined,
+    schema: undefined,
+    table: undefined,
+    column: undefined,
+    dataType: undefined,
+    constraint: undefined,
+    file: 'postinit.c',
+    line: '1050',
+    routine: 'InitPostgres'
+  }
+
+test at tests\integration\editorial.test.ts:291:1
+✖ privacy exports isolate the subject and reviewed erasure removes live data without claiming immutable or external deletion (0.0316ms)
+  error: database "gather_editorial_694a5ec5c6c74aea9a15c7d1574991da" does not exist
+      at C:\Users\tyler\Documents\Rooted_App_member_v2_g00\node_modules\pg-pool\index.js:45:11
+      at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+      at async Database.assertRuntime (C:\Users\tyler\Documents\Rooted_App_member_v2_g00\backend\src\infrastructure\database.ts:16:20)
+      at async buildApp (C:\Users\tyler\Documents\Rooted_App_member_v2_g00\backend\src\app.ts:31:3)
+      at async TestContext.<anonymous> (C:\Users\tyler\Documents\Rooted_App_member_v2_g00\backend\tests\integration\editorial.test.ts:41:7)
+      at async TestHook.run (node:internal/test_runner/test:1113:7) {
+    length: 135,
+    severity: 'FATAL',
+    code: '3D000',
+    detail: undefined,
+    hint: undefined,
+    position: undefined,
+    internalPosition: undefined,
+    internalQuery: undefined,
+    where: undefined,
+    schema: undefined,
+    table: undefined,
+    column: undefined,
+    dataType: undefined,
+    constraint: undefined,
+    file: 'postinit.c',
+    line: '1050',
+    routine: 'InitPostgres'
+  }
+npm error Lifecycle script `test:integration` failed with error:
+npm error code 1
+npm error path C:\Users\tyler\Documents\Rooted_App_member_v2_g00\backend
+npm error workspace @gather/backend@0.1.0
+npm error location C:\Users\tyler\Documents\Rooted_App_member_v2_g00\backend
+npm error command failed
+npm error command C:\WINDOWS\system32\cmd.exe /d /s /c tsx --test --test-concurrency=1 tests/integration/*.test.ts
+Exception: C:\Users\tyler\Documents\Rooted_App_member_v2_g00\docs\member-experience-v2\gates\G02\run-isolated.ps1:29
+Line |
+  29 |  if ($LASTEXITCODE -ne 0) { throw "G02 isolated $Batch batch failed" }
+     |                             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+     | G02 isolated baseline batch failed

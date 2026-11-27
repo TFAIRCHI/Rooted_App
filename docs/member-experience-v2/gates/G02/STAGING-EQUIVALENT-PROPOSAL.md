@@ -1,5 +1,7 @@
 # D010 — concrete isolated staging equivalent
 
+Source candidate: 6b32389baab84e46b12a51f0d60c65b61f6534ba.
+
 Recommendation: approve the verified local Docker deployment as the G02 staging equivalent allowed by master §11. No dedicated hosted staging target was found. Existing production preview remains exclusively the protected Azure /admin/design-preview. No new Azure resource or recurring Azure cost is proposed.
 
 Reviewable local deployment: http://127.0.0.1:3322, accessible on this computer only. Separate API/rollback ports4402/4403 and PostgreSQL54349 also bind127.0.0.1. A private, labelled Docker network supplies rooted-api:80 to preserve the immutable frontend's baked proxy routing. Dedicated staging database name is recorded in evidence/local-stage-state.json; it contains only two synthetic churches and existing development fixture accounts. It has no production database connection, production credentials, real church scores/content/schedules or external provider access.
