@@ -1,6 +1,6 @@
 {
   "version": "v2-g02-foundation-20261127-2",
-  "status": "VERIFIED_LOCAL_CANDIDATE_PENDING_D010",
+  "status": "INVALIDATED_FOR_PROMOTION_AFTER_PREVIEW_ROLLBACK",
   "backendImageId": "sha256:873ec0348be4faf076602ce9b9b361bc9c7090dc7081d55c321b4eb1def032e6",
   "frontendImageId": "sha256:2f4834431cdf71079b4d01e66e1a62851702f89c62a76882e35f438e57bfdad6",
   "sourceHashes": {
@@ -23,5 +23,6 @@
   "newModules": "OFF",
   "productionMigrationRun": false,
   "stagingApproval": false,
-  "sourceCommit": "6b32389baab84e46b12a51f0d60c65b61f6534ba"
+  "sourceCommit": "6b32389baab84e46b12a51f0d60c65b61f6534ba",
+  "promotionHold": "Contains rejected G01.2 preview; rebuild/reverify from restored G01.1 before renewed proposal"
 }

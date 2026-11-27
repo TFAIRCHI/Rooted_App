@@ -13,7 +13,7 @@ lines = [
     f"Current gate: {data['currentGate']} — {next(g['status'] for g in data['gates'] if g['id'] == data['currentGate'])}",
     f"Branch: initiative/member-v2-g00; candidate source {data.get('candidateSourceCommit','bb7a995')}; preserved snapshot5a4a33f.", '',
     f"**Verified implementation: {progress:.1f}%; deployed completion: {data['deployedCompletionPercent']:.1f}%; completed gates: {data['deploymentCount']}/18.**", '',
-    'G00 protected report verified. Current G01.2 explicitly REJECTED; G01 reopened, rollback target pending. G02 remains local only and all further rollout is on hold. Previous G01.1 approval is historical.', '',
+    'G01.1 restored and verified at owner request. G01.2 rejected and rolled back. Further rollout remains on hold; G02 is local only and its prior artifacts must be rebuilt before promotion.', '',
     '[Open Development Preview Center](https://rooted-together.com/admin/design-preview).', '',
     f"Next exact action: {data['nextAction']}", '',
     '| Gate | Weight | Status | Verified criteria | Owner | Release |',
@@ -26,7 +26,7 @@ for gate in data['gates']:
 lines += ['', 'Delivered: repository/cloud inventory, frozen ledger/26-role registry/scoped packets, deployed protected discovery center, one immutable platform access binding independent of church roles. Existing church roles and member functionality preserved.', '',
           'Tests and verification:']
 lines += [f'- {name}: {result}' for name, result in data['tests'].items()]
-lines += ['', 'Current decision: D013 owner rejected G01.2; select previous gallery or G00 report-only restoration. D010 staging request is superseded by rollback/design review. No scope waived.', '',
+lines += ['', 'D013 requested rollback COMPLETE: original G01.1 images restored. Remaining refinement direction and D010 staging decision unresolved; no scope waived.', '',
           'Release evidence: gates/G01/RELEASE.md records accepted G01.1; gates/G01/refinement records the owner-directed G01.2 checks and release when verified. Worker and public member experience preserved. No rollback invoked.', '',
           'Remaining: finish owner-directed refinement and G02–G17 full production scope. Six isolated specialist game/editor prototypes are not counted as production game releases. Required staging and owner policy decisions cannot be silently bypassed.']
 (root / 'COMPLETION.md').write_text('\n'.join(lines) + '\n', encoding='utf-8')

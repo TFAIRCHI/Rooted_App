@@ -1,7 +1,7 @@
 {
   "baselineVersion": "1.0",
   "currentGate": "G01",
-  "updatedAtUtc": "2026-11-27T17:07:56.995325+00:00",
+  "updatedAtUtc": "2026-11-27T17:15:03.439315+00:00",
   "branch": "initiative/member-v2-g00",
   "baselineCommit": "bd4ec7b1d81b47cc6d295b6b3f5a4b9bb755d908",
   "verifiedImplementationPercent": 16.2,
@@ -217,15 +217,22 @@
           "frontendDigest": "sha256:91671518ea55892512b58eb0d58ffabf7d8e813aab15419b48f7328a8fd8ab26",
           "requiredDeploymentVerified": true,
           "evidence": "gates/G01/refinement/RELEASE.md"
+        },
+        {
+          "version": "G01.1 restoration",
+          "apiRevision": "rooted-api--g011-restore-1127",
+          "frontendRevision": "rooted-frontend-centralus--g011-restore-1127",
+          "requiredDeploymentVerified": true,
+          "evidence": "gates/G01/rollback/RELEASE.md"
         }
       ],
       "blockers": [
-        "D013: owner rejected current G01.2; rollback target selection and renewed design approval required"
+        "G01.1 restored per owner; additional refinement expectations remain unresolved; no further rollout authorized from rejected G01.2"
       ],
       "pilotEnabled": false,
       "refinement": {
         "version": "G01.2",
-        "status": "REJECTED",
+        "status": "ROLLED_BACK",
         "authorization": "Owner requested plain-language, one-task screens and Help before G02",
         "evidence": "gates/G01/refinement/RELEASE.md"
       }
@@ -294,8 +301,9 @@
       ],
       "deployments": [],
       "blockers": [
-        "D013: current design rejected; dependent rollout hold",
-        "D010: staging-equivalent approval unresolved; prior request superseded by rollback review"
+        "Owner review/rollout hold after G01.2 rejection",
+        "Existing G02 artifacts contain rejected preview and must be rebuilt/restaged before any promotion",
+        "D010 staging-equivalent decision remains unresolved"
       ],
       "pilotEnabled": false
     },
@@ -1011,7 +1019,7 @@
       "pilotEnabled": false
     }
   ],
-  "nextAction": "Resolve owner rollback destination: previous G01.1 gallery or G00 report-only preview. No rollback executed, no further promotion. Record current design rejection and verify chosen restoration before renewed design review.",
+  "nextAction": "Owner reviews restored G01.1 and supplies direction for remaining refinement. Rollback COMPLETE. Do not promote stale G02 artifacts or reintroduce G01.2; rebuild/restage only when work resumes and resolve D010 before promotion.",
   "sourceSnapshotCommit": "5a4a33f",
   "candidateVersion": "v2-g01-gallery-20261127-1",
   "tests": {
@@ -1035,13 +1043,16 @@
     "g01Security": "PASS independent source review, strict local-voice guards, unchanged immutable-identity/MFA boundary; no live domain/provider mutations",
     "g01Production": "PASS exact digest revisions Healthy/latestReady/100%; readiness200; guest API401/page contains no gallery; no-store/noindex; old home/church/reader200; auth flags unchanged",
     "G01.2": "PASS10 behavior cases,6 scores,6 edited previews,219-state fit plus targeted6 final states; source/privacy/voice, axe contrast repair, preflight and verified protected release (gates/G01/refinement/RELEASE.md).",
-    "G02 candidate": "PASS composed baseline: frontend70/backend74/operations7; PostgreSQL72; browser33(26+5+2); final root typecheck/build; independent SECURITY; exact canonical048-to049 local upgrade preserved state; old-image recovery; final exact-stack4 roles/public/settings smoke. D010 staging approval and production promotion pending."
+    "G02 candidate": "PASS composed baseline: frontend70/backend74/operations7; PostgreSQL72; browser33(26+5+2); final root typecheck/build; independent SECURITY; exact canonical048-to049 local upgrade preserved state; old-image recovery; final exact-stack4 roles/public/settings smoke. D010 staging approval and production promotion pending.",
+    "G01 rollback": "PASS both original G01.1 digests restored; Healthy/latestReady/100%; readiness200/expected runtime hash; grant1 unchanged; production auth/public-reader smoke; targeted3 tests and root typecheck."
   },
   "candidateSourceCommit": "6b32389baab84e46b12a51f0d60c65b61f6534ba",
   "latestDesignDecision": {
-    "version": "G01.2",
-    "status": "REJECTED",
-    "evidence": "design/REJECTION-G01.2.md",
-    "rollback": "TARGET_SELECTION_PENDING; not executed"
-  }
+    "version": "G01.1",
+    "status": "ROLLED_BACK_TO_G01.1",
+    "rejectedVersion": "G01.2",
+    "evidence": "gates/G01/rollback/RELEASE.md",
+    "rollback": "COMPLETE; both original immutable images restored and verified"
+  },
+  "rolloutHold": true
 }

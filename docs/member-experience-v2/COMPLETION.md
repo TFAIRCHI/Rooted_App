@@ -1,21 +1,21 @@
 # Completion report
 
-Updated UTC: 2026-11-27T17:07:56.995325+00:00
+Updated UTC: 2026-11-27T17:15:03.439315+00:00
 Current gate: G01 — BLOCKED
 Branch: initiative/member-v2-g00; candidate source 6b32389baab84e46b12a51f0d60c65b61f6534ba; preserved snapshot5a4a33f.
 
 **Verified implementation: 16.2%; deployed completion: 4.0%; completed gates: 1/18.**
 
-G00 protected report verified. Current G01.2 explicitly REJECTED; G01 reopened, rollback target pending. G02 remains local only and all further rollout is on hold. Previous G01.1 approval is historical.
+G01.1 restored and verified at owner request. G01.2 rejected and rolled back. Further rollout remains on hold; G02 is local only and its prior artifacts must be rebuilt before promotion.
 
 [Open Development Preview Center](https://rooted-together.com/admin/design-preview).
 
-Next exact action: Resolve owner rollback destination: previous G01.1 gallery or G00 report-only preview. No rollback executed, no further promotion. Record current design rejection and verify chosen restoration before renewed design review.
+Next exact action: Owner reviews restored G01.1 and supplies direction for remaining refinement. Rollback COMPLETE. Do not promote stale G02 artifacts or reintroduce G01.2; rebuild/restage only when work resumes and resolve D010 before promotion.
 
 | Gate | Weight | Status | Verified criteria | Owner | Release |
 |---|---:|---|---|---|---|
 | G00 | 4 | COMPLETE | 6/6 | DISCOVERY / ORCH / RELEASE. Read-only investigation before production changes. | verified protected report |
-| G01 | 10 | BLOCKED | 6/7 | HOME-UX / DESIGN-SYSTEM / ADMIN-UX / GAME-DIRECTOR, specialists + VISUAL-QA. | G01.1 verified and approved; refinement REJECTED |
+| G01 | 10 | BLOCKED | 6/7 | HOME-UX / DESIGN-SYSTEM / ADMIN-UX / GAME-DIRECTOR, specialists + VISUAL-QA. | G01.1 verified and approved; refinement ROLLED_BACK |
 | G02 | 6 | BLOCKED | 3/5 | DATA / IDENTITY / SECURITY / RELEASE. Depends on G01 and resolved security/architecture decisions. | none |
 | G03 | 6 | NOT_STARTED | 0/5 | HOME-UX / ADMIN-UX / DESIGN-SYSTEM. | none |
 | G04 | 6 | NOT_STARTED | 0/5 | STUDY-UX / CONTENT. | none |
@@ -52,8 +52,9 @@ Tests and verification:
 - g01Production: PASS exact digest revisions Healthy/latestReady/100%; readiness200; guest API401/page contains no gallery; no-store/noindex; old home/church/reader200; auth flags unchanged
 - G01.2: PASS10 behavior cases,6 scores,6 edited previews,219-state fit plus targeted6 final states; source/privacy/voice, axe contrast repair, preflight and verified protected release (gates/G01/refinement/RELEASE.md).
 - G02 candidate: PASS composed baseline: frontend70/backend74/operations7; PostgreSQL72; browser33(26+5+2); final root typecheck/build; independent SECURITY; exact canonical048-to049 local upgrade preserved state; old-image recovery; final exact-stack4 roles/public/settings smoke. D010 staging approval and production promotion pending.
+- G01 rollback: PASS both original G01.1 digests restored; Healthy/latestReady/100%; readiness200/expected runtime hash; grant1 unchanged; production auth/public-reader smoke; targeted3 tests and root typecheck.
 
-Current decision: D013 owner rejected G01.2; select previous gallery or G00 report-only restoration. D010 staging request is superseded by rollback/design review. No scope waived.
+D013 requested rollback COMPLETE: original G01.1 images restored. Remaining refinement direction and D010 staging decision unresolved; no scope waived.
 
 Release evidence: gates/G01/RELEASE.md records accepted G01.1; gates/G01/refinement records the owner-directed G01.2 checks and release when verified. Worker and public member experience preserved. No rollback invoked.
 

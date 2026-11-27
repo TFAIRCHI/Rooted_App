@@ -4,6 +4,16 @@ root=Path(__file__).parent
 ledger=json.loads((root/'completion.json').read_text(encoding='utf-8'))
 current=next(g for g in ledger['gates'] if g['id']==ledger['currentGate'])
 
+if ledger.get('latestDesignDecision',{}).get('status')=='ROLLED_BACK_TO_G01.1':
+    (root/'START_HERE.md').write_text("""# Resume initiative — G01.1 restored
+
+Owner selected G01.1 rollback. Both original immutable images are restored at /admin/design-preview, Healthy/latestReady/100%. Rollback COMPLETE; see gates/G01/rollback/RELEASE.md. Access/MFA/worker/member data unchanged; no production049 migration.
+
+Current work remains on hold pending owner direction about remaining refinement expectations. G01.2 is rejected, archived and no longer served; source preview restored from b272c0c. Do not reintroduce it or treat rollback permission as renewed design/rollout approval. Original G01.1 approval remains preserved.
+
+G02 code exists locally, but its prior images contain rejected preview and are INVALIDATED for promotion. Rebuild/restage from restored source before any renewed proposal; D010 staging-equivalent approval still required. Read completion.json/latest decision, rollback RELEASE, design/REJECTION-G01.2.md and G02/CANDIDATE.json. Preserve original main dirty source; authoritative initiative worktree Rooted_App_member_v2_g00. No further deployment until owner direction.
+""",encoding='utf-8')
+    print('Wrote verified rollback restart packet'); raise SystemExit(0)
 if ledger.get('latestDesignDecision',{}).get('status')=='REJECTED':
     (root/'START_HERE.md').write_text("""# Resume initiative — owner rejected current preview
 
@@ -13,7 +23,7 @@ NEXT: owner selects previous G01.1 gallery or G00 report-only restoration. See d
 
 G02 exists only as a local candidate; production049 has not run. Prior G01.1 approval is historical. Do not mark G01 complete based on that older approval while current design is rejected. completion.json is authoritative. Current isolated worktree C:/Users/tyler/Documents/Rooted_App_member_v2_g00; main dirty app source preserved, initiative docs mirrored.
 """,encoding='utf-8')
-    raise SystemExit('Wrote rejection/rollback decision restart packet')
+    print('Wrote rejection/rollback decision restart packet'); raise SystemExit(0)
 
 text=f"""# Resume initiative
 

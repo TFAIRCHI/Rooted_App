@@ -1435,8 +1435,8 @@
   "approvalEvidence": "design/APPROVAL-G01.1.md",
   "frozenOriginal": "design/manifests/G01.1.json",
   "refinement": "G01.2 owner-directed wording/task layout; evidence recorded separately",
-  "currentDeployedVersion": "G01.2",
-  "currentDeployedApproval": "REJECTED",
+  "currentDeployedVersion": "G01.1",
+  "currentDeployedApproval": "Original baseline restored at owner request; further refinement/rollout on hold",
   "rolloutHold": true,
-  "latestOwnerDecision": "design/REJECTION-G01.2.md"
+  "latestOwnerDecision": "gates/G01/rollback/RELEASE.md"
 }
