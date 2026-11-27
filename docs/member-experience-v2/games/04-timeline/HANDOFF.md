@@ -1,5 +1,26 @@
 # TIMELINE G01 handoff
 
+## G01.2 focused Help fit repair
+
+Independent parent QA measured Help → About this demo (`sources`) at 908px in the 320×844 viewport after shared spacing repairs; other Timeline states passed. Split its existing four paragraphs into two native selector topics: About this demo (`sources`) retains biblical sources and review disclosures; Editing and versions (`editing`) retains original/playing versions, local-only unpublished edits, editor instructions, and active-turn isolation. All existing text is preserved. Gameplay, editor logic, CSS, and 44px controls are unchanged. Parent should recheck these two topics on the exact artifact; this role did not run a build or browser.
+
+Focused lint: `node node_modules/eslint/bin/eslint.js frontend/components/design-preview/timeline.tsx` — PASS, exit 0, no output. Source is frozen for parent verification.
+
+## Owner-approved G01.1 refinement
+
+Supersedes the original presentation notes below. Only the same owned TSX/CSS and this handoff changed. Parent supplies the compact gallery header/wrapper.
+
+- One view at a time: Start, Play, Result, Help, Edit event, or Set order. Editing and playing are separate views.
+- Routine words shortened: Start, Undo, Check order, Previous, Next, Try again. Help contains instructions, hint, scoring, source/provenance/version detail, preview isolation explanation, and optional set-aside controls.
+- Play uses compact horizontal numbered cards on desktop and vertical numbered rows on mobile. Named 44px arrow buttons preserve touch/keyboard access, and drag remains optional. Undo, full-permutation checks, one final score, assisted labeling, and replay remain.
+- Result shows one correct event, note, and source at a time with Previous/Next controls; no stacked answer list.
+- Editor shows one event at a time with Name / Source / Time steps. Set order is a separate compact list with up/down and drag controls. Play preview validates all events, snapshots content, and opens the separate playable view. Only the first validation problem is shown at a time, with the count remaining.
+- Set-aside now lives in Help; missing events can be added from one selector on the play view. All original score/permutation helpers remain unchanged. Validation wording is simpler.
+
+Focused lint command: `node node_modules/eslint/bin/eslint.js frontend/components/design-preview/timeline.tsx` — PASS, exit 0, no output. No new broad test or browser run. The prior targeted logic results below apply to the unchanged scoring/deal helpers; they do not verify the refined UI.
+
+Layout targets: 320×844 and 1440×900. CSS avoids stacked screens, keeps ordinary four-event play compact, and uses 44px controls; 8-event mobile order rows are compact too. Actual fit with the parent's wrapper is **not browser-verified**. Parent should check those viewports, keyboard focus after moving cards, edit field steps/order/preview, Help return flow, single-entry result navigation, and long authored content or enlarged text. Content can expand naturally rather than being clipped.
+
 Contract: design-simulation-v1 / game-contract.ts v1. Immutable original fixture: `timeline-demo-v1`. G00 supplied complete. No commit, shared files, routes, APIs, authorization, publication, or rank writes.
 
 Changed files:

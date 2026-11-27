@@ -1,0 +1,20 @@
+# G01.2 owner-directed refinement evidence
+
+Authorization: `../../../design/APPROVAL-G01.1.md`. Original G01.1 source and frozen 95-state manifest are retained. This release implements the owner's wording/task-layout instruction, with no new material design decision or public member activation.
+
+Wording/layout map: `../SIMPLIFICATION-AUDIT.md`. Main changes: Profile & ranks → separate My name and Scores; My Growth → My page; study helper → Ask; publishing calendar → Schedule; analytics → Stats. Home shows one next-study task. Administration starts with a task chooser. Six editors use short steps and separate playable previews; Help and result reviews are paged. Audience, consent, source and private/sample cues remain visible. Builder still includes logo, layout, heading style, contrast checks and restore. All 14 weekly package items remain reachable.
+
+Verification performed on local immutable candidate containers, using a synthetic authorization-only fixture and isolated sample records:
+
+- `behavior-results.json`: ten checks pass, including six exact scores500/800/750/833/667/667, Timeline keyboard action, opt-in/opt-out, private-note CRUD/navigation persistence, exact-version review invalidation and matching/missing sources. Zero page errors.
+- Six edited playable previews pass. First editor batch passed Verse/Match/Word/Memory; Knowledge and Timeline test selectors were corrected to current accessible names and only those two reran successfully (`editor-results.json`). The initial failures were harness label mismatches, with retained failure captures; application behavior was not changed to satisfy them.
+- `voice-results.json`: Reader and Ask never invoke the remote/default voice; explicit local voice produces two expected local calls. No provider integration or real speech request in this fixture.
+- `accessibility-results.json`: 16 screens checked; 15 passed, one Verse source contrast4.36 failure repaired by darkening only that text. The focused final contrast result is recorded separately; no duplicate full accessibility run required. 200% text scaling has no horizontal overflow; Help receives modal focus, Escape closes it and restores Help focus.
+- Independent `../SIMPLIFICATION-VISUAL-QA.md`: default gameplay and main tasks passed; deeper editor defects were retained and assigned through EDITOR-FIT-TASK-r2.md. r4 measured219 editor/Help states across1440×900,390×844,320×844;217 fit, VerseHints+16px and TimelineAbout+64px required focused changes. Final named-state results must pass before release; no clipping or overflow-hidden acceptance workaround.
+- Independent `SECURITY.md`: no release-blocking boundary findings. Fresh MFA, backend exact immutable subject grant, no church-role inheritance, server page gate, isolated demonstrations and local-only speech preserved. Canned local speech can continue after area navigation; recorded nonblocking preview UX observation, with full audio lifecycle belonging to G04.
+
+Required root lint, contracts/typecheck, application build and backend authentication/continuation tests pass. Docker backend and frontend builds pass. No hosted CI, physical-device/screen-reader or full repeated integration claim. Test budget: shared fit diagnostics then named deeper-state repairs, maximum two focused repairs for the same named failure; no unlimited review loop. New deeper states and their exact measurements are explicit in the independent report.
+
+This evidence does not by itself claim production deployment, current owner browser sign-in, G02 foundations or staging. See RELEASE.md after verified rollout. No live scores, records, schedules, notifications, integrations or paid resources changed.
+
+Final targeted exact-container recheck PASS: all six named states320×844 fit exactly844px with no horizontal overflow/page errors; new Verse spelling category, both Timeline disclosure topics, visitor name and Knowledge header verified. Verse axe contrast now zero violations. Final image frontend a0c997ee38e0; only the documented narrow repairs changed after the cached219-state batch. Final candidate manifest: design/manifests/G01.2.json.

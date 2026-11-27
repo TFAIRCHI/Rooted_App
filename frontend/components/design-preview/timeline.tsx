@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type CSSProperties } from "react";
+import { useState } from "react";
 import { normalizedScore, type SimulationProps } from "./game-contract";
 import styles from "./timeline.module.css";
 
@@ -32,11 +32,11 @@ function shuffle(events: TimelineEvent[], turn: number) {
 function validate(events: TimelineEvent[]) {
   const errors: string[] = [];
   if (events.length < 4 || events.length > 8) errors.push("Use 4–8 events.");
-  if (new Set(events.map(event => event.id.trim())).size !== events.length) errors.push("Event IDs must be unique; duplicates conflict with the canonical order.");
+  if (new Set(events.map(event => event.id.trim())).size !== events.length) errors.push("Give each event a different ID.");
   events.forEach((event, index) => {
-    if (!event.id.trim() || !event.title.trim() || !event.source.trim() || !event.note.trim() || !event.era.trim()) errors.push(`Event ${index + 1}: ID, title, era, source, and explanation are required.`);
-    if (event.ambiguous) errors.push(`Event ${index + 1}: resolve ambiguous chronology before using a strict order.`);
-    if (event.date.trim() && !event.dateSource.trim()) errors.push(`Event ${index + 1}: a date label needs a supporting source.`);
+    if (!event.id.trim() || !event.title.trim() || !event.source.trim() || !event.note.trim() || !event.era.trim()) errors.push(`Event ${index + 1}: add an ID, name, time period, Bible passage, and note.`);
+    if (event.ambiguous) errors.push(`Event ${index + 1}: the order must be clear before playing.`);
+    if (event.date.trim() && !event.dateSource.trim()) errors.push(`Event ${index + 1}: add a source for the date.`);
   });
   return errors;
 }
@@ -58,67 +58,98 @@ export function TimelineSimulation({ editor = false }: SimulationProps) {
   const [order, setOrder] = useState<string[]>(shuffle(EVENTS, 0));
   const [history, setHistory] = useState<string[][]>([]);
   const [result, setResult] = useState<number | null>(null);
-  const [message, setMessage] = useState("Arrange the story from earliest to latest.");
+  const [message, setMessage] = useState("");
   const [hinted, setHinted] = useState(false);
   const [errors, setErrors] = useState<string[]>([]);
   const [dragged, setDragged] = useState<string | null>(null);
   const [editorDrag, setEditorDrag] = useState<number | null>(null);
+  const [view, setView] = useState<"play" | "edit" | "order">(editor ? "edit" : "play");
+  const [help, setHelp] = useState(false);
+  const [helpTopic, setHelpTopic] = useState("play");
+  const [editIndex, setEditIndex] = useState(0);
+  const [fieldStep, setFieldStep] = useState(0);
+  const [answerIndex, setAnswerIndex] = useState(0);
+  const [bankChoice, setBankChoice] = useState(EVENTS[0].id);
   const locked = !started || result !== null;
   const remaining = events.filter(event => !order.includes(event.id));
+  const currentDraft = draft[editIndex];
+  const answer = events[answerIndex];
 
   function changeOrder(next: string[], announcement: string) {
     if (locked) return;
-    setHistory(previous => [...previous, order]);
-    setOrder(next);
-    setMessage(announcement);
+    setHistory(previous => [...previous, order]); setOrder(next); setMessage(announcement);
   }
   function restart(nextEvents = events) {
     const nextTurn = turn + 1;
-    setTurn(nextTurn); setOrder(shuffle(nextEvents, nextTurn)); setResult(null); setHistory([]); setHinted(false); setStarted(true);
-    setMessage("Fresh sequence ready. Move events from earliest to latest.");
+    setTurn(nextTurn); setOrder(shuffle(nextEvents, nextTurn)); setResult(null); setHistory([]);
+    setHinted(false); setStarted(true); setAnswerIndex(0); setMessage("Put the events in order.");
   }
   function submit() {
     const score = scoreTimeline(order, events);
-    if (score === null) { setMessage("Place every event exactly once before submitting."); return; }
-    setResult(score);
-    setMessage(score === 1000 ? "Every event is in order. Your final demo score is 1000." : `Sequence submitted. Your final demo score is ${score}. Explore the source notes below.`);
+    if (score === null) { setMessage("Add all events before checking."); return; }
+    setResult(score); setAnswerIndex(0);
+    setMessage(score === 1000 ? "All in order!" : "See the right order, one event at a time.");
   }
-  function update(index: number, field: keyof TimelineEvent, value: string | boolean) {
-    setDraft(previous => previous.map((event, i) => i === index ? { ...event, [field]: value } : event));
+  function update(field: keyof TimelineEvent, value: string | boolean) {
+    setDraft(previous => previous.map((event, i) => i === editIndex ? { ...event, [field]: value } : event));
+    setErrors([]);
   }
   function applyDraft() {
     const issues = validate(draft); setErrors(issues);
     if (issues.length) return;
     const snapshot = draft.map(event => ({ ...event, id: event.id.trim() }));
-    setEvents(snapshot); setRevision(revision + 1); setVersion(`local-preview-${revision + 1}`); restart(snapshot);
+    setEvents(snapshot); setRevision(revision + 1); setVersion(`local-preview-${revision + 1}`);
+    setBankChoice(snapshot[0].id); restart(snapshot); setView("play");
   }
+  function moveDraft(from: number, to: number) {
+    setDraft(moved(draft, from, to)); setEditIndex(to); setMessage(`Event moved to place ${to + 1}.`);
+  }
+  function field(field: Exclude<keyof TimelineEvent, "ambiguous">, label: string, multiline = false) {
+    return <label className={styles.field}>{label}{multiline ? <textarea value={currentDraft[field]} onChange={e => update(field, e.target.value)} /> : <input value={currentDraft[field]} onChange={e => update(field, e.target.value)} />}</label>;
+  }
+  const pageTitle = help ? "Help" : view === "edit" ? "Edit an event" : view === "order" ? "Set the right order" : result !== null ? "Your result" : "Timeline";
 
-  return <section className={styles.root} aria-label="Timeline game demonstration">
-    <header className={styles.header}>
-      <div><span className={styles.eyebrow}>DEMO · THE BIBLICAL STORY</span><h2>A story unfolding</h2><p>Trace the thread from beginnings to deliverance.</p></div>
-      <span className={styles.seal} aria-hidden="true">I<br /><small>TIMELINE</small></span>
-    </header>
-    <div className={styles.intro}><div><strong>Earlier  Later</strong><p>Put all {events.length} events in narrative order. Use Earlier / Later, or drag cards onto another slot. You can undo moves until your one final submission.</p></div><span className={styles.version}>{version}</span></div>
-    {!started && <div className={styles.start}><span aria-hidden="true">✦</span><h3>Where does the story begin?</h3><p>Read each event, then arrange the sequence. This is relative biblical narrative order; no historical dates are inferred.</p><button onClick={() => { setStarted(true); setMessage("Started. All events are ready to reorder."); }}>Begin timeline </button></div>}
-    <div className={styles.axis} aria-hidden="true"><span>BEGINNINGS</span><span>THE STORY CONTINUES </span></div>
-    <ol className={styles.timeline} style={{ "--event-count": events.length } as CSSProperties} aria-label="Your event sequence">
-      {order.map((id, index) => {
+  return <section className={styles.root} aria-label="Timeline demo">
+    <header className={styles.header}><div><span className={styles.eyebrow}>DEMO</span><h2>{pageTitle}</h2></div><div className={styles.headerActions}>{editor && !help && view === "play" && <button onClick={() => { setView("edit"); setMessage(""); }}>Edit</button>}<button onClick={() => { setHelp(!help); setMessage(""); }}>{help ? "Back" : "Help"}</button></div></header>
+    {help ? <div className={styles.help}>
+      <label className={styles.field}>Choose a topic<select value={helpTopic} onChange={e => setHelpTopic(e.target.value)}><option value="play">How to play</option><option value="score">Your score</option><option value="sources">About this demo</option><option value="editing">Editing and versions</option><option value="bank">Set an event aside</option></select></label>
+      {helpTopic === "play" && <><h3>What happened first?</h3><p>Move every event from first to last. Use the arrow buttons or drag a card onto another place. On a phone, first is at the top.</p><p>Undo takes back your last move. Check order ends your turn. Try again starts a new turn.</p><button disabled={locked} onClick={() => { setHinted(true); setMessage(`Hint: ${events[0].title} comes first.`); setHelp(false); }}>Get a hint</button></>}
+      {helpTopic === "score" && <><h3>Each pair counts</h3><p>We check which event comes first in every pair. The share of right pairs gives a score from 0 to 1000, rounded to the nearest whole number.</p><p>With four events, swapping two neighbors gives 833. All right gives 1000; all reversed gives 0. A hint marks your turn as helped, with no point change.</p><p>This is a demo score. It is not saved or used for a real rank. A memory self-report is separate from this score.</p></>}
+      {helpTopic === "sources" && <><h3>Read the story</h3><p>The original events come from Genesis 1, Genesis 6–9, Genesis 12, and Exodus 12–14. Results show each source and a short note.</p><p>We follow the order of the Bible story, without guessing dates. Church review is needed before ranked use. Added dates and sources need review too.</p></>}
+      {helpTopic === "editing" && <><h3>Editing and versions</h3><p>Original set: {FIXTURE}. Playing: {version}. Edits stay in this browser view and do not change the original set. Nothing is published.</p><p>In the editor, edit one event at a time. Use Set order to move events into their right order, then Play preview to try a fresh copy. Edits do not change a turn already in progress.</p></>}
+      {helpTopic === "bank" && <><h3>Leave a place open</h3><p>Set an event aside, then add it again at the end. You need every event before checking.</p><label className={styles.field}>Event<select value={bankChoice} onChange={e => setBankChoice(e.target.value)}>{events.map(event => <option key={event.id} value={event.id}>{event.title}</option>)}</select></label><button disabled={locked || !order.includes(bankChoice)} onClick={() => { changeOrder(order.filter(id => id !== bankChoice), "Event set aside."); setHelp(false); }}>Set aside</button></>}
+    </div> : view === "edit" ? <div className={styles.editor}>
+      <nav className={styles.pager} aria-label="Choose event to edit"><button disabled={editIndex === 0} onClick={() => { setEditIndex(editIndex - 1); setErrors([]); }}>Previous</button><span>Event {editIndex + 1} of {draft.length}</span><button disabled={editIndex === draft.length - 1} onClick={() => { setEditIndex(editIndex + 1); setErrors([]); }}>Next</button></nav>
+      <div className={styles.tabs} role="group" aria-label="Event details">{["Name", "Source", "Time"].map((name, index) => <button key={name} aria-pressed={fieldStep === index} onClick={() => setFieldStep(index)}>{name}</button>)}</div>
+      <div className={styles.fields}>
+        {fieldStep === 0 && <>{field("title", "Event name")}{field("id", "Unique event ID")}</>}
+        {fieldStep === 1 && <>{field("source", "Bible passage")}{field("note", "Short note", true)}</>}
+        {fieldStep === 2 && <>{field("era", "Time period")}{field("date", "Date, if known (optional)")}{field("dateSource", "Source for that date")}<label className={styles.check}><input type="checkbox" checked={currentDraft.ambiguous} onChange={e => update("ambiguous", e.target.checked)} />The order is uncertain</label></>}
+      </div>
+      <div className={styles.smallActions}><button disabled={draft.length >= 8} onClick={() => { setDraft([...draft, { id: `event-${revision}-${draft.length + 1}`, title: "", source: "", note: "", era: "", date: "", dateSource: "", ambiguous: false }]); setEditIndex(draft.length); setFieldStep(0); setErrors([]); }}>Add event</button><button disabled={draft.length <= 4} onClick={() => { setDraft(draft.filter((_, index) => index !== editIndex)); setEditIndex(Math.max(0, editIndex - 1)); setErrors([]); }}>Remove</button></div>
+      <div className={styles.toolbar}><button onClick={() => { setView("order"); setMessage(""); }}>Set order</button><button className={styles.primary} onClick={applyDraft}>Play preview</button></div>
+    </div> : view === "order" ? <div>
+      <p className={styles.prompt}>First at the top. Use 4–8 events.</p>
+      <ol className={styles.editOrder}>{draft.map((event, index) => <li key={index} draggable onDragStart={e => { setEditorDrag(index); e.dataTransfer.setData("text/plain", String(index)); }} onDragEnd={() => setEditorDrag(null)} onDragOver={e => e.preventDefault()} onDrop={e => { e.preventDefault(); if (editorDrag !== null) moveDraft(editorDrag, index); setEditorDrag(null); }}><span>{index + 1}. {event.title || "New event"}</span><div className={styles.arrows}><button disabled={index === 0} aria-label={`Move event ${index + 1} earlier`} onClick={() => moveDraft(index, index - 1)}>↑</button><button disabled={index === draft.length - 1} aria-label={`Move event ${index + 1} later`} onClick={() => moveDraft(index, index + 1)}>↓</button></div></li>)}</ol>
+      <div className={styles.toolbar}><button onClick={() => { setView("edit"); setMessage(""); }}>Edit event</button><button className={styles.primary} onClick={applyDraft}>Play preview</button></div>
+    </div> : !started ? <div className={styles.start}><span className={styles.flourish} aria-hidden="true">✦</span><h3>What happened first?</h3><p>Put the Bible events in order,<br />from first to last.</p><button className={styles.primary} onClick={() => { setStarted(true); setMessage(""); }}>Start</button></div> : result !== null ? <div className={styles.results}>
+      <div className={styles.score}><strong>{result}<small> / 1000</small></strong><span>{hinted ? "With a hint" : "Demo score"}</span></div>
+      <p className={styles.prompt}>The right order · {answerIndex + 1} of {events.length}</p>
+      <article className={styles.answer}><span className={styles.eyebrow}>{answer.era}</span><h3>{answer.title}</h3><p>{answer.note}</p><p className={styles.source}>{answer.source}{answer.date && ` · ${answer.date} (${answer.dateSource})`}</p></article>
+      <nav className={styles.pager} aria-label="Read the right order"><button disabled={answerIndex === 0} onClick={() => setAnswerIndex(answerIndex - 1)}>Previous</button><span>{answerIndex + 1} / {events.length}</span><button disabled={answerIndex === events.length - 1} onClick={() => setAnswerIndex(answerIndex + 1)}>Next</button></nav>
+      <button className={styles.primary} onClick={() => restart()}>Try again</button>
+    </div> : <div className={styles.play}>
+      <p className={styles.prompt}>First to last</p>
+      <ol className={styles.timeline}>{order.map((id, index) => {
         const event = events.find(item => item.id === id)!;
-        return <li key={id} className={styles.slot} onDragOver={e => { if (!locked) e.preventDefault(); }} onDrop={e => { e.preventDefault(); if (dragged && order.includes(dragged)) changeOrder(moved(order, order.indexOf(dragged), index), `Moved ${events.find(item => item.id === dragged)?.title} to position ${index + 1}.`); setDragged(null); }}>
-          <span className={styles.marker}>{String(index + 1).padStart(2, "0")}</span>
-          <article className={styles.card} draggable={!locked} onDragStart={e => { setDragged(id); e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", id); }} onDragEnd={() => setDragged(null)}>
-            <span className={styles.cardTop}><span>EVENT</span><span aria-hidden="true">⠿</span></span><h3>{event.title}</h3>{event.date && <p>{event.date}</p>}
-            <div className={styles.moveControls}><button disabled={locked || index === 0} aria-label={`Move ${event.title} earlier`} onClick={() => changeOrder(moved(order, index, index - 1), `${event.title} moved to position ${index}.`)}> Earlier</button><button disabled={locked || index === order.length - 1} aria-label={`Move ${event.title} later`} onClick={() => changeOrder(moved(order, index, index + 1), `${event.title} moved to position ${index + 2}.`)}>Later </button></div>
-            <button className={styles.textButton} disabled={locked} onClick={() => changeOrder(order.filter(item => item !== id), `${event.title} returned to the event bank.`)}>Return to bank</button>
-          </article>
+        return <li key={id} className={styles.slot} onDragOver={e => e.preventDefault()} onDrop={e => { e.preventDefault(); if (dragged && order.includes(dragged)) changeOrder(moved(order, order.indexOf(dragged), index), `Moved to place ${index + 1}.`); setDragged(null); }}>
+          <span className={styles.marker}>{index + 1}</span><article className={styles.card} draggable onDragStart={e => { setDragged(id); e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", id); }} onDragEnd={() => setDragged(null)}><h3>{event.title}</h3><div className={styles.arrows}><button disabled={index === 0} aria-label={`Move ${event.title} earlier`} onClick={() => changeOrder(moved(order, index, index - 1), `${event.title} moved earlier.`)}><span className={styles.desktopArrow}>←</span><span className={styles.mobileArrow}>↑</span></button><button disabled={index === order.length - 1} aria-label={`Move ${event.title} later`} onClick={() => changeOrder(moved(order, index, index + 1), `${event.title} moved later.`)}><span className={styles.desktopArrow}>→</span><span className={styles.mobileArrow}>↓</span></button></div></article>
         </li>;
-      })}
-    </ol>
-    {remaining.length > 0 && <div className={styles.bank}><strong>Event bank · {remaining.length} unplaced</strong><p>Place these events before submitting. They will be added at the end of your timeline.</p>{remaining.map(event => <button key={event.id} disabled={locked} onClick={() => changeOrder([...order, event.id], `${event.title} placed at position ${order.length + 1}.`)}>Place {event.title} +</button>)}</div>}
+      })}</ol>
+      {remaining.length > 0 && <div className={styles.bank}><label className={styles.field}>Add an event<select id="timeline-bank" value={remaining.some(event => event.id === bankChoice) ? bankChoice : remaining[0].id} onChange={e => setBankChoice(e.target.value)}>{remaining.map(event => <option key={event.id} value={event.id}>{event.title}</option>)}</select></label><button onClick={() => { const id = remaining.some(event => event.id === bankChoice) ? bankChoice : remaining[0].id; changeOrder([...order, id], "Event added at the end."); }}>Add</button></div>}
+      <div className={styles.toolbar}><button disabled={!history.length} onClick={() => { setOrder(history[history.length - 1]); setHistory(history.slice(0, -1)); setMessage("Last move undone."); }}>Undo</button><button className={styles.primary} onClick={submit}>Check order</button></div>
+    </div>}
+    {!help && errors.length > 0 && <div role="alert" className={styles.errors}><p>{errors[0]}</p>{errors.length > 1 && <small>{errors.length - 1} more to fix. Start with this one.</small>}</div>}
     <div className={styles.feedback} role="status" aria-live="polite">{message}</div>
-    {started && result === null && <div className={styles.toolbar}><div><button disabled={!history.length} onClick={() => { setOrder(history[history.length - 1]); setHistory(history.slice(0, -1)); setMessage("Last move undone."); }}> Undo</button><button onClick={() => { setHinted(true); setMessage(`Hint: ${events[0].title} comes first. This round is marked as assisted.`); }}>Reveal a hint</button></div><button className={styles.primary} onClick={submit}>Submit sequence </button></div>}
-    {result !== null && <section className={styles.results} aria-label="Final timeline result"><div className={styles.score}><div><span className={styles.eyebrow}>FINAL DEMO SCORE {hinted && "· ASSISTED"}</span><h3>{result}<small> / 1000</small></h3><p>{result === 1000 ? "The whole story, in order." : "Every connection is a chance to learn."}</p></div><button onClick={() => restart()}>Play again </button></div><h3>The narrative sequence</h3><ol className={styles.answer}>{events.map(event => <li key={event.id}><span className={styles.era}>{event.era}</span><h4>{event.title}</h4><p>{event.note}</p><p className={styles.source}>Source: {event.source}{event.date && ` · ${event.date} (${event.dateSource})`}</p></li>)}</ol></section>}
-    <footer className={styles.footnote}><strong>Practice, with perspective.</strong> Score is the share of correctly ordered event pairs, rounded to 0–1000. Demo rank only; nothing is saved or published. Hints are labeled as assisted. Memory self-report is separate and does not affect this score. Sources are biblical passages; this fixture follows narrative sequence and awaits theology review for ranked use.</footer>
-    {editor && <section className={styles.editor} aria-label="Manual timeline editor"><span className={styles.eyebrow}>LOCAL CONTENT STUDIO</span><h3>Shape the sequence</h3><p>Edit 4–8 events in canonical order. Move or drag rows to define that order. Applying creates a separate, frozen browser preview; further edits do not change its current round.</p><div className={styles.editorList}>{draft.map((event, index) => <fieldset key={index} draggable onDragStart={e => { if ((e.target as HTMLElement).closest("input, textarea")) { e.preventDefault(); return; } setEditorDrag(index); e.dataTransfer.setData("text/plain", String(index)); }} onDragEnd={() => setEditorDrag(null)} onDragOver={e => e.preventDefault()} onDrop={e => { e.preventDefault(); if (editorDrag !== null) setDraft(moved(draft, editorDrag, index)); setEditorDrag(null); }}><legend>Canonical event {index + 1}</legend><div className={styles.fields}>{([ ["id", "Unique ID"], ["title", "Event title"], ["era", "Era marker"], ["source", "Biblical source"], ["date", "Optional supported date label"], ["dateSource", "Date supporting source"] ] as const).map(([field, label]) => <label key={field}>{label}<input value={event[field]} onChange={e => update(index, field, e.target.value)} /></label>)}<label className={styles.wide}>Explanation<textarea value={event.note} onChange={e => update(index, "note", e.target.value)} /></label></div><label className={styles.check}><input type="checkbox" checked={event.ambiguous} onChange={e => update(index, "ambiguous", e.target.checked)} />Chronology is ambiguous (blocks strict-order preview)</label><div className={styles.editorActions}><button disabled={index === 0} onClick={() => setDraft(moved(draft, index, index - 1))} aria-label={`Move canonical event ${index + 1} up`}> Up</button><button disabled={index === draft.length - 1} onClick={() => setDraft(moved(draft, index, index + 1))} aria-label={`Move canonical event ${index + 1} down`}> Down</button><button disabled={draft.length <= 4} onClick={() => setDraft(draft.filter((_, i) => i !== index))}>Remove event</button></div></fieldset>)}</div><div className={styles.toolbar}><button disabled={draft.length >= 8} onClick={() => setDraft([...draft, { id: `event-${draft.length + 1}`, title: "", era: "", source: "", note: "", date: "", dateSource: "", ambiguous: false }])}>+ Add event</button><button className={styles.primary} onClick={applyDraft}>Apply & play fresh preview </button></div>{errors.length > 0 && <div role="alert" className={styles.errors}><strong>Resolve before previewing</strong><ul>{errors.map(error => <li key={error}>{error}</li>)}</ul></div>}<p className={styles.source}>Original fixture: {FIXTURE}. Current playable snapshot: {version}. No production content or rank writes.</p></section>}
   </section>;
 }

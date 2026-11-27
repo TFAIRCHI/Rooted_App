@@ -1,0 +1,15 @@
+[
+  {
+    "localVoice": false,
+    "calls": [],
+    "status": "PASS"
+  },
+  {
+    "localVoice": true,
+    "calls": [
+      true,
+      true
+    ],
+    "status": "PASS"
+  }
+]

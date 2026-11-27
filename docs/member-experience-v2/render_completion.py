@@ -13,7 +13,7 @@ lines = [
     f"Current gate: {data['currentGate']} — {next(g['status'] for g in data['gates'] if g['id'] == data['currentGate'])}",
     f"Branch: initiative/member-v2-g00; candidate source {data.get('candidateSourceCommit','bb7a995')}; preserved snapshot5a4a33f.", '',
     f"**Verified implementation: {progress:.1f}%; deployed completion: {data['deployedCompletionPercent']:.1f}%; completed gates: {data['deploymentCount']}/18.**", '',
-    'G00 protected report verified, including owner authenticated access. G01.1 protected gallery technically deployed and verified; explicit owner design approval pending. No member pilot production features enabled; no staging release.', '',
+    'G00 protected report verified, including owner authenticated access. G01.1 explicitly approved; owner-directed G01.2 wording and focused-screen refinement tracked separately. No member pilot production features enabled; no staging release.', '',
     '[Open Development Preview Center](https://rooted-together.com/admin/design-preview).', '',
     f"Next exact action: {data['nextAction']}", '',
     '| Gate | Weight | Status | Verified criteria | Owner | Release |',
@@ -21,13 +21,13 @@ lines = [
 ]
 for gate in data['gates']:
     verified = sum(c['status'] == 'VERIFIED' for c in gate['criteria'])
-    release = 'verified protected report' if gate['id'] == 'G00' else 'G01.1 deployed; design approval pending' if gate['id'] == 'G01' and gate['deployments'] else 'none'
+    release = 'verified protected report' if gate['id'] == 'G00' else 'G01.1 verified and approved; refinement '+gate.get('refinement',{}).get('status','unrecorded') if gate['id'] == 'G01' and gate['deployments'] else 'none'
     lines.append(f"| {gate['id']} | {gate['weight']} | {gate['status']} | {verified}/{len(gate['criteria'])} | {gate['owner']} | {release} |")
 lines += ['', 'Delivered: repository/cloud inventory, frozen ledger/26-role registry/scoped packets, deployed protected discovery center, one immutable platform access binding independent of church roles. Existing church roles and member functionality preserved.', '',
           'Tests and verification:']
 lines += [f'- {name}: {result}' for name, result in data['tests'].items()]
-lines += ['', 'Pending: D009 explicit owner approval of deployed G01.1 across95 manifest screen/state scopes. D002–D006 downstream policy work remains mapped; no scope waived.', '',
-          'Recent rollout: G01 API/frontend v2-g01-gallery-1127 Healthy, one replica each, latestReady and100% traffic. G00 remains verified. Worker unchanged/Healthy. Digests and previous compatible G00 images in gates/G01/RELEASE.md. No rollback invoked.', '',
-          'Remaining: G01 explicit design approval and gate closure; G02–G17 full production scope. Six isolated specialist game/editor prototypes are deployed, not counted as production game releases. No production member implementation before G01 approval.']
+lines += ['', 'Decisions: D009 resolved by recorded G01.1 approval. D010 staging target and D002–D006 downstream policy work remain mapped; no scope waived.', '',
+          'Release evidence: gates/G01/RELEASE.md records accepted G01.1; gates/G01/refinement records the owner-directed G01.2 checks and release when verified. Worker and public member experience preserved. No rollback invoked.', '',
+          'Remaining: finish owner-directed refinement and G02–G17 full production scope. Six isolated specialist game/editor prototypes are not counted as production game releases. Required staging and owner policy decisions cannot be silently bypassed.']
 (root / 'COMPLETION.md').write_text('\n'.join(lines) + '\n', encoding='utf-8')
 print(f'Rendered completion: {progress:.1f}% verified; {data["deploymentCount"]}/18 completed gates.')

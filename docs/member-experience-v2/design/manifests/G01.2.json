@@ -1,0 +1,46 @@
+{
+  "version": "G01.2",
+  "status": "OWNER_DIRECTED_REFINEMENT_VERIFIED_CANDIDATE",
+  "authorization": "design/APPROVAL-G01.1.md",
+  "originalApprovedManifest": "design/manifests/G01.1.json",
+  "originalManifestSha256": "d5afec6251825531fba7f2cc39b540d3704f2f8791cbe640be54272213d0d8bf",
+  "approvedScopeCount": 95,
+  "scope": "All approved scopes retained; wording and one-task navigation refinement, no production member activation",
+  "sourceHashes": {
+    "backend/src/api/design-preview-routes.ts": "93b98b87dbc51df8ae8e99d72f17b06c03ec34d7b9419a91c6f3aba59379a4a3",
+    "frontend/app/admin/design-preview/page.tsx": "1e59f8e28c143dfcbc06015b3fafddfbf6211f799f0b0695f77842c083c5c296",
+    "frontend/components/design-preview/gallery.module.css": "15eaa047c479e46c2ede83efe80745efe695262d7199670e47a8c1b019bc65a1",
+    "frontend/components/design-preview/gallery.tsx": "72bc6ac14bdab297728e0a1386285429c64bb7ff1b19afd3b78a35a5f6d3caf2",
+    "frontend/components/design-preview/game-contract.ts": "c65fd8d3bd885526dfe598f331a0cf5627dc33b7dfb82fa5d2e4b28ef87f4c20",
+    "frontend/components/design-preview/knowledge.module.css": "1395e5b88ed52679e13ac6a73b8ad82699be9da030bf7b6cd9e60722ff7f6f29",
+    "frontend/components/design-preview/knowledge.tsx": "a9722485756d0d3d93c168ca528fe7fc9dfae7162d4eacbbc79e5aafa00e48d5",
+    "frontend/components/design-preview/match.module.css": "9bc1fa56ac9dc9df66530bfd2b40f59889fcb713811aa628f57e41c5660c9c74",
+    "frontend/components/design-preview/match.tsx": "a26f0269360df3ae975ceab7c9b4fec4b36ff6a78aa144312c1d1752e1430ee4",
+    "frontend/components/design-preview/memory.module.css": "f1449704b0931688a1d75be0c3cba19be7d1d74b10a13a7a7f5db535bc9ea313",
+    "frontend/components/design-preview/memory.tsx": "ff409640105a51b4bba55e3f14161e18e62907992efe2fa1f6704d4840bdec0b",
+    "frontend/components/design-preview/simple-gallery.module.css": "819b8cf3db29a1a257ebd3447e539d00ef7972cdecf33dcd93eaa6cc949f4778",
+    "frontend/components/design-preview/simple-gallery.tsx": "3662d1a7fa08a27f2f0c756aeec9f6f7991e2e28607e86b6b4c41d5e39adb806",
+    "frontend/components/design-preview/timeline.module.css": "b67d1309bf1d524a26c85d293989a7444959d1253cc45c73d643b15000602839",
+    "frontend/components/design-preview/timeline.tsx": "2b667955169efc0edf6c746adad6b957389c73d3a997e83a7a3f654b698c1a46",
+    "frontend/components/design-preview/verse.module.css": "3e32b4d5dc8a1851e794e1904df41a38207f645fa512cb31b7d0dae0652ed8a9",
+    "frontend/components/design-preview/verse.tsx": "becffe223cdd399c425c8521e387fdd17e3486928b565147ce2ad0a19194e4e1",
+    "frontend/components/design-preview/wordsearch.module.css": "26caf743651ae7ca1bff1552a001beba9ecbbeed7a016cde5df844abb19fb13c",
+    "frontend/components/design-preview/wordsearch.tsx": "087f7b1177d94831f915f37c20b6c1f8df95ea4b86d2643900afac17027a4c10"
+  },
+  "verification": [
+    "gates/G01/refinement/behavior-results.json",
+    "gates/G01/refinement/editor-initial-batch.json",
+    "gates/G01/refinement/editor-results.json",
+    "gates/G01/refinement/final-targeted-results.json",
+    "gates/G01/refinement/voice-results.json",
+    "gates/G01/refinement/accessibility-results.json",
+    "gates/G01/SIMPLIFICATION-VISUAL-QA.md",
+    "gates/G01/refinement/SECURITY.md"
+  ],
+  "localImageIds": {
+    "backend": "sha256:1d3bbf67d88d1039440994f65bb289344be121df1a8bca73a0e5bc0445863bc0",
+    "frontend": "sha256:a0c997ee38e0614431d594bfa657a9b54d98276c1437599ec161c64808970d1f"
+  },
+  "releaseTag": "v2-g01-simple-20261127-2",
+  "generatedAtUtc": "2026-11-27T10:36:40.651279+00:00"
+}

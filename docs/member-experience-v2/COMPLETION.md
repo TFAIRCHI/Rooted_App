@@ -1,21 +1,21 @@
 # Completion report
 
-Updated UTC: 2026-11-27T00:21:29.579382+00:00
-Current gate: G01 — DEPLOYED_PENDING_VERIFICATION
+Updated UTC: 2026-11-27T04:20:56.997257+00:00
+Current gate: G01 — COMPLETE
 Branch: initiative/member-v2-g00; candidate source b272c0ca4b357ce4db4753b668e7a26544e83600; preserved snapshot5a4a33f.
 
-**Verified implementation: 12.6%; deployed completion: 4.0%; completed gates: 1/18.**
+**Verified implementation: 14.0%; deployed completion: 14.0%; completed gates: 2/18.**
 
-G00 protected report verified, including owner authenticated access. G01.1 protected gallery technically deployed and verified; explicit owner design approval pending. No member pilot production features enabled; no staging release.
+G00 protected report verified, including owner authenticated access. G01.1 explicitly approved; owner-directed G01.2 wording and focused-screen refinement tracked separately. No member pilot production features enabled; no staging release.
 
 [Open Development Preview Center](https://rooted-together.com/admin/design-preview).
 
-Next exact action: Owner reviews protected G01.1 gallery and approves all mandatory manifest scopes or supplies consolidated changes. Do not start G02 until G01 COMPLETE.
+Next exact action: Verify and deploy owner-directed G01.2 simplification, then begin G02. No new approval needed for faithful wording/task-layout refinements.
 
 | Gate | Weight | Status | Verified criteria | Owner | Release |
 |---|---:|---|---|---|---|
 | G00 | 4 | COMPLETE | 6/6 | DISCOVERY / ORCH / RELEASE. Read-only investigation before production changes. | verified protected report |
-| G01 | 10 | DEPLOYED_PENDING_VERIFICATION | 6/7 | HOME-UX / DESIGN-SYSTEM / ADMIN-UX / GAME-DIRECTOR, specialists + VISUAL-QA. | G01.1 deployed; design approval pending |
+| G01 | 10 | COMPLETE | 7/7 | HOME-UX / DESIGN-SYSTEM / ADMIN-UX / GAME-DIRECTOR, specialists + VISUAL-QA. | G01.1 verified and approved; refinement IN_PROGRESS |
 | G02 | 6 | NOT_STARTED | 0/5 | DATA / IDENTITY / SECURITY / RELEASE. Depends on G01 and resolved security/architecture decisions. | none |
 | G03 | 6 | NOT_STARTED | 0/5 | HOME-UX / ADMIN-UX / DESIGN-SYSTEM. | none |
 | G04 | 6 | NOT_STARTED | 0/5 | STUDY-UX / CONTENT. | none |
@@ -51,8 +51,8 @@ Tests and verification:
 - g01Security: PASS independent source review, strict local-voice guards, unchanged immutable-identity/MFA boundary; no live domain/provider mutations
 - g01Production: PASS exact digest revisions Healthy/latestReady/100%; readiness200; guest API401/page contains no gallery; no-store/noindex; old home/church/reader200; auth flags unchanged
 
-Pending: D009 explicit owner approval of deployed G01.1 across95 manifest screen/state scopes. D002–D006 downstream policy work remains mapped; no scope waived.
+Decisions: D009 resolved by recorded G01.1 approval. D010 staging target and D002–D006 downstream policy work remain mapped; no scope waived.
 
-Recent rollout: G01 API/frontend v2-g01-gallery-1127 Healthy, one replica each, latestReady and100% traffic. G00 remains verified. Worker unchanged/Healthy. Digests and previous compatible G00 images in gates/G01/RELEASE.md. No rollback invoked.
+Release evidence: gates/G01/RELEASE.md records accepted G01.1; gates/G01/refinement records the owner-directed G01.2 checks and release when verified. Worker and public member experience preserved. No rollback invoked.
 
-Remaining: G01 explicit design approval and gate closure; G02–G17 full production scope. Six isolated specialist game/editor prototypes are deployed, not counted as production game releases. No production member implementation before G01 approval.
+Remaining: finish owner-directed refinement and G02–G17 full production scope. Six isolated specialist game/editor prototypes are not counted as production game releases. Required staging and owner policy decisions cannot be silently bypassed.

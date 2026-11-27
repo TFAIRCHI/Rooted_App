@@ -20,14 +20,14 @@ export function designPreviewRoutes(app: FastifyInstance, database: Database) {
     reply.header('Cache-Control', 'private, no-store');
     reply.header('X-Robots-Tag', 'noindex, nofollow, noarchive');
     return {
-      version: 'g01-preview-1', title: 'Development Preview Center', gate: 'G01',
-      verifiedImplementationPercent: 4, deployedCompletionPercent: 4,
-      deploymentState: 'G00 complete; G01 gallery candidate awaits design approval',
-      summary: 'Discovery and execution controls established. Production member functionality is unchanged.',
-      safeguards: ['Explicit platform identity and fresh MFA required', 'Read-only discovery report', 'No church records, scores, schedules or notification writes'],
-      findings: ['Existing tenant isolation, studies, publishing, audio and Co-Writer will be reused.', 'Six independent games and matching editor simulations remain required at G01.', 'Church administration does not grant access to this preview center.'],
-      next: 'Review the versioned interactive gallery and provide consolidated design approval before G02.',
-      designStatus: 'G01 design candidate. No production member features approved.',
+      version: 'g01-preview-2', title: 'Development Preview Center', gate: 'G01',
+      verifiedImplementationPercent: 14, deployedCompletionPercent: 14,
+      deploymentState: 'G00 and G01 complete; G01.2 owner-directed simplification',
+      summary: 'G01.1 approved. G01.2 simplifies wording and separates tasks. Existing church member functionality is preserved.',
+      safeguards: ['Explicit platform identity and fresh MFA required', 'Isolated sample data only', 'No church records, scores, schedules or notification writes'],
+      findings: ['Existing tenant isolation, studies, publishing, audio and Co-Writer will be reused.', 'Six independent games and matching editors are available as simulations.', 'Church administration does not grant access to this preview center.'],
+      next: 'Shared foundations; resolve the isolated staging destination before foundation promotion.',
+      designStatus: 'G01.1 approved; G01.2 implements the requested wording and task-layout refinement.',
     };
   });
 }

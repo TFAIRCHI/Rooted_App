@@ -30,6 +30,6 @@ test('direct preview API enforces database session, fresh MFA, explicit identity
   row.mfa_verified_until=new Date(Date.now()+60000); row.user_id=admin.replace('20000000','30000000');
   assert.equal((await request()).statusCode,403);
   row.user_id=admin;
-  const success=await request(); assert.equal(success.statusCode,200); assert.equal(success.headers['cache-control'],'private, no-store'); assert.equal(success.json().version,'g01-preview-1');
+  const success=await request(); assert.equal(success.statusCode,200); assert.equal(success.headers['cache-control'],'private, no-store'); assert.equal(success.json().version,'g01-preview-2');
   row=undefined; assert.equal((await request()).statusCode,401);
 });

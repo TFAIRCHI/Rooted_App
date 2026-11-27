@@ -1,12 +1,12 @@
 {
   "baselineVersion": "1.0",
   "currentGate": "G01",
-  "updatedAtUtc": "2026-11-27T00:21:29.579382+00:00",
+  "updatedAtUtc": "2026-11-27T04:20:56.997257+00:00",
   "branch": "initiative/member-v2-g00",
   "baselineCommit": "bd4ec7b1d81b47cc6d295b6b3f5a4b9bb755d908",
-  "verifiedImplementationPercent": 12.6,
-  "deployedCompletionPercent": 4,
-  "deploymentCount": 1,
+  "verifiedImplementationPercent": 14.0,
+  "deployedCompletionPercent": 14,
+  "deploymentCount": 2,
   "gates": [
     {
       "id": "G00",
@@ -108,7 +108,7 @@
     {
       "id": "G01",
       "weight": 10,
-      "status": "DEPLOYED_PENDING_VERIFICATION",
+      "status": "COMPLETE",
       "owner": "HOME-UX / DESIGN-SYSTEM / ADMIN-UX / GAME-DIRECTOR, specialists + VISUAL-QA.",
       "criteria": [
         {
@@ -169,11 +169,11 @@
         {
           "id": "G01.A06",
           "description": "Deploy protected interactive gallery, owner receives URL and approves versioned screen manifest for all mandatory designs. Recheck approved preview version and release record. Explicit owner approval required; no production features before this gate completes.",
-          "status": "BLOCKED",
+          "status": "VERIFIED",
           "evidence": [
             {
-              "path": "gates/G01/REVIEW.md",
-              "result": "Gallery deployed and URL delivered; mandatory explicit owner G01.1 design approval pending"
+              "path": "design/APPROVAL-G01.1.md",
+              "result": "PASS explicit owner G01.1 approval; owner-directed simplification before G02 tracked as refinement"
             }
           ]
         },
@@ -197,17 +197,21 @@
           "apiDigest": "sha256:4775931534de01ca6feec88ce02b37e7ed7222b58614df88a4b83c814ba89568",
           "frontendDigest": "sha256:cbca138e8a14e94268097e644f53f27967b29d834e308bdca16634d3837997f6",
           "health": "Healthy; one replica each; latestReady and100% traffic",
-          "ownerDesignApproval": "PENDING \u2014 explicit owner versioned action required",
+          "ownerDesignApproval": "APPROVED G01.1; see design/APPROVAL-G01.1.md",
           "url": "https://rooted-together.com/admin/design-preview",
           "version": "v2-g01-gallery-20261127-1",
-          "requiredDeploymentVerified": false,
+          "requiredDeploymentVerified": true,
           "technicalDeploymentVerified": true
         }
       ],
-      "blockers": [
-        "D009: explicit owner approval of deployed G01.1 design manifest"
-      ],
-      "pilotEnabled": false
+      "blockers": [],
+      "pilotEnabled": false,
+      "refinement": {
+        "version": "G01.2",
+        "status": "IN_PROGRESS",
+        "authorization": "Owner requested plain-language, one-task screens and Help before G02",
+        "evidence": "gates/G01/SIMPLIFICATION-TASK.md"
+      }
     },
     {
       "id": "G02",
@@ -962,7 +966,7 @@
       "pilotEnabled": false
     }
   ],
-  "nextAction": "Owner reviews protected G01.1 gallery and approves all mandatory manifest scopes or supplies consolidated changes. Do not start G02 until G01 COMPLETE.",
+  "nextAction": "Verify and deploy owner-directed G01.2 simplification, then begin G02. No new approval needed for faithful wording/task-layout refinements.",
   "sourceSnapshotCommit": "5a4a33f",
   "candidateVersion": "v2-g01-gallery-20261127-1",
   "tests": {

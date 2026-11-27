@@ -22,3 +22,18 @@ Not run here: full TypeScript check, lint, build, browser interaction, actual 32
 Remaining: parent integration and consolidated browser checks for hints, duplicate discovery, keyboard/coordinate selection, editor regeneration, full completion, early finish 667, and 320px fit.
 
 Focused parent-requested lint repair: removed the unused initial assignment of the keyboard navigation next variable, retaining its number type and branch assignments. Ran node ../node_modules/eslint/bin/eslint.js components/design-preview/wordsearch.tsx from frontend once: PASS, exit 0, no diagnostics. No additional logic or styling changes.
+
+## G01.1 compact screen refinement
+
+Owner-directed refinement touches only this game's TSX/CSS/HANDOFF. Replaced stacked prose/grid/collection/editor with Grid, Words, Coordinates, and Help views. The grid has a short word selector and Hint, concise feedback and a compact Start/Finish toolbar. Words shows one meaning/source at a time, including after results. Help contains full rules, provenance, scoring, seed, and memory/rank explanations. Coordinates is its own screen with 44px controls and a numbered row reader; no long form below the board.
+
+Editor now uses Puzzle / Word / Source steps, edits one word and source at a time, and Generate and play replaces the editor with the actual playable grid. Help offers return to editing. Validation failures stay in the editor; generator, validators, score, unique finds, hints and keyboard rules retained.
+
+Layout targets: 320×844 within parent compact header/navigation and 1440×900, using natural document flow without clipping or fixed-height scroll traps. Default board capped at 320px; mobile board fills available width. Browser measurement remains parent QA, not claimed passed. Long Help/error/zoom content may scroll naturally as the accessibility fallback.
+
+Focused ESLint: node ../node_modules/eslint/bin/eslint.js components/design-preview/wordsearch.tsx from frontend: PASS exit 0. Subsequently made a single conditional-render adjustment to keep Words available after completion; no logic/generator edits beyond UI state and concise messages. Parent owns full check/build/browser batch.
+
+Focused normal-fit repair: capped board at 280px in both CSS declarations, retaining all cells and the large-control alternative. Shortened Coordinates tab to Numbers and added plain first/last row-and-column instructions on that dedicated screen. Updated Help's reference to Numbers. No generation, scoring, keyboard, or other gameplay changes. Focused own-file ESLint passed (exit 0); subsequent edit only aligned the Help label. Parent rebuilding and remeasuring failed viewport states; no viewport pass claimed here.
+
+
+Help fit repair: split Help into four selectable short topics: How to play, Keyboard and larger controls, Hints and points, About this demo. Preserved direction/reverse rules, straight paths, unique words, keyboard/touch and Numbers fallback, hint/early-finish scoring, provenance, seed, rank and memory separation. No grid, generator, scoring or gameplay changes. Explicit UTF-8 write and strict decode verified. Focused own-file ESLint passed exit 0. Parent owns viewport remeasurement; no browser fit pass claimed.

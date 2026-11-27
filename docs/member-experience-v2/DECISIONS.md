@@ -1,5 +1,9 @@
 # Decisions
 
+D009 RESOLVED — owner explicitly approved G01.1, with required plain-language/one-task/Help refinement before G02. See design/APPROVAL-G01.1.md. Original source/manifest retained. G01.2 is authorized refinement, not a new unsolicited approval loop. G01.1 gate credit is now14% cumulatively with G00; no production feature activation implied.
+
+D010 — G02 RELEASE TARGET unresolved; RELEASE/owner. Read-only G02 discovery confirms no separate hosted schema staging environment. Existing protected preview is production, not isolated database staging. Options: owner-approved isolated local Docker/PostgreSQL full-stack deployment as the permitted staging equivalent, or an existing hosted isolated target if identified, or a separately authorized resource plan. Recommendation: prepare and verify the exact candidate on existing local infrastructure, then obtain explicit staging-equivalent approval before production foundation promotion. No new paid resource provision authorized or performed. G02 contract/type work can proceed after G01.2 verification; G02.A04 cannot pass until target resolved and both deployments verified.
+
 D009 — REQUIRED OWNER DESIGN GATE, G01.A06; owner: initiative owner. Deployed G01.1 at https://rooted-together.com/admin/design-preview, source b272c0ca4b357ce4db4753b668e7a26544e83600. All95 screen/state entries and six game/editor experiences in design/manifests/G01.1.json await explicit consolidated approval or requested changes. G00 access confirmation and general continuation do not approve these previously unshown designs. Dependent G02–G17 implementation blocked until G01 COMPLETE. Recommended action: review the gallery and approve the named version/all mandatory scopes, or provide one change packet. No additional paid resources requested. Technical deployment is verified; no owner design approval fabricated.
 
 D001 — BLOCKED, owner: deployment/account owner; needed now for G00.A02/A05, G01.A06 and G02+ staging.
