@@ -1,12 +1,12 @@
 {
   "baselineVersion": "1.0",
-  "currentGate": "G02",
-  "updatedAtUtc": "2026-11-27T16:05:16.259537+00:00",
+  "currentGate": "G01",
+  "updatedAtUtc": "2026-11-27T17:07:56.995325+00:00",
   "branch": "initiative/member-v2-g00",
   "baselineCommit": "bd4ec7b1d81b47cc6d295b6b3f5a4b9bb755d908",
-  "verifiedImplementationPercent": 17.6,
-  "deployedCompletionPercent": 14,
-  "deploymentCount": 2,
+  "verifiedImplementationPercent": 16.2,
+  "deployedCompletionPercent": 4,
+  "deploymentCount": 1,
   "gates": [
     {
       "id": "G00",
@@ -108,7 +108,7 @@
     {
       "id": "G01",
       "weight": 10,
-      "status": "COMPLETE",
+      "status": "BLOCKED",
       "owner": "HOME-UX / DESIGN-SYSTEM / ADMIN-UX / GAME-DIRECTOR, specialists + VISUAL-QA.",
       "criteria": [
         {
@@ -169,11 +169,15 @@
         {
           "id": "G01.A06",
           "description": "Deploy protected interactive gallery, owner receives URL and approves versioned screen manifest for all mandatory designs. Recheck approved preview version and release record. Explicit owner approval required; no production features before this gate completes.",
-          "status": "VERIFIED",
+          "status": "BLOCKED",
           "evidence": [
             {
               "path": "design/APPROVAL-G01.1.md",
               "result": "PASS explicit owner G01.1 approval; owner-directed simplification before G02 tracked as refinement"
+            },
+            {
+              "path": "design/REJECTION-G01.2.md",
+              "result": "Current deployed G01.2 explicitly rejected; previous G01.1 approval retained as history"
             }
           ]
         },
@@ -215,11 +219,13 @@
           "evidence": "gates/G01/refinement/RELEASE.md"
         }
       ],
-      "blockers": [],
+      "blockers": [
+        "D013: owner rejected current G01.2; rollback target selection and renewed design approval required"
+      ],
       "pilotEnabled": false,
       "refinement": {
         "version": "G01.2",
-        "status": "COMPLETE",
+        "status": "REJECTED",
         "authorization": "Owner requested plain-language, one-task screens and Help before G02",
         "evidence": "gates/G01/refinement/RELEASE.md"
       }
@@ -288,7 +294,8 @@
       ],
       "deployments": [],
       "blockers": [
-        "D010: owner approval of verified isolated staging equivalent required by master section11 before foundation promotion"
+        "D013: current design rejected; dependent rollout hold",
+        "D010: staging-equivalent approval unresolved; prior request superseded by rollback review"
       ],
       "pilotEnabled": false
     },
@@ -1004,7 +1011,7 @@
       "pilotEnabled": false
     }
   ],
-  "nextAction": "Owner staging-equivalent approval requested explicitly (D010); on approval promote exact G02 candidate/migration049 through existing workflow, verify and continue G03. Do not interpret absence of response as approval.",
+  "nextAction": "Resolve owner rollback destination: previous G01.1 gallery or G00 report-only preview. No rollback executed, no further promotion. Record current design rejection and verify chosen restoration before renewed design review.",
   "sourceSnapshotCommit": "5a4a33f",
   "candidateVersion": "v2-g01-gallery-20261127-1",
   "tests": {
@@ -1030,5 +1037,11 @@
     "G01.2": "PASS10 behavior cases,6 scores,6 edited previews,219-state fit plus targeted6 final states; source/privacy/voice, axe contrast repair, preflight and verified protected release (gates/G01/refinement/RELEASE.md).",
     "G02 candidate": "PASS composed baseline: frontend70/backend74/operations7; PostgreSQL72; browser33(26+5+2); final root typecheck/build; independent SECURITY; exact canonical048-to049 local upgrade preserved state; old-image recovery; final exact-stack4 roles/public/settings smoke. D010 staging approval and production promotion pending."
   },
-  "candidateSourceCommit": "6b32389baab84e46b12a51f0d60c65b61f6534ba"
+  "candidateSourceCommit": "6b32389baab84e46b12a51f0d60c65b61f6534ba",
+  "latestDesignDecision": {
+    "version": "G01.2",
+    "status": "REJECTED",
+    "evidence": "design/REJECTION-G01.2.md",
+    "rollback": "TARGET_SELECTION_PENDING; not executed"
+  }
 }

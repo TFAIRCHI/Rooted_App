@@ -1,11 +1,7 @@
-# Resume initiative
+# Resume initiative — owner rejected current preview
 
-Current gate: G02 BLOCKED. G00 and G01.1 COMPLETE; owner approval in design/APPROVAL-G01.1.md. Progress 17.6% verified / 14% deployed, 2/18 gates. Fixed18-gate/109-criterion denominator unchanged.
+Current gate G01 BLOCKED. Deployed G01.2 was explicitly rejected. Further rollout, G02 promotion and staging approval request are on hold; source/evidence preserved. No rollback executed yet.
 
-Next: Owner staging-equivalent approval requested explicitly (D010); on approval promote exact G02 candidate/migration049 through existing workflow, verify and continue G03. Do not interpret absence of response as approval.
+NEXT: owner selects previous G01.1 gallery or G00 report-only restoration. See design/REJECTION-G01.2.md and gates/G01/refinement/RELEASE.md for immutable rollback images. Keep existing platform access/MFA, worker, member experience and church records intact. Verify selected restoration; seek renewed design approval before dependent implementation resumes. Staging approval alone cannot override this design rejection.
 
-Protected preview: https://rooted-together.com/admin/design-preview. G01.2 applies explicit owner-requested simple wording, one-task screens and short Help. Original approved G01.1 source/manifests/captures retained. No general member modules or live-data simulations authorized in preview. Existing platform subject grant and MFA preserved.
-
-Read completion.json, DECISIONS.md and current gates/G02/HANDOFF.md, TASK-r2.md, RELEASE.md, CANDIDATE.json, SECURITY-CANDIDATE.md and STAGING-EQUIVALENT-PROPOSAL.md. G01.1 approval and G01.2 refinement artifacts remain preserved. G02 disabled candidate is verified locally; D010 staging-equivalent approval was explicitly requested and prevents production promotion. D002-D006 downstream policies and D011 later UX defect remain mapped; no scope waived.
-
-Authoritative worktree C:/Users/tyler/Documents/Rooted_App_member_v2_g00, branch initiative/member-v2-g00. Main dirty source preserved; mirror initiative docs only. Restart by reconciling Git/deployment, then current scoped packets/contracts, not full history. Specialist ownership and bounded tests remain required. Local fixture3312 simulates authorization only; never claim it verifies production owner identity. Release and rollback artifacts in gates/G01/RELEASE.md and refinement release when recorded.
+G02 exists only as a local candidate; production049 has not run. Prior G01.1 approval is historical. Do not mark G01 complete based on that older approval while current design is rejected. completion.json is authoritative. Current isolated worktree C:/Users/tyler/Documents/Rooted_App_member_v2_g00; main dirty app source preserved, initiative docs mirrored.

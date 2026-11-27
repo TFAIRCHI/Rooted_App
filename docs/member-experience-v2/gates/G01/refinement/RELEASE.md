@@ -18,3 +18,5 @@ Preflight: EVIDENCE.md; independent SECURITY;219-state independent fit batch plu
 Recovery: previous accepted G01.1 API4775931534de01ca6feec88ce02b37e7ed7222b58614df88a4b83c814ba89568 and frontendcbca138e8a14e94268097e644f53f27967b29d834e308bdca16634d3837997f6 registry digests; keep the grant, worker and all settings. No migration/data reversal needed. No rollback invoked.
 
 Result: G01.2 owner-directed refinement COMPLETE, verified protected deployment. G00/G01 remain14% total deployed completion; prototype work is not counted as production games. Continue G02 unblocked foundations. D010 still prevents foundation promotion until isolated staging/equivalent is resolved.
+
+LATEST OWNER DECISION: current G01.2 explicitly rejected (design/REJECTION-G01.2.md). Previous completion/continuation language is superseded. G01 reopened; rollback destination pending; no rollback executed and no further promotion. Staging approval alone does not resolve rejected design.

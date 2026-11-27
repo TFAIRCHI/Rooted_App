@@ -1434,5 +1434,9 @@
   },
   "approvalEvidence": "design/APPROVAL-G01.1.md",
   "frozenOriginal": "design/manifests/G01.1.json",
-  "refinement": "G01.2 owner-directed wording/task layout; evidence recorded separately"
+  "refinement": "G01.2 owner-directed wording/task layout; evidence recorded separately",
+  "currentDeployedVersion": "G01.2",
+  "currentDeployedApproval": "REJECTED",
+  "rolloutHold": true,
+  "latestOwnerDecision": "design/REJECTION-G01.2.md"
 }
