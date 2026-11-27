@@ -1,0 +1,16 @@
+[
+  {
+    "check": "remote-default-never-invoked",
+    "status": "PASS",
+    "speechCalls": 0
+  },
+  {
+    "check": "empty-loading-error-offline-recovery",
+    "status": "PASS"
+  },
+  {
+    "check": "local-voice-explicitly-selected",
+    "status": "PASS",
+    "speechCalls": 2
+  }
+]

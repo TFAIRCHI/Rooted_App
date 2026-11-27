@@ -1,0 +1,32 @@
+# G01 security review
+
+Reviewed 2026-11-26. Static source review of `frontend/app/admin/design-preview/page.tsx`, `frontend/components/design-preview/**`, and `backend/src/api/design-preview-routes.ts`; supporting reads of `memberFetch` and `authenticate` only. No identity configuration, credentials, live data, deployment, or owner access was inspected or changed. This review does not constitute G01 owner design approval.
+
+## Decision
+
+**Source review PASS after focused remediation; no open security source blockers.** The existing authorization boundary is preserved in the reviewed source. No live church/member/score/schedule writes or direct application provider requests were found in the gallery. Parent-owned runtime guard checks and final QA remain required; this is not deployment or owner design approval.
+
+### SEC-G01-01 — Browser speech isolation — CLOSED in source re-review
+
+Initial finding: the two narration paths invoked `speechSynthesis.speak` with an unspecified voice, delegating default voice selection to the browser/platform. This did not establish the strict no-provider scope. No private-text transmission was observed: speech inputs were fixture verse/devotional text and scripted helper responses.
+
+Focused re-review on 2026-11-26 confirms both paths now obtain a voice through `getVoices().find(v => v.localService === true)` and assign that voice to the utterance before `speak`. The study path returns before speech when no such voice exists and explicitly identifies the timing-only fallback. The helper path only constructs/speaks an utterance inside the local-voice branch; otherwise it appends an explicit text-only/no-remote-service notice. An empty or remote-only voice list therefore cannot reach either new speech call. The study pause/resume branch resumes an existing utterance rather than creating an unguarded one.
+
+This closes the application-source finding. Remaining limit: local-service classification is supplied by the browser/platform; this review does not audit the operating system speech engine. Parent will verify the local/remote/empty-list API guards with targeted static/browser checks alongside final QA. No provider credentials or actual remote service calls are needed for those checks.
+
+## Verified source boundaries
+
+- The Next server page awaits `/admin/design-preview` before returning `<DesignGallery/>`. Exceptions and all non-success statuses return protected/unavailable content. The page is dynamic; `memberFetch` forwards session cookies to the configured backend with `cache: "no-store"`. No client role selector participates in that decision.
+- The backend first authenticates with contributor access, then requires exact membership of the parsed immutable `entra:tenant:subject` allowlist. Invalid allowlist input fails closed. The route diff changes report metadata only; the grant/MFA calls remain. In production, the supporting authentication code requires unexpired MFA verification. Existing nonproduction privileged-session behavior remains outside this gallery change. Successful responses carry private/no-store and noindex headers.
+- The scoped client source has no `fetch`, Axios, XHR, WebSocket, EventSource, beacon, server action, external URL, or direct backend mutation path. Same-origin font assets are referenced by CSS. The page authorization GET is an intentional live authentication read; existing authentication middleware may renew its session cookie. “No writes” here means no domain/provider/scheduling/member-data mutation, not absence of ordinary authentication bookkeeping.
+- Games, editors, approvals, scheduling, moderation, membership, roles, analytics, AI replies and tenant configuration are local fixtures/state. Changing visitor, member, administrator, contributor or moderator simulations never changes an actual session, membership or permission. Future server authorization cannot be inferred from disabled buttons or those simulated checks.
+- Text fields render through React text/value bindings. No raw HTML sink, executable URL field, remote image field or generated executable markup was found. Logo previews accept PNG/JPEG/WebP MIME types under 2 MiB and use a local FileReader data URL in an image element; SVG is rejected by the UI MIME filter. This is local preview validation, not trusted server upload verification: MIME declarations can be forged and no byte-signature, image-dimension or decode/re-encode checks exist. It must not be reused as a production upload security boundary.
+- Exports create local JSON blob downloads; verse-card copy uses the clipboard on a button action. These are explicit local transfers. Profile/journal/community/helper inputs are held in component state, not sent to a church system. Inputs can contain information the reviewer supplies, so exported notes are not guaranteed synthetic merely because the UI is a demo.
+- Memory review metadata alone uses `sessionStorage` under `rooted-memory-demo-r1`: fixture reference/text keys, rating and review/due times. It is origin/tab storage, not user-account storage or an authorization boundary. Stored values are parsed and checked before use. No journal, pastoral message, prompt, account link or score submission is persisted there.
+- Synthetic/demo labels, unapproved branding, KJV fixture attribution, pending translation/rights decisions, scripted AI explanations and the G01 approval checkpoint are visible in source. Private pastoral entries are excluded from the generic moderator simulation. These illustrate intended privacy behavior; they do not prove a production retention, access, audit or deletion implementation.
+
+## Scope limits and handoff
+
+This is a source review, not a runtime penetration test, dependency audit, infrastructure review, CSP verification or production privacy certification. Client JS and static assets must be treated as distributable public artifacts even though the page rendering is authorized; fixtures must remain free of secrets and live private records. No secrets were discovered in the reviewed fixture source.
+
+Parent owns automated checks, real Next authorization-denial verification, browser network observation, deployment and smoke evidence. Verify missing/stale MFA and unauthorized subjects against the actual backend/page boundary without changing approved identity configuration. G01 owner approval is still outstanding; production features and later gates remain unapproved.

@@ -1,0 +1,16 @@
+import {chromium} from '@playwright/test';
+import assert from 'node:assert/strict';
+import {writeFile} from 'node:fs/promises';
+const out='docs/member-experience-v2/gates/G01/evidence';
+const browser=await chromium.launch({headless:true,executablePath:'C:/Program Files/Google/Chrome/Application/chrome.exe'});const results=[];
+try{
+ for(const local of [false,true]){
+  const ctx=await browser.newContext({viewport:{width:1440,height:900},reducedMotion:'reduce'});await ctx.addCookies([{name:'gather_session',value:'g01-local-qa',url:'http://127.0.0.1:3312'}]);
+  await ctx.addInitScript(local=>{window.__speechCalls=[];Object.defineProperty(window,'speechSynthesis',{configurable:true,value:{paused:false,getVoices:()=>[{localService:local,name:'Synthetic test voice'}],pause(){},resume(){},cancel(){},speak(u){window.__speechCalls.push({local:u.voice?.localService,text:u.text});}}});Object.defineProperty(window,'SpeechSynthesisUtterance',{configurable:true,value:class{constructor(text){this.text=text;}}});},local);
+  const page=await ctx.newPage();await page.goto('http://127.0.0.1:3312/admin/design-preview');const tab=n=>page.getByRole('navigation',{name:'Design gallery sections'}).getByRole('button',{name:n,exact:true});await tab('Studies').click();await page.getByRole('button',{name:'Read study',exact:true}).nth(1).click();await page.getByRole('button',{name:'Play narration',exact:true}).click();await page.getByRole('button',{name:/Open Scripture/}).click();assert.match(await page.locator('[aria-label="Scripture reference pane"]').textContent(),/For where your treasure is/);await page.getByRole('button',{name:'Save my place',exact:true}).click();assert.equal(await page.getByRole('button',{name:'Resume at 65%',exact:true}).count(),1);await page.getByRole('button',{name:'Create a verse card',exact:true}).click();assert.match(await page.textContent('main'),/Matthew 6:19–21 · KJV/);await page.screenshot({path:`${out}/study-reader-source-${local?'local':'remote-blocked'}.png`,fullPage:true});
+  await tab('Study helper').click();await page.getByLabel('Helper mode',{exact:true}).selectOption('Audio overview');await page.getByRole('button',{name:'Try a guided example',exact:true}).click();await page.getByRole('button',{name:'Read with device voice',exact:true}).click();const calls=await page.evaluate(()=>window.__speechCalls);assert.equal(calls.length,local?2:0);assert.ok(calls.every(c=>c.local===true));results.push({check:local?'local-voice-explicitly-selected':'remote-default-never-invoked',status:'PASS',speechCalls:calls.length});
+  if(!local){for(const state of ['Empty','Loading','Error','Offline']){await page.getByLabel('State',{exact:true}).selectOption(state);await page.getByRole('button',{name:state==='Loading'?'Complete demo loading':'Return to demonstration',exact:true}).waitFor();await page.screenshot({path:`${out}/state-${state.toLowerCase()}.png`,fullPage:true});await page.getByRole('button',{name:state==='Loading'?'Complete demo loading':'Return to demonstration',exact:true}).click();}results.push({check:'empty-loading-error-offline-recovery',status:'PASS'});}
+  await ctx.close();
+ }
+ console.log(JSON.stringify(results));await writeFile(`${out}/source-state-results.json`,JSON.stringify(results,null,2));
+}finally{await browser.close();}

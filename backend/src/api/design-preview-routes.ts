@@ -20,14 +20,14 @@ export function designPreviewRoutes(app: FastifyInstance, database: Database) {
     reply.header('Cache-Control', 'private, no-store');
     reply.header('X-Robots-Tag', 'noindex, nofollow, noarchive');
     return {
-      version: 'g00-preview-1', title: 'Development Preview Center', gate: 'G00',
-      verifiedImplementationPercent: 0, deployedCompletionPercent: 0,
-      deploymentState: 'G00 candidate; verification pending',
+      version: 'g01-preview-1', title: 'Development Preview Center', gate: 'G01',
+      verifiedImplementationPercent: 4, deployedCompletionPercent: 4,
+      deploymentState: 'G00 complete; G01 gallery candidate awaits design approval',
       summary: 'Discovery and execution controls established. Production member functionality is unchanged.',
       safeguards: ['Explicit platform identity and fresh MFA required', 'Read-only discovery report', 'No church records, scores, schedules or notification writes'],
       findings: ['Existing tenant isolation, studies, publishing, audio and Co-Writer will be reused.', 'Six independent games and matching editor simulations remain required at G01.', 'Church administration does not grant access to this preview center.'],
-      next: 'Verify G00 deployment and authorized owner access before G01.',
-      designStatus: 'No design approved. Interactive gallery not yet released.',
+      next: 'Review the versioned interactive gallery and provide consolidated design approval before G02.',
+      designStatus: 'G01 design candidate. No production member features approved.',
     };
   });
 }
