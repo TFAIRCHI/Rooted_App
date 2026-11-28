@@ -1,0 +1,90 @@
+{
+  "status": "LOCAL_EXACT_ARTIFACT_STAGE_READY",
+  "sourceCommit": "61ec65e9059bc106cb257ab31db0b71968477846",
+  "sourceHashEncoding": "SHA256 workspace bytes; packaged migrations canonical LF verified separately",
+  "images": {
+    "backend": {
+      "tag": "rooted-backend:v2-g03-homepage-20261128-2",
+      "imageId": "sha256:c88160180c9a74ebc8eda574fd4911be1a09d21202a4e836fb30267eca90486f",
+      "platform": "linux/amd64"
+    },
+    "frontend": {
+      "tag": "rooted-frontend:v2-g03-homepage-20261128-5",
+      "imageId": "sha256:bb64021ca8fa85037b66874bda5fd2b89b2b9ab83da1b1c697852d76a4e7dec3",
+      "platform": "linux/amd64"
+    },
+    "recovery": {
+      "tag": "rooted-backend:v2-g02-foundation-20261127-3",
+      "imageId": "sha256:61f4da166db9db9e3b047e8dafb913fea6a0d56920f3b1dbbb9f846848ce4506",
+      "platform": "linux/amd64"
+    }
+  },
+  "sourceHashes": {
+    ".dockerignore": "c19d1021676d78dc2ccffcebdf8359cc24d2e0388efd77bbac8c12051e39df90",
+    "Dockerfile": "c65b34cd2f07adb27a23a110ff274f23271c2e8ad3ea4e26a02702bb68100bb3",
+    "backend/contracts/member-v2-homepage.ts": "912ddb4718aa681d9d1636d072c5b3e85356180da935eb4eb1650f3a65e8c518",
+    "backend/contracts/payload-schemas.json": "8f0801a8f6cd9484d668d73f95f6fc66ff09e0a2c31921aef0c1776de882965f",
+    "backend/migrations/049_member_v2_foundation.sql": "e6104ce0d8a101b2529c33237e6aaf35879b92b80c404ba240c0e36c97709b42",
+    "backend/migrations/050_member_v2_homepage.sql": "72a8826d54a38efa239bdad0fc9c20c2b63b8fbb1af1f560b59cfd7157d38db8",
+    "backend/migrations/checksums.json": "a1fb5efe991cafbc763f0009962a7d1a1b3e6548f754bf1c22ae00ba3b2dbf04",
+    "backend/scripts/contracts.mjs": "00e3a6f7cb7f5faa2f85c03c84daac9be0663d1826ed185b6338a8f20e894be8",
+    "backend/src/api/commands.ts": "074880f6c3ee24f4b07ebb39da74527b6340e058fe44295603ffbf09b3e33bf8",
+    "backend/src/api/member-v2-homepage-routes.ts": "5ab3f56c3e8b0496848f4d98c4bdbb9aecafb488d1f96418746951635c833695",
+    "backend/src/app.ts": "bf4a908dc832012d850cefe0c84a66ecb9e4878744c334d68d11437ba4dd4ccb",
+    "backend/src/infrastructure/config.ts": "f9e5cfa4444de288325114931061939b8f55fcf96b321d33ad0bea0dbf7c71b2",
+    "backend/src/infrastructure/database.ts": "c3298aaabb7a4af80223ceb57824047ab29e0bf7625673423d5d8c17810de683",
+    "backend/src/modules/member-v2-homepage.ts": "32f767c91689fed0122e3821a18c57acb9e0a868ea15fa631d40f69e7f6719b5",
+    "backend/tests/integration/member-v2-homepage.test.ts": "647b3801dc6fe6dbf031633740e65ee39c30b23b9c67edf15156649a1102acbd",
+    "backend/tests/unit/member-v2-homepage.test.ts": "9e978d310a52951dd516818f1cd23d58b359e32ca0cf00b1be352dba445c50f1",
+    "frontend/app/c/[slug]/layout.tsx": "8c97470ef6e00b75e0324d58360575d1eee68ef036f33b1dfbac96726e600212",
+    "frontend/app/c/[slug]/page.tsx": "fdf14261b8c11ae1cba708930cdb60c7f96ec0e9a63c012cbc554c468fe9139b",
+    "frontend/app/c/[slug]/studies/[id]/page.tsx": "6de46c8124e1f4c4145a4aac998de1c89110cc1628d9a7993b77352b50c2fde5",
+    "frontend/app/settings/[section]/page.tsx": "ed60904446ddd09a396637d69ff2cd018c9c42c4a6fa2957ff503c867e2d332a",
+    "frontend/components/member-church-header.tsx": "90f15ea42e20817ad5911ba616356768d8c03fad7eee34854ebad70c17de3c24",
+    "frontend/components/member-home-v2.module.css": "d0f173b18405744db36dcb74173d4ba751b36cfa6f838c7f95636d2a26357f9b",
+    "frontend/components/member-home-v2.tsx": "5b8ebb5d76d25802e1782f0261213380449b532bf60040f2acffcdd02e94db3e",
+    "frontend/components/member-homepage-builder.module.css": "acd338805f104348035b6fdd790462eea8444a769c4977ee47a89e118feff62b",
+    "frontend/components/member-homepage-builder.tsx": "6391e6d9eff9b09b213749929c8ed0825be9c977847838f63dccfb5549c54742",
+    "frontend/components/member-navigation.tsx": "d5c2900108bfa63b20de300970fe5f0518efbadd34e3960b1e727b2c25805bcb",
+    "frontend/components/settings-view.tsx": "4f77bbab4d71d1c32643a3a2d569654fbc37d9388a3a0a58d82f5dd2a543cd26",
+    "frontend/components/workspace.tsx": "7b8a522849e7d4862be2116993f43cd119cd41322cc7b41626995214c2dff603",
+    "frontend/e2e/member-homepage-v2.spec.ts": "6a4e41481175283a1091dffbb3ac9aa358fbc5ddc259d9c32c4189a1da2933d5",
+    "frontend/lib/generated/contracts.ts": "bb62a2759e3fe3706b524d69062f6746ed43b7374e210d4dc9fce3e181b95617",
+    "frontend/lib/member-server.ts": "eb5b22e6b49598fd670e0f389bf81559bcfe31a882c88fa07ba22a814fe4aed5",
+    "frontend/lib/use-homepage-access.ts": "b4dd6f6342e6c786af5ea8c699fb6c749b8931cc50d79f663ca3d68c136c9e68",
+    "package-lock.json": "22fcf3536da3ddfe0ab8b0fddde455ccc5575bc437f8841a17f3b256a1837d3b",
+    "package.json": "fa363b003803cffe2477cc02e7fe1fdb2a2d56f6ab64e7ac71dee89ae3a6e37e"
+  },
+  "database": "gather_g03_stage_29e502b4491d41d195652b97e5199ff7",
+  "reviewUrl": "http://127.0.0.1:3333/settings/homepage?church=10000000-0000-4000-8000-000000000001",
+  "publicUrl": "http://127.0.0.1:3333/c/grace",
+  "apiUrl": "http://127.0.0.1:4503/health/ready",
+  "recoveryApiUrl": "http://127.0.0.1:4504/health/ready",
+  "bindings": "127.0.0.1 only:3333/4503/4504/54350",
+  "schemaUpgrade": "canonical accepted G02 packaged001\u2013049 -> exact G03 normal migrator050; finaltag2 normal migrate no-op",
+  "preservedOldStateHash": "a1691cc8bad5f1dce938e10117c18515ddc199ad24c44a687bd070469d1632fb",
+  "oldStateUnchangedAtUpgrade": true,
+  "immediatelyAfterUpgrade": {
+    "checksums": 50,
+    "newTablesForcedRlsAndEmpty": 7,
+    "configurationRows": 0,
+    "newCapabilityGrants": 0,
+    "homepagePublications": 0
+  },
+  "fixtureChangesAfterPreservationProof": "One existing fictional seed slot assignee changed contributor -> anna.contributor. Real Anna manualdraft/submit -> Morganapprove/public-readenable; no SQL publication or capability grants.",
+  "providers": false,
+  "globalFlag": true,
+  "pilotAllowlist": [
+    "10000000-0000-4000-8000-000000000001"
+  ],
+  "cloudMutation": false,
+  "productionMigration": false,
+  "productionPublication": false,
+  "independentVisual": "ACCEPTED tag5; VISUAL-REVIEW-r1.md final addendum; processed logo Save bottom747.75 at320/390x844/900; no production activation claimed",
+  "limitations": [
+    "Synthetic loopback staging only; no production verification credit claimed",
+    "Initial33hex-suffix empty database retained untouched after guard rejection",
+    "Initial pilot plainUUID env failedclosed; repaired to strict JSON allowlist in stage env-file",
+    "No worker/provider/SMS or paid media calls; no fake preview grants"
+  ]
+}

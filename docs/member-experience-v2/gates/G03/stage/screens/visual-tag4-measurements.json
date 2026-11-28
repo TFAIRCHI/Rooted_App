@@ -1,0 +1,2118 @@
+[
+  {
+    "kind": "name",
+    "width": 390,
+    "height": 844,
+    "scrollWidth": 390,
+    "mainScroll": 0,
+    "mainHeight": 780,
+    "mainScrollHeight": 780,
+    "targets": [
+      {
+        "text": "Identity",
+        "top": 248.96875,
+        "bottom": 292.96875,
+        "width": 86.5,
+        "height": 44
+      },
+      {
+        "text": "Colors",
+        "top": 248.96875,
+        "bottom": 292.96875,
+        "width": 86.5,
+        "height": 44
+      },
+      {
+        "text": "Layout",
+        "top": 248.96875,
+        "bottom": 292.96875,
+        "width": 86.5,
+        "height": 44
+      },
+      {
+        "text": "Welcome",
+        "top": 248.96875,
+        "bottom": 292.96875,
+        "width": 86.5,
+        "height": 44
+      },
+      {
+        "text": "Sections",
+        "top": 296.96875,
+        "bottom": 340.96875,
+        "width": 86.5,
+        "height": 44
+      },
+      {
+        "text": "Preview",
+        "top": 296.96875,
+        "bottom": 340.96875,
+        "width": 86.5,
+        "height": 44
+      },
+      {
+        "text": "History",
+        "top": 296.96875,
+        "bottom": 340.96875,
+        "width": 86.5,
+        "height": 44
+      },
+      {
+        "text": "Name",
+        "top": 384.96875,
+        "bottom": 428.96875,
+        "width": 70.734375,
+        "height": 44
+      },
+      {
+        "text": "Logo",
+        "top": 384.96875,
+        "bottom": 428.96875,
+        "width": 65.328125,
+        "height": 44
+      },
+      {
+        "text": "Church name",
+        "top": 517.546875,
+        "bottom": 563.546875,
+        "width": 324,
+        "height": 46
+      },
+      {
+        "text": "Save draft",
+        "top": 606.546875,
+        "bottom": 650.546875,
+        "width": 97.828125,
+        "height": 44
+      },
+      {
+        "text": "Help with drafting and publishing",
+        "top": 683.546875,
+        "bottom": 727.546875,
+        "width": 346,
+        "height": 44
+      },
+      {
+        "top": 887.671875,
+        "bottom": 931.671875,
+        "width": 252.875,
+        "height": 44
+      }
+    ]
+  },
+  {
+    "kind": "logo",
+    "width": 390,
+    "height": 844,
+    "scrollWidth": 390,
+    "mainScroll": 0,
+    "mainHeight": 780,
+    "mainScrollHeight": 781,
+    "targets": [
+      {
+        "text": "Identity",
+        "top": 248.96875,
+        "bottom": 292.96875,
+        "width": 86.5,
+        "height": 44
+      },
+      {
+        "text": "Colors",
+        "top": 248.96875,
+        "bottom": 292.96875,
+        "width": 86.5,
+        "height": 44
+      },
+      {
+        "text": "Layout",
+        "top": 248.96875,
+        "bottom": 292.96875,
+        "width": 86.5,
+        "height": 44
+      },
+      {
+        "text": "Welcome",
+        "top": 248.96875,
+        "bottom": 292.96875,
+        "width": 86.5,
+        "height": 44
+      },
+      {
+        "text": "Sections",
+        "top": 296.96875,
+        "bottom": 340.96875,
+        "width": 86.5,
+        "height": 44
+      },
+      {
+        "text": "Preview",
+        "top": 296.96875,
+        "bottom": 340.96875,
+        "width": 86.5,
+        "height": 44
+      },
+      {
+        "text": "History",
+        "top": 296.96875,
+        "bottom": 340.96875,
+        "width": 86.5,
+        "height": 44
+      },
+      {
+        "text": "Name",
+        "top": 384.96875,
+        "bottom": 428.96875,
+        "width": 70.734375,
+        "height": 44
+      },
+      {
+        "text": "Logo",
+        "top": 384.96875,
+        "bottom": 428.96875,
+        "width": 65.328125,
+        "height": 44
+      },
+      {
+        "text": "Church logo",
+        "top": 517.546875,
+        "bottom": 564.546875,
+        "width": 324,
+        "height": 47
+      },
+      {
+        "text": "Process logo",
+        "top": 613.9375,
+        "bottom": 657.9375,
+        "width": 324,
+        "height": 44
+      },
+      {
+        "text": "Save draft",
+        "top": 702.9375,
+        "bottom": 746.9375,
+        "width": 97.828125,
+        "height": 44
+      },
+      {
+        "text": "Help with drafting and publishing",
+        "top": 779.9375,
+        "bottom": 823.9375,
+        "width": 346,
+        "height": 44
+      },
+      {
+        "top": 984.0625,
+        "bottom": 1028.0625,
+        "width": 252.875,
+        "height": 44
+      }
+    ]
+  },
+  {
+    "kind": "welcome",
+    "width": 390,
+    "height": 844,
+    "scrollWidth": 390,
+    "mainScroll": 0,
+    "mainHeight": 780,
+    "mainScrollHeight": 813,
+    "targets": [
+      {
+        "text": "Identity",
+        "top": 248.96875,
+        "bottom": 292.96875,
+        "width": 86.5,
+        "height": 44
+      },
+      {
+        "text": "Colors",
+        "top": 248.96875,
+        "bottom": 292.96875,
+        "width": 86.5,
+        "height": 44
+      },
+      {
+        "text": "Layout",
+        "top": 248.96875,
+        "bottom": 292.96875,
+        "width": 86.5,
+        "height": 44
+      },
+      {
+        "text": "Welcome",
+        "top": 248.96875,
+        "bottom": 292.96875,
+        "width": 86.5,
+        "height": 44
+      },
+      {
+        "text": "Sections",
+        "top": 296.96875,
+        "bottom": 340.96875,
+        "width": 86.5,
+        "height": 44
+      },
+      {
+        "text": "Preview",
+        "top": 296.96875,
+        "bottom": 340.96875,
+        "width": 86.5,
+        "height": 44
+      },
+      {
+        "text": "History",
+        "top": 296.96875,
+        "bottom": 340.96875,
+        "width": 86.5,
+        "height": 44
+      },
+      {
+        "text": "Welcome heading",
+        "top": 459.546875,
+        "bottom": 505.546875,
+        "width": 324,
+        "height": 46
+      },
+      {
+        "text": "Welcome message",
+        "top": 544.9375,
+        "bottom": 652.9375,
+        "width": 324,
+        "height": 108
+      },
+      {
+        "text": "Save draft",
+        "top": 735.328125,
+        "bottom": 779.328125,
+        "width": 97.828125,
+        "height": 44
+      },
+      {
+        "text": "Help with drafting and publishing",
+        "top": 812.328125,
+        "bottom": 856.328125,
+        "width": 346,
+        "height": 44
+      },
+      {
+        "top": 1016.453125,
+        "bottom": 1060.453125,
+        "width": 252.875,
+        "height": 44
+      }
+    ]
+  },
+  {
+    "kind": "sections",
+    "width": 390,
+    "height": 844,
+    "scrollWidth": 390,
+    "mainScroll": 0,
+    "mainHeight": 780,
+    "mainScrollHeight": 837,
+    "targets": [
+      {
+        "text": "Identity",
+        "top": 248.96875,
+        "bottom": 292.96875,
+        "width": 86.5,
+        "height": 44
+      },
+      {
+        "text": "Colors",
+        "top": 248.96875,
+        "bottom": 292.96875,
+        "width": 86.5,
+        "height": 44
+      },
+      {
+        "text": "Layout",
+        "top": 248.96875,
+        "bottom": 292.96875,
+        "width": 86.5,
+        "height": 44
+      },
+      {
+        "text": "Welcome",
+        "top": 248.96875,
+        "bottom": 292.96875,
+        "width": 86.5,
+        "height": 44
+      },
+      {
+        "text": "Sections",
+        "top": 296.96875,
+        "bottom": 340.96875,
+        "width": 86.5,
+        "height": 44
+      },
+      {
+        "text": "Preview",
+        "top": 296.96875,
+        "bottom": 340.96875,
+        "width": 86.5,
+        "height": 44
+      },
+      {
+        "text": "History",
+        "top": 296.96875,
+        "bottom": 340.96875,
+        "width": 86.5,
+        "height": 44
+      },
+      {
+        "text": "Enable the published homepage",
+        "top": 442.15625,
+        "bottom": 462.15625,
+        "width": 20,
+        "height": 20
+      },
+      {
+        "text": "Sections coming later",
+        "top": 581.328125,
+        "bottom": 625.328125,
+        "width": 324,
+        "height": 44
+      },
+      {
+        "text": "Section order",
+        "top": 668.328125,
+        "bottom": 712.328125,
+        "width": 324,
+        "height": 44
+      },
+      {
+        "text": "Save draft",
+        "top": 759.328125,
+        "bottom": 803.328125,
+        "width": 97.828125,
+        "height": 44
+      },
+      {
+        "text": "Help with drafting and publishing",
+        "top": 836.328125,
+        "bottom": 880.328125,
+        "width": 346,
+        "height": 44
+      },
+      {
+        "top": 1040.453125,
+        "bottom": 1084.453125,
+        "width": 252.875,
+        "height": 44
+      }
+    ],
+    "checkboxLabel": {
+      "x": 33,
+      "y": 430.15625,
+      "width": 324,
+      "height": 44,
+      "top": 430.15625,
+      "right": 357,
+      "bottom": 474.15625,
+      "left": 33
+    }
+  },
+  {
+    "kind": "name",
+    "width": 320,
+    "height": 844,
+    "scrollWidth": 320,
+    "mainScroll": 0,
+    "mainHeight": 780,
+    "mainScrollHeight": 780,
+    "targets": [
+      {
+        "text": "Identity",
+        "top": 248.96875,
+        "bottom": 292.96875,
+        "width": 69,
+        "height": 44
+      },
+      {
+        "text": "Colors",
+        "top": 248.96875,
+        "bottom": 292.96875,
+        "width": 69,
+        "height": 44
+      },
+      {
+        "text": "Layout",
+        "top": 248.96875,
+        "bottom": 292.96875,
+        "width": 69,
+        "height": 44
+      },
+      {
+        "text": "Welcome",
+        "top": 248.96875,
+        "bottom": 292.96875,
+        "width": 69,
+        "height": 44
+      },
+      {
+        "text": "Sections",
+        "top": 296.96875,
+        "bottom": 340.96875,
+        "width": 69,
+        "height": 44
+      },
+      {
+        "text": "Preview",
+        "top": 296.96875,
+        "bottom": 340.96875,
+        "width": 69,
+        "height": 44
+      },
+      {
+        "text": "History",
+        "top": 296.96875,
+        "bottom": 340.96875,
+        "width": 69,
+        "height": 44
+      },
+      {
+        "text": "Name",
+        "top": 384.96875,
+        "bottom": 428.96875,
+        "width": 70.734375,
+        "height": 44
+      },
+      {
+        "text": "Logo",
+        "top": 384.96875,
+        "bottom": 428.96875,
+        "width": 65.328125,
+        "height": 44
+      },
+      {
+        "text": "Church name",
+        "top": 548.734375,
+        "bottom": 594.734375,
+        "width": 254,
+        "height": 46
+      },
+      {
+        "text": "Save draft",
+        "top": 637.734375,
+        "bottom": 681.734375,
+        "width": 97.828125,
+        "height": 44
+      },
+      {
+        "text": "Help with drafting and publishing",
+        "top": 714.734375,
+        "bottom": 758.734375,
+        "width": 276,
+        "height": 44
+      },
+      {
+        "top": 938.046875,
+        "bottom": 982.046875,
+        "width": 252.875,
+        "height": 44
+      }
+    ]
+  },
+  {
+    "kind": "logo",
+    "width": 320,
+    "height": 844,
+    "scrollWidth": 320,
+    "mainScroll": 0,
+    "mainHeight": 780,
+    "mainScrollHeight": 781,
+    "targets": [
+      {
+        "text": "Identity",
+        "top": 248.96875,
+        "bottom": 292.96875,
+        "width": 69,
+        "height": 44
+      },
+      {
+        "text": "Colors",
+        "top": 248.96875,
+        "bottom": 292.96875,
+        "width": 69,
+        "height": 44
+      },
+      {
+        "text": "Layout",
+        "top": 248.96875,
+        "bottom": 292.96875,
+        "width": 69,
+        "height": 44
+      },
+      {
+        "text": "Welcome",
+        "top": 248.96875,
+        "bottom": 292.96875,
+        "width": 69,
+        "height": 44
+      },
+      {
+        "text": "Sections",
+        "top": 296.96875,
+        "bottom": 340.96875,
+        "width": 69,
+        "height": 44
+      },
+      {
+        "text": "Preview",
+        "top": 296.96875,
+        "bottom": 340.96875,
+        "width": 69,
+        "height": 44
+      },
+      {
+        "text": "History",
+        "top": 296.96875,
+        "bottom": 340.96875,
+        "width": 69,
+        "height": 44
+      },
+      {
+        "text": "Name",
+        "top": 384.96875,
+        "bottom": 428.96875,
+        "width": 70.734375,
+        "height": 44
+      },
+      {
+        "text": "Logo",
+        "top": 384.96875,
+        "bottom": 428.96875,
+        "width": 65.328125,
+        "height": 44
+      },
+      {
+        "text": "Church logo",
+        "top": 517.546875,
+        "bottom": 564.546875,
+        "width": 254,
+        "height": 47
+      },
+      {
+        "text": "Process logo",
+        "top": 613.9375,
+        "bottom": 657.9375,
+        "width": 254,
+        "height": 44
+      },
+      {
+        "text": "Save draft",
+        "top": 702.9375,
+        "bottom": 746.9375,
+        "width": 97.828125,
+        "height": 44
+      },
+      {
+        "text": "Help with drafting and publishing",
+        "top": 779.9375,
+        "bottom": 823.9375,
+        "width": 276,
+        "height": 44
+      },
+      {
+        "top": 1003.25,
+        "bottom": 1047.25,
+        "width": 252.875,
+        "height": 44
+      }
+    ]
+  },
+  {
+    "kind": "welcome",
+    "width": 320,
+    "height": 844,
+    "scrollWidth": 320,
+    "mainScroll": 0,
+    "mainHeight": 780,
+    "mainScrollHeight": 845,
+    "targets": [
+      {
+        "text": "Identity",
+        "top": 248.96875,
+        "bottom": 292.96875,
+        "width": 69,
+        "height": 44
+      },
+      {
+        "text": "Colors",
+        "top": 248.96875,
+        "bottom": 292.96875,
+        "width": 69,
+        "height": 44
+      },
+      {
+        "text": "Layout",
+        "top": 248.96875,
+        "bottom": 292.96875,
+        "width": 69,
+        "height": 44
+      },
+      {
+        "text": "Welcome",
+        "top": 248.96875,
+        "bottom": 292.96875,
+        "width": 69,
+        "height": 44
+      },
+      {
+        "text": "Sections",
+        "top": 296.96875,
+        "bottom": 340.96875,
+        "width": 69,
+        "height": 44
+      },
+      {
+        "text": "Preview",
+        "top": 296.96875,
+        "bottom": 340.96875,
+        "width": 69,
+        "height": 44
+      },
+      {
+        "text": "History",
+        "top": 296.96875,
+        "bottom": 340.96875,
+        "width": 69,
+        "height": 44
+      },
+      {
+        "text": "Welcome heading",
+        "top": 490.734375,
+        "bottom": 536.734375,
+        "width": 254,
+        "height": 46
+      },
+      {
+        "text": "Welcome message",
+        "top": 576.125,
+        "bottom": 684.125,
+        "width": 254,
+        "height": 108
+      },
+      {
+        "text": "Save draft",
+        "top": 766.515625,
+        "bottom": 810.515625,
+        "width": 97.828125,
+        "height": 44
+      },
+      {
+        "text": "Help with drafting and publishing",
+        "top": 843.515625,
+        "bottom": 887.515625,
+        "width": 276,
+        "height": 44
+      },
+      {
+        "top": 1066.828125,
+        "bottom": 1110.828125,
+        "width": 252.875,
+        "height": 44
+      }
+    ]
+  },
+  {
+    "kind": "sections",
+    "width": 320,
+    "height": 844,
+    "scrollWidth": 320,
+    "mainScroll": 0,
+    "mainHeight": 780,
+    "mainScrollHeight": 861,
+    "targets": [
+      {
+        "text": "Identity",
+        "top": 248.96875,
+        "bottom": 292.96875,
+        "width": 69,
+        "height": 44
+      },
+      {
+        "text": "Colors",
+        "top": 248.96875,
+        "bottom": 292.96875,
+        "width": 69,
+        "height": 44
+      },
+      {
+        "text": "Layout",
+        "top": 248.96875,
+        "bottom": 292.96875,
+        "width": 69,
+        "height": 44
+      },
+      {
+        "text": "Welcome",
+        "top": 248.96875,
+        "bottom": 292.96875,
+        "width": 69,
+        "height": 44
+      },
+      {
+        "text": "Sections",
+        "top": 296.96875,
+        "bottom": 340.96875,
+        "width": 69,
+        "height": 44
+      },
+      {
+        "text": "Preview",
+        "top": 296.96875,
+        "bottom": 340.96875,
+        "width": 69,
+        "height": 44
+      },
+      {
+        "text": "History",
+        "top": 296.96875,
+        "bottom": 340.96875,
+        "width": 69,
+        "height": 44
+      },
+      {
+        "text": "Enable the published homepage",
+        "top": 442.546875,
+        "bottom": 462.546875,
+        "width": 20,
+        "height": 20
+      },
+      {
+        "text": "Sections coming later",
+        "top": 604.5,
+        "bottom": 648.5,
+        "width": 254,
+        "height": 44
+      },
+      {
+        "text": "Section order",
+        "top": 691.5,
+        "bottom": 735.5,
+        "width": 254,
+        "height": 44
+      },
+      {
+        "text": "Save draft",
+        "top": 782.5,
+        "bottom": 826.5,
+        "width": 97.828125,
+        "height": 44
+      },
+      {
+        "text": "Help with drafting and publishing",
+        "top": 859.5,
+        "bottom": 903.5,
+        "width": 276,
+        "height": 44
+      },
+      {
+        "top": 1082.8125,
+        "bottom": 1126.8125,
+        "width": 252.875,
+        "height": 44
+      }
+    ],
+    "checkboxLabel": {
+      "x": 33,
+      "y": 430.15625,
+      "width": 254,
+      "height": 44.78125,
+      "top": 430.15625,
+      "right": 287,
+      "bottom": 474.9375,
+      "left": 33
+    }
+  },
+  {
+    "kind": "name",
+    "width": 390,
+    "height": 900,
+    "scrollWidth": 390,
+    "mainScroll": 0,
+    "mainHeight": 836,
+    "mainScrollHeight": 836,
+    "targets": [
+      {
+        "text": "Identity",
+        "top": 248.96875,
+        "bottom": 292.96875,
+        "width": 86.5,
+        "height": 44
+      },
+      {
+        "text": "Colors",
+        "top": 248.96875,
+        "bottom": 292.96875,
+        "width": 86.5,
+        "height": 44
+      },
+      {
+        "text": "Layout",
+        "top": 248.96875,
+        "bottom": 292.96875,
+        "width": 86.5,
+        "height": 44
+      },
+      {
+        "text": "Welcome",
+        "top": 248.96875,
+        "bottom": 292.96875,
+        "width": 86.5,
+        "height": 44
+      },
+      {
+        "text": "Sections",
+        "top": 296.96875,
+        "bottom": 340.96875,
+        "width": 86.5,
+        "height": 44
+      },
+      {
+        "text": "Preview",
+        "top": 296.96875,
+        "bottom": 340.96875,
+        "width": 86.5,
+        "height": 44
+      },
+      {
+        "text": "History",
+        "top": 296.96875,
+        "bottom": 340.96875,
+        "width": 86.5,
+        "height": 44
+      },
+      {
+        "text": "Name",
+        "top": 384.96875,
+        "bottom": 428.96875,
+        "width": 70.734375,
+        "height": 44
+      },
+      {
+        "text": "Logo",
+        "top": 384.96875,
+        "bottom": 428.96875,
+        "width": 65.328125,
+        "height": 44
+      },
+      {
+        "text": "Church name",
+        "top": 517.546875,
+        "bottom": 563.546875,
+        "width": 324,
+        "height": 46
+      },
+      {
+        "text": "Save draft",
+        "top": 606.546875,
+        "bottom": 650.546875,
+        "width": 97.828125,
+        "height": 44
+      },
+      {
+        "text": "Help with drafting and publishing",
+        "top": 683.546875,
+        "bottom": 727.546875,
+        "width": 346,
+        "height": 44
+      },
+      {
+        "top": 887.671875,
+        "bottom": 931.671875,
+        "width": 252.875,
+        "height": 44
+      }
+    ]
+  },
+  {
+    "kind": "logo",
+    "width": 390,
+    "height": 900,
+    "scrollWidth": 390,
+    "mainScroll": 0,
+    "mainHeight": 836,
+    "mainScrollHeight": 836,
+    "targets": [
+      {
+        "text": "Identity",
+        "top": 248.96875,
+        "bottom": 292.96875,
+        "width": 86.5,
+        "height": 44
+      },
+      {
+        "text": "Colors",
+        "top": 248.96875,
+        "bottom": 292.96875,
+        "width": 86.5,
+        "height": 44
+      },
+      {
+        "text": "Layout",
+        "top": 248.96875,
+        "bottom": 292.96875,
+        "width": 86.5,
+        "height": 44
+      },
+      {
+        "text": "Welcome",
+        "top": 248.96875,
+        "bottom": 292.96875,
+        "width": 86.5,
+        "height": 44
+      },
+      {
+        "text": "Sections",
+        "top": 296.96875,
+        "bottom": 340.96875,
+        "width": 86.5,
+        "height": 44
+      },
+      {
+        "text": "Preview",
+        "top": 296.96875,
+        "bottom": 340.96875,
+        "width": 86.5,
+        "height": 44
+      },
+      {
+        "text": "History",
+        "top": 296.96875,
+        "bottom": 340.96875,
+        "width": 86.5,
+        "height": 44
+      },
+      {
+        "text": "Name",
+        "top": 384.96875,
+        "bottom": 428.96875,
+        "width": 70.734375,
+        "height": 44
+      },
+      {
+        "text": "Logo",
+        "top": 384.96875,
+        "bottom": 428.96875,
+        "width": 65.328125,
+        "height": 44
+      },
+      {
+        "text": "Church logo",
+        "top": 517.546875,
+        "bottom": 564.546875,
+        "width": 324,
+        "height": 47
+      },
+      {
+        "text": "Process logo",
+        "top": 613.9375,
+        "bottom": 657.9375,
+        "width": 324,
+        "height": 44
+      },
+      {
+        "text": "Save draft",
+        "top": 702.9375,
+        "bottom": 746.9375,
+        "width": 97.828125,
+        "height": 44
+      },
+      {
+        "text": "Help with drafting and publishing",
+        "top": 779.9375,
+        "bottom": 823.9375,
+        "width": 346,
+        "height": 44
+      },
+      {
+        "top": 984.0625,
+        "bottom": 1028.0625,
+        "width": 252.875,
+        "height": 44
+      }
+    ]
+  },
+  {
+    "kind": "welcome",
+    "width": 390,
+    "height": 900,
+    "scrollWidth": 390,
+    "mainScroll": 0,
+    "mainHeight": 836,
+    "mainScrollHeight": 836,
+    "targets": [
+      {
+        "text": "Identity",
+        "top": 248.96875,
+        "bottom": 292.96875,
+        "width": 86.5,
+        "height": 44
+      },
+      {
+        "text": "Colors",
+        "top": 248.96875,
+        "bottom": 292.96875,
+        "width": 86.5,
+        "height": 44
+      },
+      {
+        "text": "Layout",
+        "top": 248.96875,
+        "bottom": 292.96875,
+        "width": 86.5,
+        "height": 44
+      },
+      {
+        "text": "Welcome",
+        "top": 248.96875,
+        "bottom": 292.96875,
+        "width": 86.5,
+        "height": 44
+      },
+      {
+        "text": "Sections",
+        "top": 296.96875,
+        "bottom": 340.96875,
+        "width": 86.5,
+        "height": 44
+      },
+      {
+        "text": "Preview",
+        "top": 296.96875,
+        "bottom": 340.96875,
+        "width": 86.5,
+        "height": 44
+      },
+      {
+        "text": "History",
+        "top": 296.96875,
+        "bottom": 340.96875,
+        "width": 86.5,
+        "height": 44
+      },
+      {
+        "text": "Welcome heading",
+        "top": 459.546875,
+        "bottom": 505.546875,
+        "width": 324,
+        "height": 46
+      },
+      {
+        "text": "Welcome message",
+        "top": 544.9375,
+        "bottom": 652.9375,
+        "width": 324,
+        "height": 108
+      },
+      {
+        "text": "Save draft",
+        "top": 735.328125,
+        "bottom": 779.328125,
+        "width": 97.828125,
+        "height": 44
+      },
+      {
+        "text": "Help with drafting and publishing",
+        "top": 812.328125,
+        "bottom": 856.328125,
+        "width": 346,
+        "height": 44
+      },
+      {
+        "top": 1016.453125,
+        "bottom": 1060.453125,
+        "width": 252.875,
+        "height": 44
+      }
+    ]
+  },
+  {
+    "kind": "sections",
+    "width": 390,
+    "height": 900,
+    "scrollWidth": 390,
+    "mainScroll": 0,
+    "mainHeight": 836,
+    "mainScrollHeight": 837,
+    "targets": [
+      {
+        "text": "Identity",
+        "top": 248.96875,
+        "bottom": 292.96875,
+        "width": 86.5,
+        "height": 44
+      },
+      {
+        "text": "Colors",
+        "top": 248.96875,
+        "bottom": 292.96875,
+        "width": 86.5,
+        "height": 44
+      },
+      {
+        "text": "Layout",
+        "top": 248.96875,
+        "bottom": 292.96875,
+        "width": 86.5,
+        "height": 44
+      },
+      {
+        "text": "Welcome",
+        "top": 248.96875,
+        "bottom": 292.96875,
+        "width": 86.5,
+        "height": 44
+      },
+      {
+        "text": "Sections",
+        "top": 296.96875,
+        "bottom": 340.96875,
+        "width": 86.5,
+        "height": 44
+      },
+      {
+        "text": "Preview",
+        "top": 296.96875,
+        "bottom": 340.96875,
+        "width": 86.5,
+        "height": 44
+      },
+      {
+        "text": "History",
+        "top": 296.96875,
+        "bottom": 340.96875,
+        "width": 86.5,
+        "height": 44
+      },
+      {
+        "text": "Enable the published homepage",
+        "top": 442.15625,
+        "bottom": 462.15625,
+        "width": 20,
+        "height": 20
+      },
+      {
+        "text": "Sections coming later",
+        "top": 581.328125,
+        "bottom": 625.328125,
+        "width": 324,
+        "height": 44
+      },
+      {
+        "text": "Section order",
+        "top": 668.328125,
+        "bottom": 712.328125,
+        "width": 324,
+        "height": 44
+      },
+      {
+        "text": "Save draft",
+        "top": 759.328125,
+        "bottom": 803.328125,
+        "width": 97.828125,
+        "height": 44
+      },
+      {
+        "text": "Help with drafting and publishing",
+        "top": 836.328125,
+        "bottom": 880.328125,
+        "width": 346,
+        "height": 44
+      },
+      {
+        "top": 1040.453125,
+        "bottom": 1084.453125,
+        "width": 252.875,
+        "height": 44
+      }
+    ],
+    "checkboxLabel": {
+      "x": 33,
+      "y": 430.15625,
+      "width": 324,
+      "height": 44,
+      "top": 430.15625,
+      "right": 357,
+      "bottom": 474.15625,
+      "left": 33
+    }
+  },
+  {
+    "kind": "name",
+    "width": 320,
+    "height": 900,
+    "scrollWidth": 320,
+    "mainScroll": 0,
+    "mainHeight": 836,
+    "mainScrollHeight": 836,
+    "targets": [
+      {
+        "text": "Identity",
+        "top": 248.96875,
+        "bottom": 292.96875,
+        "width": 69,
+        "height": 44
+      },
+      {
+        "text": "Colors",
+        "top": 248.96875,
+        "bottom": 292.96875,
+        "width": 69,
+        "height": 44
+      },
+      {
+        "text": "Layout",
+        "top": 248.96875,
+        "bottom": 292.96875,
+        "width": 69,
+        "height": 44
+      },
+      {
+        "text": "Welcome",
+        "top": 248.96875,
+        "bottom": 292.96875,
+        "width": 69,
+        "height": 44
+      },
+      {
+        "text": "Sections",
+        "top": 296.96875,
+        "bottom": 340.96875,
+        "width": 69,
+        "height": 44
+      },
+      {
+        "text": "Preview",
+        "top": 296.96875,
+        "bottom": 340.96875,
+        "width": 69,
+        "height": 44
+      },
+      {
+        "text": "History",
+        "top": 296.96875,
+        "bottom": 340.96875,
+        "width": 69,
+        "height": 44
+      },
+      {
+        "text": "Name",
+        "top": 384.96875,
+        "bottom": 428.96875,
+        "width": 70.734375,
+        "height": 44
+      },
+      {
+        "text": "Logo",
+        "top": 384.96875,
+        "bottom": 428.96875,
+        "width": 65.328125,
+        "height": 44
+      },
+      {
+        "text": "Church name",
+        "top": 548.734375,
+        "bottom": 594.734375,
+        "width": 254,
+        "height": 46
+      },
+      {
+        "text": "Save draft",
+        "top": 637.734375,
+        "bottom": 681.734375,
+        "width": 97.828125,
+        "height": 44
+      },
+      {
+        "text": "Help with drafting and publishing",
+        "top": 714.734375,
+        "bottom": 758.734375,
+        "width": 276,
+        "height": 44
+      },
+      {
+        "top": 938.046875,
+        "bottom": 982.046875,
+        "width": 252.875,
+        "height": 44
+      }
+    ]
+  },
+  {
+    "kind": "logo",
+    "width": 320,
+    "height": 900,
+    "scrollWidth": 320,
+    "mainScroll": 0,
+    "mainHeight": 836,
+    "mainScrollHeight": 836,
+    "targets": [
+      {
+        "text": "Identity",
+        "top": 248.96875,
+        "bottom": 292.96875,
+        "width": 69,
+        "height": 44
+      },
+      {
+        "text": "Colors",
+        "top": 248.96875,
+        "bottom": 292.96875,
+        "width": 69,
+        "height": 44
+      },
+      {
+        "text": "Layout",
+        "top": 248.96875,
+        "bottom": 292.96875,
+        "width": 69,
+        "height": 44
+      },
+      {
+        "text": "Welcome",
+        "top": 248.96875,
+        "bottom": 292.96875,
+        "width": 69,
+        "height": 44
+      },
+      {
+        "text": "Sections",
+        "top": 296.96875,
+        "bottom": 340.96875,
+        "width": 69,
+        "height": 44
+      },
+      {
+        "text": "Preview",
+        "top": 296.96875,
+        "bottom": 340.96875,
+        "width": 69,
+        "height": 44
+      },
+      {
+        "text": "History",
+        "top": 296.96875,
+        "bottom": 340.96875,
+        "width": 69,
+        "height": 44
+      },
+      {
+        "text": "Name",
+        "top": 384.96875,
+        "bottom": 428.96875,
+        "width": 70.734375,
+        "height": 44
+      },
+      {
+        "text": "Logo",
+        "top": 384.96875,
+        "bottom": 428.96875,
+        "width": 65.328125,
+        "height": 44
+      },
+      {
+        "text": "Church logo",
+        "top": 517.546875,
+        "bottom": 564.546875,
+        "width": 254,
+        "height": 47
+      },
+      {
+        "text": "Process logo",
+        "top": 613.9375,
+        "bottom": 657.9375,
+        "width": 254,
+        "height": 44
+      },
+      {
+        "text": "Save draft",
+        "top": 702.9375,
+        "bottom": 746.9375,
+        "width": 97.828125,
+        "height": 44
+      },
+      {
+        "text": "Help with drafting and publishing",
+        "top": 779.9375,
+        "bottom": 823.9375,
+        "width": 276,
+        "height": 44
+      },
+      {
+        "top": 1003.25,
+        "bottom": 1047.25,
+        "width": 252.875,
+        "height": 44
+      }
+    ]
+  },
+  {
+    "kind": "welcome",
+    "width": 320,
+    "height": 900,
+    "scrollWidth": 320,
+    "mainScroll": 0,
+    "mainHeight": 836,
+    "mainScrollHeight": 845,
+    "targets": [
+      {
+        "text": "Identity",
+        "top": 248.96875,
+        "bottom": 292.96875,
+        "width": 69,
+        "height": 44
+      },
+      {
+        "text": "Colors",
+        "top": 248.96875,
+        "bottom": 292.96875,
+        "width": 69,
+        "height": 44
+      },
+      {
+        "text": "Layout",
+        "top": 248.96875,
+        "bottom": 292.96875,
+        "width": 69,
+        "height": 44
+      },
+      {
+        "text": "Welcome",
+        "top": 248.96875,
+        "bottom": 292.96875,
+        "width": 69,
+        "height": 44
+      },
+      {
+        "text": "Sections",
+        "top": 296.96875,
+        "bottom": 340.96875,
+        "width": 69,
+        "height": 44
+      },
+      {
+        "text": "Preview",
+        "top": 296.96875,
+        "bottom": 340.96875,
+        "width": 69,
+        "height": 44
+      },
+      {
+        "text": "History",
+        "top": 296.96875,
+        "bottom": 340.96875,
+        "width": 69,
+        "height": 44
+      },
+      {
+        "text": "Welcome heading",
+        "top": 490.734375,
+        "bottom": 536.734375,
+        "width": 254,
+        "height": 46
+      },
+      {
+        "text": "Welcome message",
+        "top": 576.125,
+        "bottom": 684.125,
+        "width": 254,
+        "height": 108
+      },
+      {
+        "text": "Save draft",
+        "top": 766.515625,
+        "bottom": 810.515625,
+        "width": 97.828125,
+        "height": 44
+      },
+      {
+        "text": "Help with drafting and publishing",
+        "top": 843.515625,
+        "bottom": 887.515625,
+        "width": 276,
+        "height": 44
+      },
+      {
+        "top": 1066.828125,
+        "bottom": 1110.828125,
+        "width": 252.875,
+        "height": 44
+      }
+    ]
+  },
+  {
+    "kind": "sections",
+    "width": 320,
+    "height": 900,
+    "scrollWidth": 320,
+    "mainScroll": 0,
+    "mainHeight": 836,
+    "mainScrollHeight": 861,
+    "targets": [
+      {
+        "text": "Identity",
+        "top": 248.96875,
+        "bottom": 292.96875,
+        "width": 69,
+        "height": 44
+      },
+      {
+        "text": "Colors",
+        "top": 248.96875,
+        "bottom": 292.96875,
+        "width": 69,
+        "height": 44
+      },
+      {
+        "text": "Layout",
+        "top": 248.96875,
+        "bottom": 292.96875,
+        "width": 69,
+        "height": 44
+      },
+      {
+        "text": "Welcome",
+        "top": 248.96875,
+        "bottom": 292.96875,
+        "width": 69,
+        "height": 44
+      },
+      {
+        "text": "Sections",
+        "top": 296.96875,
+        "bottom": 340.96875,
+        "width": 69,
+        "height": 44
+      },
+      {
+        "text": "Preview",
+        "top": 296.96875,
+        "bottom": 340.96875,
+        "width": 69,
+        "height": 44
+      },
+      {
+        "text": "History",
+        "top": 296.96875,
+        "bottom": 340.96875,
+        "width": 69,
+        "height": 44
+      },
+      {
+        "text": "Enable the published homepage",
+        "top": 442.546875,
+        "bottom": 462.546875,
+        "width": 20,
+        "height": 20
+      },
+      {
+        "text": "Sections coming later",
+        "top": 604.5,
+        "bottom": 648.5,
+        "width": 254,
+        "height": 44
+      },
+      {
+        "text": "Section order",
+        "top": 691.5,
+        "bottom": 735.5,
+        "width": 254,
+        "height": 44
+      },
+      {
+        "text": "Save draft",
+        "top": 782.5,
+        "bottom": 826.5,
+        "width": 97.828125,
+        "height": 44
+      },
+      {
+        "text": "Help with drafting and publishing",
+        "top": 859.5,
+        "bottom": 903.5,
+        "width": 276,
+        "height": 44
+      },
+      {
+        "top": 1082.8125,
+        "bottom": 1126.8125,
+        "width": 252.875,
+        "height": 44
+      }
+    ],
+    "checkboxLabel": {
+      "x": 33,
+      "y": 430.15625,
+      "width": 254,
+      "height": 44.78125,
+      "top": 430.15625,
+      "right": 287,
+      "bottom": 474.9375,
+      "left": 33
+    }
+  },
+  {
+    "kind": "logo-processed",
+    "width": 390,
+    "height": 844,
+    "scrollWidth": 390,
+    "mainScroll": 0,
+    "mainHeight": 780,
+    "mainScrollHeight": 965,
+    "targets": [
+      {
+        "text": "Identity",
+        "top": 271.359375,
+        "bottom": 315.359375,
+        "width": 86.5,
+        "height": 44
+      },
+      {
+        "text": "Colors",
+        "top": 271.359375,
+        "bottom": 315.359375,
+        "width": 86.5,
+        "height": 44
+      },
+      {
+        "text": "Layout",
+        "top": 271.359375,
+        "bottom": 315.359375,
+        "width": 86.5,
+        "height": 44
+      },
+      {
+        "text": "Welcome",
+        "top": 271.359375,
+        "bottom": 315.359375,
+        "width": 86.5,
+        "height": 44
+      },
+      {
+        "text": "Sections",
+        "top": 319.359375,
+        "bottom": 363.359375,
+        "width": 86.5,
+        "height": 44
+      },
+      {
+        "text": "Preview",
+        "top": 319.359375,
+        "bottom": 363.359375,
+        "width": 86.5,
+        "height": 44
+      },
+      {
+        "text": "History",
+        "top": 319.359375,
+        "bottom": 363.359375,
+        "width": 86.5,
+        "height": 44
+      },
+      {
+        "text": "Name",
+        "top": 407.359375,
+        "bottom": 451.359375,
+        "width": 70.734375,
+        "height": 44
+      },
+      {
+        "text": "Logo",
+        "top": 407.359375,
+        "bottom": 451.359375,
+        "width": 65.328125,
+        "height": 44
+      },
+      {
+        "text": "Church logo",
+        "top": 645.53125,
+        "bottom": 692.53125,
+        "width": 324,
+        "height": 47
+      },
+      {
+        "text": "Process logo",
+        "top": 741.921875,
+        "bottom": 785.921875,
+        "width": 324,
+        "height": 44
+      },
+      {
+        "text": "Use name without logo",
+        "top": 797.921875,
+        "bottom": 841.921875,
+        "width": 324,
+        "height": 44
+      },
+      {
+        "text": "Save draft",
+        "top": 886.921875,
+        "bottom": 930.921875,
+        "width": 97.828125,
+        "height": 44
+      },
+      {
+        "text": "Help with drafting and publishing",
+        "top": 963.921875,
+        "bottom": 1007.921875,
+        "width": 346,
+        "height": 44
+      },
+      {
+        "top": 1168.046875,
+        "bottom": 1212.046875,
+        "width": 252.875,
+        "height": 44
+      }
+    ]
+  },
+  {
+    "kind": "logo-processed",
+    "width": 320,
+    "height": 844,
+    "scrollWidth": 320,
+    "mainScroll": 0,
+    "mainHeight": 780,
+    "mainScrollHeight": 987,
+    "targets": [
+      {
+        "text": "Identity",
+        "top": 293.75,
+        "bottom": 337.75,
+        "width": 69,
+        "height": 44
+      },
+      {
+        "text": "Colors",
+        "top": 293.75,
+        "bottom": 337.75,
+        "width": 69,
+        "height": 44
+      },
+      {
+        "text": "Layout",
+        "top": 293.75,
+        "bottom": 337.75,
+        "width": 69,
+        "height": 44
+      },
+      {
+        "text": "Welcome",
+        "top": 293.75,
+        "bottom": 337.75,
+        "width": 69,
+        "height": 44
+      },
+      {
+        "text": "Sections",
+        "top": 341.75,
+        "bottom": 385.75,
+        "width": 69,
+        "height": 44
+      },
+      {
+        "text": "Preview",
+        "top": 341.75,
+        "bottom": 385.75,
+        "width": 69,
+        "height": 44
+      },
+      {
+        "text": "History",
+        "top": 341.75,
+        "bottom": 385.75,
+        "width": 69,
+        "height": 44
+      },
+      {
+        "text": "Name",
+        "top": 429.75,
+        "bottom": 473.75,
+        "width": 70.734375,
+        "height": 44
+      },
+      {
+        "text": "Logo",
+        "top": 429.75,
+        "bottom": 473.75,
+        "width": 65.328125,
+        "height": 44
+      },
+      {
+        "text": "Church logo",
+        "top": 667.921875,
+        "bottom": 714.921875,
+        "width": 254,
+        "height": 47
+      },
+      {
+        "text": "Process logo",
+        "top": 764.3125,
+        "bottom": 808.3125,
+        "width": 254,
+        "height": 44
+      },
+      {
+        "text": "Use name without logo",
+        "top": 820.3125,
+        "bottom": 864.3125,
+        "width": 254,
+        "height": 44
+      },
+      {
+        "text": "Save draft",
+        "top": 909.3125,
+        "bottom": 953.3125,
+        "width": 97.828125,
+        "height": 44
+      },
+      {
+        "text": "Help with drafting and publishing",
+        "top": 986.3125,
+        "bottom": 1030.3125,
+        "width": 276,
+        "height": 44
+      },
+      {
+        "top": 1209.625,
+        "bottom": 1253.625,
+        "width": 252.875,
+        "height": 44
+      }
+    ]
+  },
+  {
+    "kind": "logo-processed",
+    "width": 390,
+    "height": 900,
+    "scrollWidth": 390,
+    "mainScroll": 0,
+    "mainHeight": 836,
+    "mainScrollHeight": 965,
+    "targets": [
+      {
+        "text": "Identity",
+        "top": 271.359375,
+        "bottom": 315.359375,
+        "width": 86.5,
+        "height": 44
+      },
+      {
+        "text": "Colors",
+        "top": 271.359375,
+        "bottom": 315.359375,
+        "width": 86.5,
+        "height": 44
+      },
+      {
+        "text": "Layout",
+        "top": 271.359375,
+        "bottom": 315.359375,
+        "width": 86.5,
+        "height": 44
+      },
+      {
+        "text": "Welcome",
+        "top": 271.359375,
+        "bottom": 315.359375,
+        "width": 86.5,
+        "height": 44
+      },
+      {
+        "text": "Sections",
+        "top": 319.359375,
+        "bottom": 363.359375,
+        "width": 86.5,
+        "height": 44
+      },
+      {
+        "text": "Preview",
+        "top": 319.359375,
+        "bottom": 363.359375,
+        "width": 86.5,
+        "height": 44
+      },
+      {
+        "text": "History",
+        "top": 319.359375,
+        "bottom": 363.359375,
+        "width": 86.5,
+        "height": 44
+      },
+      {
+        "text": "Name",
+        "top": 407.359375,
+        "bottom": 451.359375,
+        "width": 70.734375,
+        "height": 44
+      },
+      {
+        "text": "Logo",
+        "top": 407.359375,
+        "bottom": 451.359375,
+        "width": 65.328125,
+        "height": 44
+      },
+      {
+        "text": "Church logo",
+        "top": 645.53125,
+        "bottom": 692.53125,
+        "width": 324,
+        "height": 47
+      },
+      {
+        "text": "Process logo",
+        "top": 741.921875,
+        "bottom": 785.921875,
+        "width": 324,
+        "height": 44
+      },
+      {
+        "text": "Use name without logo",
+        "top": 797.921875,
+        "bottom": 841.921875,
+        "width": 324,
+        "height": 44
+      },
+      {
+        "text": "Save draft",
+        "top": 886.921875,
+        "bottom": 930.921875,
+        "width": 97.828125,
+        "height": 44
+      },
+      {
+        "text": "Help with drafting and publishing",
+        "top": 963.921875,
+        "bottom": 1007.921875,
+        "width": 346,
+        "height": 44
+      },
+      {
+        "top": 1168.046875,
+        "bottom": 1212.046875,
+        "width": 252.875,
+        "height": 44
+      }
+    ]
+  },
+  {
+    "kind": "logo-processed",
+    "width": 320,
+    "height": 900,
+    "scrollWidth": 320,
+    "mainScroll": 0,
+    "mainHeight": 836,
+    "mainScrollHeight": 987,
+    "targets": [
+      {
+        "text": "Identity",
+        "top": 293.75,
+        "bottom": 337.75,
+        "width": 69,
+        "height": 44
+      },
+      {
+        "text": "Colors",
+        "top": 293.75,
+        "bottom": 337.75,
+        "width": 69,
+        "height": 44
+      },
+      {
+        "text": "Layout",
+        "top": 293.75,
+        "bottom": 337.75,
+        "width": 69,
+        "height": 44
+      },
+      {
+        "text": "Welcome",
+        "top": 293.75,
+        "bottom": 337.75,
+        "width": 69,
+        "height": 44
+      },
+      {
+        "text": "Sections",
+        "top": 341.75,
+        "bottom": 385.75,
+        "width": 69,
+        "height": 44
+      },
+      {
+        "text": "Preview",
+        "top": 341.75,
+        "bottom": 385.75,
+        "width": 69,
+        "height": 44
+      },
+      {
+        "text": "History",
+        "top": 341.75,
+        "bottom": 385.75,
+        "width": 69,
+        "height": 44
+      },
+      {
+        "text": "Name",
+        "top": 429.75,
+        "bottom": 473.75,
+        "width": 70.734375,
+        "height": 44
+      },
+      {
+        "text": "Logo",
+        "top": 429.75,
+        "bottom": 473.75,
+        "width": 65.328125,
+        "height": 44
+      },
+      {
+        "text": "Church logo",
+        "top": 667.921875,
+        "bottom": 714.921875,
+        "width": 254,
+        "height": 47
+      },
+      {
+        "text": "Process logo",
+        "top": 764.3125,
+        "bottom": 808.3125,
+        "width": 254,
+        "height": 44
+      },
+      {
+        "text": "Use name without logo",
+        "top": 820.3125,
+        "bottom": 864.3125,
+        "width": 254,
+        "height": 44
+      },
+      {
+        "text": "Save draft",
+        "top": 909.3125,
+        "bottom": 953.3125,
+        "width": 97.828125,
+        "height": 44
+      },
+      {
+        "text": "Help with drafting and publishing",
+        "top": 986.3125,
+        "bottom": 1030.3125,
+        "width": 276,
+        "height": 44
+      },
+      {
+        "top": 1209.625,
+        "bottom": 1253.625,
+        "width": 252.875,
+        "height": 44
+      }
+    ]
+  }
+]

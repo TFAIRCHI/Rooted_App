@@ -45,8 +45,8 @@ SHA256 below is over actual filesystem bytes, not newline-normalized git content
 | backend/src/api/commands.ts | 074880f6c3ee24f4b07ebb39da74527b6340e058fe44295603ffbf09b3e33bf8 |
 | backend/src/api/theme-routes.ts | dfeac7a7b06a0a9e4b59e2a4650cb6271353abe494d7a7e1d4d563001d75419a |
 | backend/src/auth/routes.ts | 1f80e450dad4214eaec43d20a2b64e9a0f0a9f4e782a5ec2c9b3972992533d8f |
-| backend/src/infrastructure/config.ts | 2fc012ef14a905e2533be67ef41bddb75b08aa6c5013a54bdb29e223b7d950b2 |
-| backend/src/infrastructure/database.ts | 7326add1d1ef2764c9c6489a8c6a000cf2adcefd35ac0c57ce07069e1701003c |
+| backend/src/infrastructure/config.ts | f9e5cfa4444de288325114931061939b8f55fcf96b321d33ad0bea0dbf7c71b2 |
+| backend/src/infrastructure/database.ts | c3298aaabb7a4af80223ceb57824047ab29e0bf7625673423d5d8c17810de683 |
 | backend/src/infrastructure/migrate.ts | 44672b8c3070289124fc02c5afdff30e3196c82d208390feafed592d14ca4143 |
 | backend/src/app.ts | bf4a908dc832012d850cefe0c84a66ecb9e4878744c334d68d11437ba4dd4ccb |
 | backend/scripts/contracts.mjs | 00e3a6f7cb7f5faa2f85c03c84daac9be0663d1826ed185b6338a8f20e894be8 |
@@ -56,8 +56,8 @@ SHA256 below is over actual filesystem bytes, not newline-normalized git content
 | frontend/lib/use-homepage-access.ts | b4dd6f6342e6c786af5ea8c699fb6c749b8931cc50d79f663ca3d68c136c9e68 |
 | frontend/lib/member-server.ts | eb5b22e6b49598fd670e0f389bf81559bcfe31a882c88fa07ba22a814fe4aed5 |
 | frontend/lib/public-metadata.ts | f29156f800f0c4b6b89f6d61ddbf5d5434b72f230c3108ed4712869002d4b615 |
-| frontend/components/member-homepage-builder.tsx | 5b05de26d80b501245b0c58d89461cf959e86f96ad03d2c351564600b0a7c9c1 |
-| frontend/components/member-home-v2.tsx | 0885717aa35e6f6edd9a583ea91f813c66f8a2a7ccf1af64d5ba37f20fa0eb83 |
+| frontend/components/member-homepage-builder.tsx | 6391e6d9eff9b09b213749929c8ed0825be9c977847838f63dccfb5549c54742 |
+| frontend/components/member-home-v2.tsx | 5b8ebb5d76d25802e1782f0261213380449b532bf60040f2acffcdd02e94db3e |
 | frontend/components/member-church-header.tsx | 90f15ea42e20817ad5911ba616356768d8c03fad7eee34854ebad70c17de3c24 |
 | frontend/app/c/[slug]/layout.tsx | 8c97470ef6e00b75e0324d58360575d1eee68ef036f33b1dfbac96726e600212 |
 | frontend/app/c/[slug]/page.tsx | fdf14261b8c11ae1cba708930cdb60c7f96ec0e9a63c012cbc554c468fe9139b |
@@ -78,3 +78,23 @@ Additional bounded test-source inspection (not execution): backend/tests/unit/me
 Independent final source reinspection confirms saveHomepageDraft and exactCurrent now call homepage-only readHomepageConfigurationDraft. That wrapper awaits the existing foundation reader, translates only ZodError into 409 revision_integrity, and rethrows other errors. Existing foundation source/client input parsing are unchanged. The previously recorded nonblocking current-foundation error-contract edge is **CLOSED by source reinspection**. Final homepage helper SHA256: 32f767c91689fed0122e3821a18c57acb9e0a868ea15fa631d40f69e7f6719b5. Migration050 unchanged at 72a8826d54a38efa239bdad0fc9c20c2b63b8fbb1af1f560b59cfd7157d38db8.
 
 Final attributed execution update: ORCH reports main G03 workflow PASS, including malformed independent-current-configuration preview/save409 assertions; supplemental multipart/queued-replay revocation/reviewer-revocation/corruption PASS. SECURITY did not execute or repeat tests. ORCH reports browser walkthrough in progress. Source review remains approved with no unresolved named findings; browser/release/pilot activation acceptance remains outside this independent source approval.
+
+## Final committed source checkpoint 038a555
+
+Final source identity verified by git rev-parse: 038a5554b20520eb4203f922c034923a87a7fa96. Bounded source comparison against that commit shows no differences in config.ts, database.ts or member-homepage-builder.tsx. Config/database filesystem hashes refreshed after the reported EOF-only cleanup. Other prior checkpoint descriptions of uncommitted candidate source describe the earlier review stages, not this final committed identity.
+
+The new explicit Start new draft button invokes existing refreshBrandBase: protected GET reloads the current canonical base, workspace-version mismatch rejects rebase, and edit updates only local desired appearance base while setting dirty and clearing preview/review/reviewConfirmed. savedReady requires !dirty, so a separate explicit Save draft is still necessary before preview/review; publish still needs exact saved bundle and separate review confirmation. No added review, publish, role or auth request occurs in this action. Plain stale-brand messaging and color aria-label changes do not add authority. No new source-security finding.
+
+ORCH reports the whole browser role workflow PASS and final backend rebuild tag2 c8816018; these are attributed owner reports. Live staging visual verification remains pending at this checkpoint. SECURITY ran no broad checks, browser automation, mutations beyond this document, or additional tests.
+
+## Final frontend-only source closure 3a1599dcbfe494228bed5830f2970f83aa4b2e94
+
+Bounded diff from approved038a555 confirms changes only to builder, SettingsView, homepage CSS and TEST-EVIDENCE; no backend source difference. Suggest readable colors derives candidate foreground/body/focus and related tokens from the current proposed primary/surfaces, calls edit(), and performs no API request or publication. edit() marks dirty and resets preview/review/confirmation, preserving explicit Save and fresh review. Existing client/backend contrast validation remains authoritative if the suggestion cannot satisfy all surfaces. Settings hides the generic chooser only within the homepage builder; unreleased sections move into details without new destinations or enabling flags. Welcome rows and 44px Home link minimum width are presentation changes. Removing the new Reading mode control preserves the draft's existing canonical mode value and legacy settings behavior; no new public mode behavior is introduced. No additional security finding or approval step.
+
+Final bounded frontend SHA256: builder 38d13cdb2bfcbf3f1c18e249d71cbdd9a93e64d9b6f76787919e5568e02f037f; settings-view 4f77bbab4d71d1c32643a3a2d569654fbc37d9388a3a0a58d82f5dd2a543cd26; member-home-v2.module.css d0f173b18405744db36dcb74173d4ba751b36cfa6f838c7f95636d2a26357f9b. Backend security source approval remains unchanged. ORCH reports frontend artifact tag3 stage4239... with actual visual target checks underway; this report claims no independent visual/test execution or final hosted acceptance.
+
+## Final bounded UI source closure 61ec65e9059bc106cb257ab31db0b71968477846
+
+Independently inspected relevant actual diffs approved3a1599d to63fe6bb and63fe6bb to final61ec65e, including the previously working builder change. No backend differences in that range; current builder/CSS match final61ec65e. Name/Logo navigation changes local identityPart only and clears selected file/disclosure state. Existing processed logo preview still uses the tenant-protected draft asset endpoint. Change logo disclosure only reveals the existing bounded upload controls; explicit Process logo invokes the unchanged guarded staging upload, then edit marks dirty and resets preview/review/confirmation. Use name without logo likewise calls edit and clears pending file/disclosure. Short success text adds no automatic save/activation. More colors retains all token controls behind disclosure; checkbox44 and compact mobile CSS change presentation only. Fresh explicit Save, exact review and separate publish remain required. No new security finding; source approval remains in effect, with no visual/test/cloud execution claimed by SECURITY.
+
+Final actual filesystem SHA256: frontend/components/member-homepage-builder.tsx 6391e6d9eff9b09b213749929c8ed0825be9c977847838f63dccfb5549c54742; frontend/components/member-homepage-builder.module.css acd338805f104348035b6fdd790462eea8444a769c4977ee47a89e118feff62b. ORCH reports UI build tag5 underway; this is source-only closure and does not claim final visual acceptance.

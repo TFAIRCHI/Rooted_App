@@ -1,10 +1,10 @@
 {
   "baselineVersion": "1.0",
   "currentGate": "G03",
-  "updatedAtUtc": "2026-11-28T12:34:40.263929+00:00",
+  "updatedAtUtc": "2026-11-28T21:49:41.596711+00:00",
   "branch": "initiative/member-v2-g03",
   "baselineCommit": "bd4ec7b1d81b47cc6d295b6b3f5a4b9bb755d908",
-  "verifiedImplementationPercent": 21.2,
+  "verifiedImplementationPercent": 22.4,
   "deployedCompletionPercent": 20,
   "deploymentCount": 3,
   "gates": [
@@ -346,11 +346,7 @@
           "newModules": "OFF"
         }
       ],
-      "blockers": [
-        "Owner review/rollout hold after G01.2 rejection",
-        "Existing G02 artifacts contain rejected preview and must be rebuilt/restaged before any promotion",
-        "D010 staging-equivalent decision remains unresolved"
-      ],
+      "blockers": [],
       "pilotEnabled": false
     },
     {
@@ -362,8 +358,13 @@
         {
           "id": "G03.A01",
           "description": "Render approved desktop/tablet/mobile layout; latest study primary; church identity/header/metadata/footer per BRAND-01, graceful missing assets and long text.",
-          "status": "IN_PROGRESS",
-          "evidence": []
+          "status": "VERIFIED",
+          "evidence": [
+            {
+              "path": "gates/G03/VISUAL-REVIEW-r1.md",
+              "result": "PASS actual shared renderer/layout/branding and staged real study UI at required responsive widths; final named mobile findings closed on tag5; production pilot activation pending separately."
+            }
+          ]
         },
         {
           "id": "G03.A02",
@@ -1070,7 +1071,7 @@
       "pilotEnabled": false
     }
   ],
-  "nextAction": "Verify exact G03 local stage/new050upgrade+G02recovery, independent livevisualreview thenfreeze/promote sameartifacts viaapprovedAzureworkflow. Firstrealpilotadminpublication remains required beforeG03COMPLETE; no fake human review.",
+  "nextAction": "Promote exact independently accepted G03 backendtag2/frontendtag5 through the existing Azure workflow and verify production. Then the real pilot church administrator reviews and publishes the saved configuration; read-only activation verification closes G03 before G04.",
   "sourceSnapshotCommit": "5a4a33f",
   "candidateVersion": "v2-g03-homepage-candidate-1",
   "tests": {
@@ -1094,18 +1095,20 @@
     "g01Security": "PASS independent source review, strict local-voice guards, unchanged immutable-identity/MFA boundary; no live domain/provider mutations",
     "g01Production": "PASS exact digest revisions Healthy/latestReady/100%; readiness200; guest API401/page contains no gallery; no-store/noindex; old home/church/reader200; auth flags unchanged",
     "G01.2": "PASS10 behavior cases,6 scores,6 edited previews,219-state fit plus targeted6 final states; source/privacy/voice, axe contrast repair, preflight and verified protected release (gates/G01/refinement/RELEASE.md).",
-    "G02 candidate": "PASS composed baseline: frontend70/backend74/operations7; PostgreSQL72; browser33(26+5+2); final root typecheck/build; independent SECURITY; exact canonical048-to049 local upgrade preserved state; old-image recovery; final exact-stack4 roles/public/settings smoke. D010 staging approval and production promotion pending.",
+    "G02 candidate": "PASS composed baseline and r3 exact artifact staging; D010 approved and production promotion verified in gates/G02/r3/PRODUCTION-RELEASE.md.",
     "G01 rollback": "PASS both original G01.1 digests restored; Healthy/latestReady/100%; readiness200/expected runtime hash; grant1 unchanged; production auth/public-reader smoke; targeted3 tests and root typecheck.",
     "G02 revision3 preflight": "PASS root lint/contracts/typecheck and both production Docker builds; unchanged reviewed dependencies reuse prior baselines",
     "G02 revision3 isolated candidate": "6/6 exact-stack smoke PASS;49/49 database checksums and old-state preservation PASS; originalG01.1 API recovery PASS; populated reader detail relies on unchanged existing baseline; gates/G02/r3/RELEASE-HANDOFF.md",
     "G02 revision3 source security": "PASS14/14 reviewed hashes unchanged and exactapproved mobilepreview; r3/SECURITY.md",
     "G02 production release": "PASS actual Healthy/latestReady/100% both revisions;49/49hashes;current/enforced;sameapprovedCSS,lockedpreview,publicexistingreader; allnewfeaturesOFF; environment/worker/grant/templateunchanged",
     "G03 focused source checks": "PASS integratedtypecheck; sixuniqueunitcasescovered; eightuniquePostgreSQL/runtimecasescovered withnamedfocusedrepairs; seeG03/TEST-EVIDENCE.md",
-    "G03 independent security": "SOURCE APPROVED afterqueuedreplay/brandActivation/integrityrepairs; SECURITY-IMPLEMENTATION-r1.md; no reviewer testexecutionclaimed",
+    "G03 independent security": "PASS independent final source61ec65e; queued replay/brandActivation/integrity findings closed. Source review only; execution attributed separately.",
     "G03 browser": "PASS fullactualadmin/contributor/memberguest workflow21.4sec; bothlayouts/fonts, restore/newreview, preservedreader/audioUI(no mediaGET),320/390/768/1440+200%reflow",
-    "G03 productionbuilds": "PASS backendtag2c8816018 (50exactpackagedhashes) andfrontend60481600; noG03Azurepromotion yet"
+    "G03 productionbuilds": "PASS backendtag2c8816018 (50 exact packaged hashes) and frontendtag5bb64021c optimized production build; final source61ec65e. Azure promotion in progress, not yet credited.",
+    "G03 mobile final review": "PASS VQ05 44px checkbox and VQ06 repair2: actual processed logo, Save bottom747.75 and Change logo44px at320/390x844/900; all upload/remove controls retained and reachable. Independent Chrome screenshots inspected; gates/G03/VISUAL-REVIEW-r1.md.",
+    "G03 exact artifact staging": "PASS canonical049->050 preserved every original table state;50hashes,7forcedRLS, oldG02recovery, role/tenant guards, exacttag2/tag5 health; ORCH rehashed34sourceinputs zero mismatches. stage/CANDIDATE.json."
   },
-  "candidateSourceCommit": "G03 working candidate based on8b3101f; not release-frozen",
+  "candidateSourceCommit": "61ec65e9059bc106cb257ab31db0b71968477846",
   "latestDesignDecision": {
     "version": "G01.1 with mobile repair",
     "status": "APPROVED",
