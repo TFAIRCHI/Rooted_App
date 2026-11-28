@@ -18,7 +18,7 @@ test('G03 real builder review/publish/restore, canonical guest reading and respo
  await expect(page.getByRole('heading',{name:'Your church, clearly named.'})).toBeVisible();
  const tab=(name:string)=>page.getByRole('navigation',{name:'Homepage tasks'}).getByRole('button',{name,exact:true});
  await page.getByLabel('Church name',{exact:true}).fill('Reviewed Grace Church');
- await tab('Colors').click();await page.getByLabel('Primary color',{exact:true}).fill('#183c31');await page.getByLabel('Color group').selectOption('Details');await page.getByLabel('Focus outline',{exact:true}).fill('#865900');
+ await tab('Colors').click();await page.getByLabel('Primary color',{exact:true}).fill('#183c31');await page.getByText('More colors',{exact:true}).click();await page.getByLabel('Color group').selectOption('Details');await page.getByLabel('Focus outline',{exact:true}).fill('#865900');
  await tab('Welcome').click();await page.getByLabel('Welcome message').fill('A shared place for the published Word.');
  await tab('Sections').click();await page.getByLabel('Enable the published homepage',{exact:true}).check();await page.getByRole('button',{name:'Save draft',exact:true}).click();
  await expect(page.getByRole('button',{name:'Save draft',exact:true})).toBeDisabled();
