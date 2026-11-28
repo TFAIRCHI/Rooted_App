@@ -1,12 +1,12 @@
 {
   "baselineVersion": "1.0",
-  "currentGate": "G01",
-  "updatedAtUtc": "2026-11-27T17:31:35.712679+00:00",
+  "currentGate": "G02",
+  "updatedAtUtc": "2026-11-28T02:09:47.185019+00:00",
   "branch": "initiative/member-v2-g00",
   "baselineCommit": "bd4ec7b1d81b47cc6d295b6b3f5a4b9bb755d908",
-  "verifiedImplementationPercent": 16.2,
-  "deployedCompletionPercent": 4,
-  "deploymentCount": 1,
+  "verifiedImplementationPercent": 17.6,
+  "deployedCompletionPercent": 14,
+  "deploymentCount": 2,
   "gates": [
     {
       "id": "G00",
@@ -108,7 +108,7 @@
     {
       "id": "G01",
       "weight": 10,
-      "status": "BLOCKED",
+      "status": "COMPLETE",
       "owner": "HOME-UX / DESIGN-SYSTEM / ADMIN-UX / GAME-DIRECTOR, specialists + VISUAL-QA.",
       "criteria": [
         {
@@ -169,7 +169,7 @@
         {
           "id": "G01.A06",
           "description": "Deploy protected interactive gallery, owner receives URL and approves versioned screen manifest for all mandatory designs. Recheck approved preview version and release record. Explicit owner approval required; no production features before this gate completes.",
-          "status": "BLOCKED",
+          "status": "VERIFIED",
           "evidence": [
             {
               "path": "design/APPROVAL-G01.1.md",
@@ -178,6 +178,10 @@
             {
               "path": "design/REJECTION-G01.2.md",
               "result": "Current deployed G01.2 explicitly rejected; previous G01.1 approval retained as history"
+            },
+            {
+              "path": "design/APPROVAL-G01.1-MOBILE.md",
+              "result": "PASS explicit owner approval of retained G01.1 with verified mobile repair"
             }
           ]
         },
@@ -224,6 +228,14 @@
           "frontendRevision": "rooted-frontend-centralus--g011-restore-1127",
           "requiredDeploymentVerified": true,
           "evidence": "gates/G01/rollback/RELEASE.md"
+        },
+        {
+          "version": "G01.1 mobile approved",
+          "apiRevision": "rooted-api--g011-restore-1127",
+          "frontendRevision": "rooted-frontend-centralus--g011-mobile-1127",
+          "requiredDeploymentVerified": true,
+          "ownerDesignApproval": "design/APPROVAL-G01.1-MOBILE.md",
+          "evidence": "gates/G01/mobile-review/RELEASE.md"
         }
       ],
       "blockers": [
@@ -240,7 +252,7 @@
     {
       "id": "G02",
       "weight": 6,
-      "status": "BLOCKED",
+      "status": "IN_PROGRESS",
       "owner": "DATA / IDENTITY / SECURITY / RELEASE. Depends on G01 and resolved security/architecture decisions.",
       "criteria": [
         {
@@ -1019,7 +1031,7 @@
       "pilotEnabled": false
     }
   ],
-  "nextAction": "Owner reviews G01.1 mobile game repair at protected preview. Broader rollout remains held for design review; do not reintroduce G01.2 or promote stale G02 artifacts. See gates/G01/mobile-review/RELEASE.md.",
+  "nextAction": "Rebuild and restage G02 from retained approved G01.1 mobile preview; reuse unchanged verified foundation and baseline evidence. Resolve D010 approved equivalent destination before production promotion; do not deploy invalidated prior images.",
   "sourceSnapshotCommit": "5a4a33f",
   "candidateVersion": "v2-g01-gallery-20261127-1",
   "tests": {
@@ -1048,13 +1060,12 @@
   },
   "candidateSourceCommit": "6b32389baab84e46b12a51f0d60c65b61f6534ba",
   "latestDesignDecision": {
-    "version": "G01.1",
-    "status": "ROLLED_BACK_TO_G01.1",
-    "rejectedVersion": "G01.2",
-    "evidence": "gates/G01/rollback/RELEASE.md",
-    "rollback": "COMPLETE; both original immutable images restored and verified"
+    "version": "G01.1 with mobile repair",
+    "status": "APPROVED",
+    "evidence": "design/APPROVAL-G01.1-MOBILE.md",
+    "rejectedVersion": "G01.2"
   },
-  "rolloutHold": true,
+  "rolloutHold": false,
   "mobileGameRepair": {
     "version": "G01.1 mobile responsive repair",
     "status": "DEPLOYED_VERIFIED",

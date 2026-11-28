@@ -1,0 +1,3 @@
+# Owner approval — retained G01.1 with mobile repair
+
+Owner: “Okay I approve. Now go ahead work through the next remaining phase gates”. This explicitly approves the current protected G01.1 preview with mobile repair (source3d09d185f18201cef8b0f7f0021b0daa3b0249e3; frontendg011-mobile-1127, original G01.1 API). Original G01.1 manifest remains frozen. Supplemental mobile evidence is gates/G01/mobile-review; no broader G01.2 redesign reinstated. This resolves the design hold and authorizes continuation through approved/unblocked gates. Material privacy/access/spending/staging-equivalent decisions remain governed by master; this does not silently resolve those separate decisions.
