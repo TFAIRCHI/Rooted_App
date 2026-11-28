@@ -1,0 +1,271 @@
+{
+  "startedAtUtc": "2026-11-28T23:51:26.269Z",
+  "mode": "Clean anonymous public GET only; no authentication/session inspection, mutation, cloud access or media/provider GET",
+  "humanReview": "User reports sign-in, enable homepage, Save, exact preview review, Confirm review and Publish; verifier did not observe or impersonate this human action",
+  "screens": [
+    {
+      "width": 1440,
+      "scrollWidth": 1440,
+      "headers": 1,
+      "footers": 1,
+      "headerText": "Rooted\nChurch\nChurch studies",
+      "footerText": "Rooted\n\nMade for the people growing in faith together.\n\nYOUR CHURCH",
+      "headings": [
+        "Make room for what matters.",
+        "A word for the week ahead.",
+        "Take the study at your own pace.",
+        "Previous studies"
+      ],
+      "logos": [
+        {
+          "alt": "Church logo",
+          "complete": true,
+          "naturalWidth": 720
+        }
+      ],
+      "links": [
+        {
+          "text": "Skip to content",
+          "href": "#main"
+        },
+        {
+          "text": "Rooted",
+          "href": "/c/victory-bc"
+        },
+        {
+          "text": "Church studies",
+          "href": "/c/victory-bc"
+        },
+        {
+          "text": "Begin this study",
+          "href": "/c/victory-bc/studies/3c603fee-6f0f-47e8-973d-5fdfea6b981f"
+        },
+        {
+          "text": "View all studies",
+          "href": "/c/victory-bc?all=1#previous-studies"
+        },
+        {
+          "text": "08\n\nNOVEMBER 25, 2026 · PSALM 24:1 · MATTHEW 6:21 · 2 CORINTHIANS 9:6-7 · ACTS 20:35 · 1 TIMOTHY 6:17\n\nThe Steward and the Master’s Resources\nRead this study →",
+          "href": "/c/victory-bc/studies/61241d58-9525-422d-8a43-ec9eeb156a2a"
+        },
+        {
+          "text": "07\n\nNOVEMBER 23, 2026 · 2 CORINTHIANS 9:6-7 · ACTS 20:35 · MATTHEW 6:21 · PSALM 24:1 · PROVERBS 14:23 · 2 THESSALONIANS 3:10 · COLOSSIANS 3:23 · PROVERBS 3:9-10 · 2 CORINTHIANS 9:7 · MALACHI 3:10\n\nGod Is the Source of Our Supply\nRead this study →",
+          "href": "/c/victory-bc/studies/700838ea-b8c6-4109-9bd4-2e0b099fe691"
+        }
+      ],
+      "path": "docs/member-experience-v2/gates/G03/production/pilot-activation-home-1440.png"
+    },
+    {
+      "width": 390,
+      "scrollWidth": 390,
+      "headers": 1,
+      "footers": 1,
+      "headerText": "Rooted\nChurch\nChurch studies",
+      "footerText": "Rooted\n\nMade for the people growing in faith together.\n\nYOUR CHURCH",
+      "headings": [
+        "Make room for what matters.",
+        "A word for the week ahead.",
+        "Take the study at your own pace.",
+        "Previous studies"
+      ],
+      "logos": [
+        {
+          "alt": "Church logo",
+          "complete": true,
+          "naturalWidth": 720
+        }
+      ],
+      "links": [
+        {
+          "text": "Skip to content",
+          "href": "#main"
+        },
+        {
+          "text": "Rooted",
+          "href": "/c/victory-bc"
+        },
+        {
+          "text": "Church studies",
+          "href": "/c/victory-bc"
+        },
+        {
+          "text": "Begin this study",
+          "href": "/c/victory-bc/studies/3c603fee-6f0f-47e8-973d-5fdfea6b981f"
+        },
+        {
+          "text": "View all studies",
+          "href": "/c/victory-bc?all=1#previous-studies"
+        },
+        {
+          "text": "08\n\nNOVEMBER 25, 2026 · PSALM 24:1 · MATTHEW 6:21 · 2 CORINTHIANS 9:6-7 · ACTS 20:35 · 1 TIMOTHY 6:17\n\nThe Steward and the Master’s Resources\nRead this study →",
+          "href": "/c/victory-bc/studies/61241d58-9525-422d-8a43-ec9eeb156a2a"
+        },
+        {
+          "text": "07\n\nNOVEMBER 23, 2026 · 2 CORINTHIANS 9:6-7 · ACTS 20:35 · MATTHEW 6:21 · PSALM 24:1 · PROVERBS 14:23 · 2 THESSALONIANS 3:10 · COLOSSIANS 3:23 · PROVERBS 3:9-10 · 2 CORINTHIANS 9:7 · MALACHI 3:10\n\nGod Is the Source of Our Supply\nRead this study →",
+          "href": "/c/victory-bc/studies/700838ea-b8c6-4109-9bd4-2e0b099fe691"
+        }
+      ],
+      "path": "docs/member-experience-v2/gates/G03/production/pilot-activation-home-390.png"
+    },
+    {
+      "width": 320,
+      "scrollWidth": 320,
+      "headers": 1,
+      "footers": 1,
+      "headerText": "Rooted\nChurch\nChurch studies",
+      "footerText": "Rooted\n\nMade for the people growing in faith together.\n\nYOUR CHURCH",
+      "headings": [
+        "Make room for what matters.",
+        "A word for the week ahead.",
+        "Take the study at your own pace.",
+        "Previous studies"
+      ],
+      "logos": [
+        {
+          "alt": "Church logo",
+          "complete": true,
+          "naturalWidth": 720
+        }
+      ],
+      "links": [
+        {
+          "text": "Skip to content",
+          "href": "#main"
+        },
+        {
+          "text": "Rooted",
+          "href": "/c/victory-bc"
+        },
+        {
+          "text": "Church studies",
+          "href": "/c/victory-bc"
+        },
+        {
+          "text": "Begin this study",
+          "href": "/c/victory-bc/studies/3c603fee-6f0f-47e8-973d-5fdfea6b981f"
+        },
+        {
+          "text": "View all studies",
+          "href": "/c/victory-bc?all=1#previous-studies"
+        },
+        {
+          "text": "08\n\nNOVEMBER 25, 2026 · PSALM 24:1 · MATTHEW 6:21 · 2 CORINTHIANS 9:6-7 · ACTS 20:35 · 1 TIMOTHY 6:17\n\nThe Steward and the Master’s Resources\nRead this study →",
+          "href": "/c/victory-bc/studies/61241d58-9525-422d-8a43-ec9eeb156a2a"
+        },
+        {
+          "text": "07\n\nNOVEMBER 23, 2026 · 2 CORINTHIANS 9:6-7 · ACTS 20:35 · MATTHEW 6:21 · PSALM 24:1 · PROVERBS 14:23 · 2 THESSALONIANS 3:10 · COLOSSIANS 3:23 · PROVERBS 3:9-10 · 2 CORINTHIANS 9:7 · MALACHI 3:10\n\nGod Is the Source of Our Supply\nRead this study →",
+          "href": "/c/victory-bc/studies/700838ea-b8c6-4109-9bd4-2e0b099fe691"
+        }
+      ],
+      "path": "docs/member-experience-v2/gates/G03/production/pilot-activation-home-320.png"
+    }
+  ],
+  "blockedMediaRequests": 0,
+  "activationFailures": [
+    "homepage.published is false",
+    "publicationVersion is zero",
+    "appearance is null",
+    "homepage module is false"
+  ],
+  "publicHomepage": {
+    "status": 200,
+    "noStore": true,
+    "safeFields": true,
+    "schemaVersion": 1,
+    "church": {
+      "slug": "victory-bc",
+      "churchName": "Victory Baptist Church",
+      "timeZone": "America/New_York"
+    },
+    "theme": {
+      "mode": "light",
+      "tokens": {
+        "brand": "#266e2e",
+        "brandStrong": "#266e2e",
+        "accent": "#d38a1d",
+        "pageSurface": "#f1f8f3",
+        "panelSurface": "#fffefa",
+        "navSurface": "#142e3b",
+        "actionSurface": "#266e2e",
+        "focusRing": "#243e49",
+        "textOnBrand": "#ffffff",
+        "textOnSurface": "#243e49",
+        "border": "#8c8787"
+      },
+      "logoUrl": "/api/v1/public/churches/victory-bc/theme/logo/lockup",
+      "revisionId": "787c225a-e558-44c4-9c64-ad680dbf6a3f"
+    },
+    "homepage": {
+      "schemaVersion": 1,
+      "published": false,
+      "publicationVersion": 0,
+      "appearance": null,
+      "availability": {
+        "schemaVersion": 1,
+        "configurationVersion": 0,
+        "modules": {
+          "homepage": false,
+          "studyReader": false,
+          "games": false,
+          "rankings": false,
+          "groups": false,
+          "growth": false,
+          "insights": false,
+          "journeys": false,
+          "coWriter": false,
+          "community": false,
+          "memberAi": false
+        },
+        "games": {
+          "verse": false,
+          "knowledge": false,
+          "match": false,
+          "timeline": false,
+          "wordsearch": false,
+          "memory": false
+        }
+      }
+    }
+  },
+  "canonicalIdentity": {
+    "status": 200,
+    "canonicalPublicDtoName": "Victory Baptist Church",
+    "themeRevisionMatches": true,
+    "tokensMatch": true,
+    "logoUrlMatches": true,
+    "modeMatches": true
+  },
+  "page": {
+    "status": 200,
+    "title": "Rooted · Published studies"
+  },
+  "status": "FAIL",
+  "error": "AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:\n\n  assert.ok(result.page.title.includes(dto.church.churchName))\n",
+  "endedAtUtc": "2026-11-28T23:51:27.867Z",
+  "diagnosticStartedAtUtc": "2026-11-28T23:51:58.757Z",
+  "diagnostic": "Finish current fallback page capture after activation failure; no new publication verification attempt",
+  "pageFindings": [],
+  "studyLinks": [
+    {
+      "path": "/c/victory-bc/studies/3c603fee-6f0f-47e8-973d-5fdfea6b981f",
+      "status": 200,
+      "audioSourcePresent": true,
+      "preloadNone": true
+    },
+    {
+      "path": "/c/victory-bc/studies/61241d58-9525-422d-8a43-ec9eeb156a2a",
+      "status": 200,
+      "audioSourcePresent": true,
+      "preloadNone": true
+    },
+    {
+      "path": "/c/victory-bc/studies/700838ea-b8c6-4109-9bd4-2e0b099fe691",
+      "status": 200,
+      "audioSourcePresent": true,
+      "preloadNone": true
+    }
+  ],
+  "audio": "SSR only; no playback or media/provider GET",
+  "visualInspection": "Direct view_image completed for 1440/390/320 full-page captures: existing fallback, red V logo, generic Rooted header/footer, readable studies, no observed horizontal clipping or overlap; activated homepage branding FAIL",
+  "diagnosticEndedAtUtc": "2026-11-28T23:52:01.124Z"
+}

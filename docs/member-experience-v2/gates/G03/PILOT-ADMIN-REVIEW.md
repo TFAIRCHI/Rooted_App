@@ -1,6 +1,6 @@
 # First pilot homepage publication
 
-Status: required human action; no publication is claimed by this document. Use this workflow after the final production release verification passes.
+Status: owner reports completed review/publication; read-only metadata verifies valid publication version1, but its saved homepage switch is off. The existing appearance is preserved. To activate, start a new draft if prompted, visibly check Enable the published homepage in Sections, then save/review/publish the new version. Public activation verification is still required.
 
 Open [Victory Baptist Church homepage settings](https://rooted-together.com/settings/homepage?church=b14cd0e5-bb63-45ae-90eb-bdd2e14c0b7e) and sign in with your existing account and MFA. Read-only permission discovery confirmed that the explicitly authorized preview account has an active pilot church administrator membership. No role was changed. Platform preview access alone never permits church publication.
 

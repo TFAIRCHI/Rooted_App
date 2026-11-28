@@ -47,3 +47,6 @@ G03 final release contexts: /root/g03_stage_release owns only the labeled loopba
 
 
 G04 independent research only: fresh fork_turns=none /root/g04_study_discovery used RESEARCH-r2 and STUDY-UX scoped inputs to trace existing reader/audio/archive/reference/share/progress behavior. Wrote RESEARCH-HANDOFF-r2.md only; no tests, media/provider requests, source/config/schema/session mutations or dependent implementation. G04 remains NOT_STARTED until G03 COMPLETE.
+
+
+G03 owner-publication verification: fresh scoped /root/g03_pilot_activation_verify performed anonymous browser/DTO/reader checks and inspected actual1440/390/320 screenshots; found public fallback. Fresh /root/g03_publication_diagnosis used existing API readonly SQL with explicit tenant/empty permissions and pure snapshot verifier. Confirmed valid publicationv1 with saved homepage=false. No private sessions/identities queried, no job or deployment, no source change. G03 remains pending actualenabledpublication; G04 implementation has not begun.

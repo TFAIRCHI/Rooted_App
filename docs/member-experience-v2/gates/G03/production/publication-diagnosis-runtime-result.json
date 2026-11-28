@@ -1,0 +1,17 @@
+{
+  "checkedAtUtc": "2026-11-28T23:52:27.902Z",
+  "globalEnabled": true,
+  "allowlistExact": true,
+  "pilotEffective": true,
+  "revisionExpected": true,
+  "privateMetadataVisibility": "unavailable under empty-permission runtime RLS; no private counts inferred",
+  "headCount": 1,
+  "headVersion": 1,
+  "matchingSnapshotCount": 1,
+  "snapshotVersion": 1,
+  "snapshotCreatedAt": "2026-11-28T23:48:12.018Z",
+  "integrity": "PASS",
+  "configurationHomepage": false,
+  "configurationStudyReader": false,
+  "configurationVersion": 1
+}

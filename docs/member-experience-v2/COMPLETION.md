@@ -1,6 +1,6 @@
 # Completion report
 
-Updated UTC: 2026-11-28T22:24:09.426216+00:00
+Updated UTC: 2026-11-28T23:53:39.500567+00:00
 Current gate: G03 / DEPLOYED_PENDING_VERIFICATION
 Branch: initiative/member-v2-g03; candidate source 61ec65e9059bc106cb257ab31db0b71968477846; preserved snapshot 5a4a33f.
 
@@ -10,7 +10,7 @@ Design: G01.1 with mobile repair / APPROVED. G01.2 remains rejected and archived
 
 [Open Development Preview Center](https://rooted-together.com/admin/design-preview).
 
-Next exact action: Real pilot administrator opens homepage settings, reviews configuration, enables homepage in Sections, saves, loads saved Preview, confirms review and publishes. Then read-only verify actual publication and desktop/mobile/reader behavior, close G03 and begin G04. No generic deployment approval required.
+Next exact action: Homepage settings: Start new draft if shown; Sections -> visibly check Enable the published homepage -> Save draft -> Preview/Load saved preview -> confirm review -> Publish reviewed homepage. Preserve current approved appearance. After actual enabled publication, perform one focused read-only activation verification, close G03 and begin G04.
 
 | Gate | Weight | Status | Verified criteria | Owner |
 |---|---:|---|---|---|
@@ -69,7 +69,10 @@ Tests and verification:
 - G03 production attempt1: 050 normalmigrationPASS;50hashes/7forcedRLS/no publications. Both exactapp revisionsHealthy/latestReady/100%. Initialsmoke failedRQ01 extraAPIrobotsassertion; controllingbaselineHTMLnoindex/API401 unchanged. Recoveryinitiated underORCH instruction; not a verifiedfinalrelease.
 - G03 production release: PASS r2 exactimages Healthy/latestReady/100% both;50hashes/7forcedRLS; readinesscurrent/enforced; protectedHTMLno-store/noindex/API401/no-store, existingmarketing/church/reader200/audioSSRonly; canonicalpilotunpublished/futurefalse; no real admin publication.
 - G03 release preservation: PASS ORCH independently compared preflight/final snapshot: APIotherenv/frontendenv/worker/job unchanged; immutablegrant1/fingerprint unchanged. RQ01 checkoverreach corrected after verified G02 recovery, sameimages redeployed; no application repair or schema rollback.
-- G03 owner sign-in followup: Owner reports identity_account_mismatch. Source confirms existing-session identity differs from newly verified identity; G03 authsource unchanged. Fresh InPrivate sign-in recovery advised; actual owner login/publication not yet verified. gates/G03/LOGIN-SESSION-DIAGNOSIS.md
+- G03 owner sign-in followup: PASS owner confirms fresh sign-in succeeded. Existing identity mismatch diagnosis preserved; no auth changes or role changes.
+- G03 owner publication: Owner reports actual save/review/publication. Read-only runtime at23:52:27Z verifies head1 + matching snapshot1, pure snapshot integrityPASS, strict pilot/globaltrue, but published configuration homepage=false. No private sessions/actors queried; actual publication succeeded with visibility off.
+- G03 pilot activation: NOT ACCEPTED: actual anonymousAPI200/no-store returns homepagefalse/version0/nullappearance because saved flagfalse. Chrome1440/390/320 fallback inspected;3 canonicalreaders200/audioSSRonly, nooverflow. G03/PILOT-ACTIVATION-VERIFICATION.md and PUBLICATION-DIAGNOSIS-r1.md.
+- G04 translation confirmation: Pending owner confirmation of Bible edition for reference pane/share cards; existingKJV1769 proposed. No G04 implementation or new Scripture activation.
 
 Release evidence: gates/G00/RELEASE.md, gates/G01/RELEASE.md, gates/G01/rollback/RELEASE.md, gates/G01/mobile-review/RELEASE.md, gates/G02/r3/PRODUCTION-RELEASE.md and the current G03 release evidence. Historical entries are retained; completion.json and START_HERE.md control restart.
 

@@ -1,0 +1,57 @@
+{
+  "schemaVersion": 1,
+  "church": {
+    "slug": "victory-bc",
+    "churchName": "Victory Baptist Church",
+    "timeZone": "America/New_York"
+  },
+  "theme": {
+    "mode": "light",
+    "tokens": {
+      "brand": "#266e2e",
+      "brandStrong": "#266e2e",
+      "accent": "#d38a1d",
+      "pageSurface": "#f1f8f3",
+      "panelSurface": "#fffefa",
+      "navSurface": "#142e3b",
+      "actionSurface": "#266e2e",
+      "focusRing": "#243e49",
+      "textOnBrand": "#ffffff",
+      "textOnSurface": "#243e49",
+      "border": "#8c8787"
+    },
+    "logoUrl": "/api/v1/public/churches/victory-bc/theme/logo/lockup",
+    "revisionId": "787c225a-e558-44c4-9c64-ad680dbf6a3f"
+  },
+  "homepage": {
+    "schemaVersion": 1,
+    "published": false,
+    "publicationVersion": 0,
+    "appearance": null,
+    "availability": {
+      "schemaVersion": 1,
+      "configurationVersion": 0,
+      "modules": {
+        "homepage": false,
+        "studyReader": false,
+        "games": false,
+        "rankings": false,
+        "groups": false,
+        "growth": false,
+        "insights": false,
+        "journeys": false,
+        "coWriter": false,
+        "community": false,
+        "memberAi": false
+      },
+      "games": {
+        "verse": false,
+        "knowledge": false,
+        "match": false,
+        "timeline": false,
+        "wordsearch": false,
+        "memory": false
+      }
+    }
+  }
+}

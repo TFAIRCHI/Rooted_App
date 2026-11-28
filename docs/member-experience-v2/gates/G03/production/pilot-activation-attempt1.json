@@ -1,0 +1,10 @@
+{
+  "startedAtUtc": "2026-11-28T23:50:51.659Z",
+  "mode": "Clean anonymous public GET only; no authentication/session inspection, mutation, cloud access or media/provider GET",
+  "humanReview": "User reports sign-in, enable homepage, Save, exact preview review, Confirm review and Publish; verifier did not observe or impersonate this human action",
+  "screens": [],
+  "blockedMediaRequests": 0,
+  "status": "FAIL",
+  "error": "AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n\nfalse !== true\n",
+  "endedAtUtc": "2026-11-28T23:50:53.836Z"
+}
