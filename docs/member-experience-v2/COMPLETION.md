@@ -1,6 +1,6 @@
 # Completion report
 
-Updated UTC: 2026-11-28T22:02:24.236122+00:00
+Updated UTC: 2026-11-28T22:24:09.426216+00:00
 Current gate: G03 / DEPLOYED_PENDING_VERIFICATION
 Branch: initiative/member-v2-g03; candidate source 61ec65e9059bc106cb257ab31db0b71968477846; preserved snapshot 5a4a33f.
 
@@ -69,6 +69,7 @@ Tests and verification:
 - G03 production attempt1: 050 normalmigrationPASS;50hashes/7forcedRLS/no publications. Both exactapp revisionsHealthy/latestReady/100%. Initialsmoke failedRQ01 extraAPIrobotsassertion; controllingbaselineHTMLnoindex/API401 unchanged. Recoveryinitiated underORCH instruction; not a verifiedfinalrelease.
 - G03 production release: PASS r2 exactimages Healthy/latestReady/100% both;50hashes/7forcedRLS; readinesscurrent/enforced; protectedHTMLno-store/noindex/API401/no-store, existingmarketing/church/reader200/audioSSRonly; canonicalpilotunpublished/futurefalse; no real admin publication.
 - G03 release preservation: PASS ORCH independently compared preflight/final snapshot: APIotherenv/frontendenv/worker/job unchanged; immutablegrant1/fingerprint unchanged. RQ01 checkoverreach corrected after verified G02 recovery, sameimages redeployed; no application repair or schema rollback.
+- G03 owner sign-in followup: Owner reports identity_account_mismatch. Source confirms existing-session identity differs from newly verified identity; G03 authsource unchanged. Fresh InPrivate sign-in recovery advised; actual owner login/publication not yet verified. gates/G03/LOGIN-SESSION-DIAGNOSIS.md
 
 Release evidence: gates/G00/RELEASE.md, gates/G01/RELEASE.md, gates/G01/rollback/RELEASE.md, gates/G01/mobile-review/RELEASE.md, gates/G02/r3/PRODUCTION-RELEASE.md and the current G03 release evidence. Historical entries are retained; completion.json and START_HERE.md control restart.
 

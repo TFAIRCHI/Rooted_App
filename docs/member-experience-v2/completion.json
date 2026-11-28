@@ -1,7 +1,7 @@
 {
   "baselineVersion": "1.0",
   "currentGate": "G03",
-  "updatedAtUtc": "2026-11-28T22:02:24.236122+00:00",
+  "updatedAtUtc": "2026-11-28T22:24:09.426216+00:00",
   "branch": "initiative/member-v2-g03",
   "baselineCommit": "bd4ec7b1d81b47cc6d295b6b3f5a4b9bb755d908",
   "verifiedImplementationPercent": 23.6,
@@ -1159,7 +1159,8 @@
     "G03 supplemental viewports": "PASS actual1280x800/1920x1080 public and editablebuilder captures independently inspected; Save bottom766.78 both; nohorizontaloverflow, samplekeyboardfocus3px/targets44. Initialstale1280disabledSave extension documented; requiredStartnewdraft visible.",
     "G03 production attempt1": "050 normalmigrationPASS;50hashes/7forcedRLS/no publications. Both exactapp revisionsHealthy/latestReady/100%. Initialsmoke failedRQ01 extraAPIrobotsassertion; controllingbaselineHTMLnoindex/API401 unchanged. Recoveryinitiated underORCH instruction; not a verifiedfinalrelease.",
     "G03 production release": "PASS r2 exactimages Healthy/latestReady/100% both;50hashes/7forcedRLS; readinesscurrent/enforced; protectedHTMLno-store/noindex/API401/no-store, existingmarketing/church/reader200/audioSSRonly; canonicalpilotunpublished/futurefalse; no real admin publication.",
-    "G03 release preservation": "PASS ORCH independently compared preflight/final snapshot: APIotherenv/frontendenv/worker/job unchanged; immutablegrant1/fingerprint unchanged. RQ01 checkoverreach corrected after verified G02 recovery, sameimages redeployed; no application repair or schema rollback."
+    "G03 release preservation": "PASS ORCH independently compared preflight/final snapshot: APIotherenv/frontendenv/worker/job unchanged; immutablegrant1/fingerprint unchanged. RQ01 checkoverreach corrected after verified G02 recovery, sameimages redeployed; no application repair or schema rollback.",
+    "G03 owner sign-in followup": "Owner reports identity_account_mismatch. Source confirms existing-session identity differs from newly verified identity; G03 authsource unchanged. Fresh InPrivate sign-in recovery advised; actual owner login/publication not yet verified. gates/G03/LOGIN-SESSION-DIAGNOSIS.md"
   },
   "candidateSourceCommit": "61ec65e9059bc106cb257ab31db0b71968477846",
   "latestDesignDecision": {

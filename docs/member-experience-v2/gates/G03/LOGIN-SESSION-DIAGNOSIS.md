@@ -1,0 +1,9 @@
+# Pilot sign-in account mismatch
+
+Owner reported identity_account_mismatch at the identity callback while trying to open the deployed builder. The supplied image contains an authentication callback URL; its query parameters are deliberately not copied into evidence.
+
+Confirmed source: backend/src/auth/routes.ts login handler binds an existing member session identity to contributor verification (prior_user_id/prior_session_hash). Callback verifies the identity token and MFA, then requires the returned immutable identity to equal prior_user_id. The reported error is thrown only when those identities differ. It does not reveal which accounts were used; no owner browser cookies, token, callback code or real sessions were read. Causes such as a stale Rooted session or selection of a different Microsoft identity are possibilities, not independently established facts. git diff 8b3101f..61ec65e for auth/routes.ts is empty: G03 did not modify this check.
+
+Immediate recovery: open the Homepage settings URL in a new Edge InPrivate window, explicitly sign in with the authorized account and complete MFA. That starts without the existing Rooted browser-session binding. Alternatively use the existing Sign out button on the church page before starting a fresh sign-in. Do not refresh/reuse the callback URL: its state/code is one-use. No account grants, MFA checks, identity provider configuration or mismatch protections need to be changed for this recovery attempt.
+
+Actual owner recovery/login and saved homepage review/publication remain unverified. G03 stays DEPLOYED_PENDING_VERIFICATION; G04 implementation remains dependent. No application changes, cloud operation, tests or session mutation were performed for this diagnosis. Raw callback JSON is a usability issue observed here; no fix/deployment is claimed.
