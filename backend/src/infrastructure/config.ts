@@ -9,6 +9,10 @@ if (process.env.NODE_ENV !== 'production') {
   if (existsSync(environmentPath)) process.loadEnvFile(environmentPath);
 }
 
+export function parseMemberV2PilotChurchIds(value:unknown):string[] {
+  if(typeof value!=='string')return [];
+  try { const parsed:unknown=JSON.parse(value);if(!Array.isArray(parsed)||!parsed.every(v=>typeof v==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(v)))return [];return [...new Set((parsed as string[]).map(v=>v.toLowerCase()))]; } catch {return [];}
+}
 export function config() {
   const production = process.env.NODE_ENV === 'production';
   const issuer = process.env.OIDC_ISSUER ?? 'http://127.0.0.1:4010';
@@ -36,6 +40,7 @@ export function config() {
   return {
     production, issuer, discoveryUrl, appOrigin, databaseUrl,
     memberV2Enabled: parseMemberV2DeploymentEnabled(process.env.ROOTED_MEMBER_V2_ENABLED),
+    memberV2PilotChurchIds: parseMemberV2PilotChurchIds(process.env.ROOTED_MEMBER_V2_PILOT_CHURCH_IDS),
     clientId: process.env.OIDC_CLIENT_ID ?? 'gather-local',
     clientSecret: process.env.OIDC_CLIENT_SECRET,
     contributorClientId: process.env.OIDC_CONTRIBUTOR_CLIENT_ID ?? process.env.OIDC_CLIENT_ID ?? 'gather-local',

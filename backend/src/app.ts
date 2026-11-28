@@ -1,3 +1,4 @@
+import { memberV2HomepageRoutes } from './api/member-v2-homepage-routes.js';
 import { designPreviewRoutes } from './api/design-preview-routes.js';
 import Fastify from 'fastify';
 import cookie from '@fastify/cookie';
@@ -57,6 +58,7 @@ export async function buildApp(options: AppOptions = {}) {
   emailInvitationRoutes(app,database,settings);
   await privacyRoutes(app,database,settings);
   await themeRoutes(app,database,settings);
+  await memberV2HomepageRoutes(app,database,settings);
   await dashboardRoutes(app,database,settings,options.clock ?? (()=>new Date()));
   await peopleRoutes(app,database,settings);
   await studyAdaptationRoutes(app,database,settings);

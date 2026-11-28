@@ -246,6 +246,11 @@
     {
       "name": "049_member_v2_foundation.sql",
       "sha256": "3ec88fdb2731634185eb6bd2edc41ef193232325f915491c51bb8dda08d15bb8",
+      "status": "applied-production"
+    },
+    {
+      "name": "050_member_v2_homepage.sql",
+      "sha256": "72a8826d54a38efa239bdad0fc9c20c2b63b8fbb1af1f560b59cfd7157d38db8",
       "status": "pending-candidate"
     }
   ]

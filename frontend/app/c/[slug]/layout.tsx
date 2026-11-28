@@ -1,10 +1,22 @@
 import type { CSSProperties, ReactNode } from "react";
-import { memberFetch } from "../../../lib/member-server";
+import { MemberChurchHeader } from "../../../components/member-church-header";
+import { MemberChurchFooter, memberHomeThemeStyle } from "../../../components/member-home-v2";
+import { MemberAccountControls } from "../../../components/member-navigation";
+import { memberFetch, memberHomepageResource } from "../../../lib/member-server";
 import { MemberNavigation } from "../../../components/member-navigation";
 import type { Session } from "../../../lib/api";
 
 export default async function MemberSlugLayout({ children, params }: { children: ReactNode; params: Promise<{ slug: string }> }) {
   const { slug } = await params;
+  const home = await memberHomepageResource(slug);
+  if (home?.homepage.published && home.homepage.availability.modules.homepage) {
+    const typeface = home.homepage.appearance.typeface;
+    return <div className="member-theme-root" style={memberHomeThemeStyle(home.theme)}>
+      <MemberChurchHeader churchName={home.church.churchName} slug={slug} logoUrl={home.theme.logoUrl} typeface={typeface} theme={home.theme}><MemberAccountControls slug={slug}/></MemberChurchHeader>
+      {children}
+      <MemberChurchFooter churchName={home.church.churchName} typeface={typeface}/>
+    </div>;
+  }
   let style: CSSProperties | undefined;
   let churchName = "Church";
   let logoUrl: string | null = null;

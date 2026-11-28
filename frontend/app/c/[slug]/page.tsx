@@ -1,11 +1,20 @@
 import Link from "next/link";
-import { publishedResource, type Publication } from "../../../lib/member-server";
+import type { Metadata } from "next";
+import { MemberHomeV2 } from "../../../components/member-home-v2";
+import { publicOrigin } from "../../../lib/public-metadata";
+import { publishedResource, memberHomepageResource, type Publication } from "../../../lib/member-server";
 import { Notice } from "../../../components/ui";
 import { StudyCompletionLabel } from "../../../components/member-study-reader";
 import { memberDesignExamples } from "../../../lib/member-design-preview";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Rooted · Published studies", robots: { index: false, follow: false } };
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
+  const { slug } = await params;
+  const home = await memberHomepageResource(slug);
+  if (!home?.homepage.published) return { title: "Rooted · Published studies", robots: { index: false, follow: false } };
+  const origin = publicOrigin();
+  return { title: { absolute: `${home.church.churchName} · Studies` }, description: `Published studies from ${home.church.churchName}.`, robots: { index: false, follow: false }, ...(home.theme.logoUrl ? { icons: { icon: home.theme.logoUrl.replace(/\/lockup$/, "/mark") } } : {}), ...(origin ? { metadataBase: new URL(origin), openGraph: { title: home.church.churchName, description: `Published studies from ${home.church.churchName}.`, ...(home.theme.logoUrl ? { images: [{ url: home.theme.logoUrl, alt: `${home.church.churchName} logo` }] } : {}) } } : {}) };
+}
 
 function RootedMark() {
   return <svg aria-hidden="true" className="hero-mark" viewBox="0 0 100 100" fill="none"><path d="M50 5V95M5 50H95M18 18L82 82M82 18L18 82" /></svg>;
@@ -22,6 +31,10 @@ export default async function MemberHome({ params, searchParams }: { params: Pro
   const result = await publishedResource(slug);
   const studies = [...((result.data as { items: Publication[] } | null)?.items ?? [])].sort((a, b) => Date.parse(b.publishedAt) - Date.parse(a.publishedAt));
   const query = await searchParams;
+  const home = await memberHomepageResource(slug);
+  if (home?.homepage.published && home.homepage.availability.modules.homepage) {
+    return <main id="main"><MemberHomeV2 home={home} studies={studies} showAll={query.all === "1"} state={result.status === 503 || !result.data ? "error" : "ready"} retryHref={`/c/${encodeURIComponent(slug)}`} /></main>;
+  }
   const preview = process.env.NODE_ENV === "development" && query.preview === "figma";
   const [featured, ...publishedPrevious] = studies;
   const previous = preview ? memberDesignExamples(result.churchId ?? featured?.churchId ?? "preview") : publishedPrevious;

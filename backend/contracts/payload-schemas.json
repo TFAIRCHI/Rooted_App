@@ -523,5 +523,2001 @@
       "outboundPreview"
     ],
     "additionalProperties": false
+  },
+  "PublishedHomeResponseV1": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+      "schemaVersion": {
+        "type": "number",
+        "const": 1
+      },
+      "church": {
+        "type": "object",
+        "properties": {
+          "slug": {
+            "type": "string"
+          },
+          "churchName": {
+            "type": "string"
+          },
+          "timeZone": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "slug",
+          "churchName",
+          "timeZone"
+        ],
+        "additionalProperties": false
+      },
+      "theme": {
+        "type": "object",
+        "properties": {
+          "mode": {
+            "type": "string",
+            "enum": [
+              "light",
+              "dark",
+              "system"
+            ]
+          },
+          "tokens": {
+            "type": "object",
+            "properties": {
+              "brand": {
+                "type": "string",
+                "pattern": "^#[a-fA-F0-9]{6}$"
+              },
+              "brandStrong": {
+                "type": "string",
+                "pattern": "^#[a-fA-F0-9]{6}$"
+              },
+              "accent": {
+                "type": "string",
+                "pattern": "^#[a-fA-F0-9]{6}$"
+              },
+              "pageSurface": {
+                "type": "string",
+                "pattern": "^#[a-fA-F0-9]{6}$"
+              },
+              "panelSurface": {
+                "type": "string",
+                "pattern": "^#[a-fA-F0-9]{6}$"
+              },
+              "navSurface": {
+                "type": "string",
+                "pattern": "^#[a-fA-F0-9]{6}$"
+              },
+              "actionSurface": {
+                "type": "string",
+                "pattern": "^#[a-fA-F0-9]{6}$"
+              },
+              "focusRing": {
+                "type": "string",
+                "pattern": "^#[a-fA-F0-9]{6}$"
+              },
+              "textOnBrand": {
+                "type": "string",
+                "pattern": "^#[a-fA-F0-9]{6}$"
+              },
+              "textOnSurface": {
+                "type": "string",
+                "pattern": "^#[a-fA-F0-9]{6}$"
+              },
+              "border": {
+                "type": "string",
+                "pattern": "^#[a-fA-F0-9]{6}$"
+              }
+            },
+            "required": [
+              "brand",
+              "brandStrong",
+              "accent",
+              "pageSurface",
+              "panelSurface",
+              "navSurface",
+              "actionSurface",
+              "focusRing",
+              "textOnBrand",
+              "textOnSurface",
+              "border"
+            ],
+            "additionalProperties": false
+          },
+          "logoUrl": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "revisionId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "mode",
+          "tokens",
+          "logoUrl",
+          "revisionId"
+        ],
+        "additionalProperties": false
+      },
+      "homepage": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "schemaVersion": {
+                "type": "number",
+                "const": 1
+              },
+              "published": {
+                "type": "boolean",
+                "const": false
+              },
+              "publicationVersion": {
+                "type": "number",
+                "const": 0
+              },
+              "appearance": {
+                "type": "null"
+              },
+              "availability": {
+                "type": "object",
+                "properties": {
+                  "schemaVersion": {
+                    "type": "number",
+                    "const": 1
+                  },
+                  "configurationVersion": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "modules": {
+                    "type": "object",
+                    "properties": {
+                      "homepage": {
+                        "type": "boolean"
+                      },
+                      "studyReader": {
+                        "type": "boolean"
+                      },
+                      "games": {
+                        "type": "boolean"
+                      },
+                      "rankings": {
+                        "type": "boolean"
+                      },
+                      "groups": {
+                        "type": "boolean"
+                      },
+                      "growth": {
+                        "type": "boolean"
+                      },
+                      "insights": {
+                        "type": "boolean"
+                      },
+                      "journeys": {
+                        "type": "boolean"
+                      },
+                      "coWriter": {
+                        "type": "boolean"
+                      },
+                      "community": {
+                        "type": "boolean"
+                      },
+                      "memberAi": {
+                        "type": "boolean"
+                      }
+                    },
+                    "required": [
+                      "homepage",
+                      "studyReader",
+                      "games",
+                      "rankings",
+                      "groups",
+                      "growth",
+                      "insights",
+                      "journeys",
+                      "coWriter",
+                      "community",
+                      "memberAi"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "games": {
+                    "type": "object",
+                    "properties": {
+                      "verse": {
+                        "type": "boolean"
+                      },
+                      "knowledge": {
+                        "type": "boolean"
+                      },
+                      "match": {
+                        "type": "boolean"
+                      },
+                      "timeline": {
+                        "type": "boolean"
+                      },
+                      "wordsearch": {
+                        "type": "boolean"
+                      },
+                      "memory": {
+                        "type": "boolean"
+                      }
+                    },
+                    "required": [
+                      "verse",
+                      "knowledge",
+                      "match",
+                      "timeline",
+                      "wordsearch",
+                      "memory"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "required": [
+                  "schemaVersion",
+                  "configurationVersion",
+                  "modules",
+                  "games"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "schemaVersion",
+              "published",
+              "publicationVersion",
+              "appearance",
+              "availability"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "schemaVersion": {
+                "type": "number",
+                "const": 1
+              },
+              "published": {
+                "type": "boolean",
+                "const": true
+              },
+              "publicationVersion": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "publishedAt": {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+              },
+              "appearance": {
+                "type": "object",
+                "properties": {
+                  "schemaVersion": {
+                    "type": "number",
+                    "const": 1
+                  },
+                  "template": {
+                    "type": "string",
+                    "enum": [
+                      "editorial",
+                      "quiet"
+                    ]
+                  },
+                  "typeface": {
+                    "type": "string",
+                    "enum": [
+                      "editorial",
+                      "sansSerif"
+                    ]
+                  },
+                  "welcome": {
+                    "type": "object",
+                    "properties": {
+                      "heading": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 120
+                      },
+                      "body": {
+                        "type": "string",
+                        "maxLength": 250
+                      }
+                    },
+                    "required": [
+                      "heading",
+                      "body"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "orderedModules": {
+                    "maxItems": 9,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "games",
+                        "rankings",
+                        "groups",
+                        "growth",
+                        "insights",
+                        "journeys",
+                        "coWriter",
+                        "community",
+                        "memberAi"
+                      ]
+                    }
+                  }
+                },
+                "required": [
+                  "schemaVersion",
+                  "template",
+                  "typeface",
+                  "welcome",
+                  "orderedModules"
+                ],
+                "additionalProperties": false
+              },
+              "availability": {
+                "type": "object",
+                "properties": {
+                  "schemaVersion": {
+                    "type": "number",
+                    "const": 1
+                  },
+                  "configurationVersion": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "modules": {
+                    "type": "object",
+                    "properties": {
+                      "homepage": {
+                        "type": "boolean"
+                      },
+                      "studyReader": {
+                        "type": "boolean"
+                      },
+                      "games": {
+                        "type": "boolean"
+                      },
+                      "rankings": {
+                        "type": "boolean"
+                      },
+                      "groups": {
+                        "type": "boolean"
+                      },
+                      "growth": {
+                        "type": "boolean"
+                      },
+                      "insights": {
+                        "type": "boolean"
+                      },
+                      "journeys": {
+                        "type": "boolean"
+                      },
+                      "coWriter": {
+                        "type": "boolean"
+                      },
+                      "community": {
+                        "type": "boolean"
+                      },
+                      "memberAi": {
+                        "type": "boolean"
+                      }
+                    },
+                    "required": [
+                      "homepage",
+                      "studyReader",
+                      "games",
+                      "rankings",
+                      "groups",
+                      "growth",
+                      "insights",
+                      "journeys",
+                      "coWriter",
+                      "community",
+                      "memberAi"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "games": {
+                    "type": "object",
+                    "properties": {
+                      "verse": {
+                        "type": "boolean"
+                      },
+                      "knowledge": {
+                        "type": "boolean"
+                      },
+                      "match": {
+                        "type": "boolean"
+                      },
+                      "timeline": {
+                        "type": "boolean"
+                      },
+                      "wordsearch": {
+                        "type": "boolean"
+                      },
+                      "memory": {
+                        "type": "boolean"
+                      }
+                    },
+                    "required": [
+                      "verse",
+                      "knowledge",
+                      "match",
+                      "timeline",
+                      "wordsearch",
+                      "memory"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "required": [
+                  "schemaVersion",
+                  "configurationVersion",
+                  "modules",
+                  "games"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "schemaVersion",
+              "published",
+              "publicationVersion",
+              "publishedAt",
+              "appearance",
+              "availability"
+            ],
+            "additionalProperties": false
+          }
+        ]
+      }
+    },
+    "required": [
+      "schemaVersion",
+      "church",
+      "theme",
+      "homepage"
+    ],
+    "additionalProperties": false
+  },
+  "HomepageDraftV1": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+      "schemaVersion": {
+        "type": "number",
+        "const": 1
+      },
+      "workspaceVersion": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 9007199254740991
+      },
+      "etag": {
+        "type": "string"
+      },
+      "bundleId": {
+        "anyOf": [
+          {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "bundleHash": {
+        "anyOf": [
+          {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "bundle": {
+        "anyOf": [
+          {
+            "type": "object",
+            "properties": {
+              "schemaVersion": {
+                "type": "number",
+                "const": 1
+              },
+              "configuration": {
+                "type": "object",
+                "properties": {
+                  "revisionId": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                  },
+                  "number": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "hash": {
+                    "type": "string",
+                    "pattern": "^[a-f0-9]{64}$"
+                  }
+                },
+                "required": [
+                  "revisionId",
+                  "number",
+                  "hash"
+                ],
+                "additionalProperties": false
+              },
+              "appearance": {
+                "type": "object",
+                "properties": {
+                  "revisionId": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                  },
+                  "number": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "hash": {
+                    "type": "string",
+                    "pattern": "^[a-f0-9]{64}$"
+                  }
+                },
+                "required": [
+                  "revisionId",
+                  "number",
+                  "hash"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "schemaVersion",
+              "configuration",
+              "appearance"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "configuration": {
+        "type": "object",
+        "properties": {
+          "schemaVersion": {
+            "type": "number",
+            "const": 1
+          },
+          "modules": {
+            "type": "object",
+            "properties": {
+              "homepage": {
+                "type": "boolean"
+              },
+              "studyReader": {
+                "type": "boolean"
+              },
+              "games": {
+                "type": "boolean"
+              },
+              "rankings": {
+                "type": "boolean"
+              },
+              "groups": {
+                "type": "boolean"
+              },
+              "growth": {
+                "type": "boolean"
+              },
+              "insights": {
+                "type": "boolean"
+              },
+              "journeys": {
+                "type": "boolean"
+              },
+              "coWriter": {
+                "type": "boolean"
+              },
+              "community": {
+                "type": "boolean"
+              },
+              "memberAi": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "homepage",
+              "studyReader",
+              "games",
+              "rankings",
+              "groups",
+              "growth",
+              "insights",
+              "journeys",
+              "coWriter",
+              "community",
+              "memberAi"
+            ],
+            "additionalProperties": false
+          },
+          "games": {
+            "type": "object",
+            "properties": {
+              "verse": {
+                "type": "boolean"
+              },
+              "knowledge": {
+                "type": "boolean"
+              },
+              "match": {
+                "type": "boolean"
+              },
+              "timeline": {
+                "type": "boolean"
+              },
+              "wordsearch": {
+                "type": "boolean"
+              },
+              "memory": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "verse",
+              "knowledge",
+              "match",
+              "timeline",
+              "wordsearch",
+              "memory"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "schemaVersion",
+          "modules",
+          "games"
+        ],
+        "additionalProperties": false
+      },
+      "appearance": {
+        "type": "object",
+        "properties": {
+          "schemaVersion": {
+            "type": "number",
+            "const": 1
+          },
+          "template": {
+            "type": "string",
+            "enum": [
+              "editorial",
+              "quiet"
+            ]
+          },
+          "typeface": {
+            "type": "string",
+            "enum": [
+              "editorial",
+              "sansSerif"
+            ]
+          },
+          "welcome": {
+            "type": "object",
+            "properties": {
+              "heading": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 120
+              },
+              "body": {
+                "type": "string",
+                "maxLength": 250
+              }
+            },
+            "required": [
+              "heading",
+              "body"
+            ],
+            "additionalProperties": false
+          },
+          "orderedModules": {
+            "maxItems": 9,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "games",
+                "rankings",
+                "groups",
+                "growth",
+                "insights",
+                "journeys",
+                "coWriter",
+                "community",
+                "memberAi"
+              ]
+            }
+          },
+          "desiredBrand": {
+            "type": "object",
+            "properties": {
+              "churchName": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              "mode": {
+                "type": "string",
+                "enum": [
+                  "light",
+                  "dark",
+                  "system"
+                ]
+              },
+              "tokens": {
+                "type": "object",
+                "properties": {
+                  "brand": {
+                    "type": "string",
+                    "pattern": "^#[a-fA-F0-9]{6}$"
+                  },
+                  "brandStrong": {
+                    "type": "string",
+                    "pattern": "^#[a-fA-F0-9]{6}$"
+                  },
+                  "accent": {
+                    "type": "string",
+                    "pattern": "^#[a-fA-F0-9]{6}$"
+                  },
+                  "pageSurface": {
+                    "type": "string",
+                    "pattern": "^#[a-fA-F0-9]{6}$"
+                  },
+                  "panelSurface": {
+                    "type": "string",
+                    "pattern": "^#[a-fA-F0-9]{6}$"
+                  },
+                  "navSurface": {
+                    "type": "string",
+                    "pattern": "^#[a-fA-F0-9]{6}$"
+                  },
+                  "actionSurface": {
+                    "type": "string",
+                    "pattern": "^#[a-fA-F0-9]{6}$"
+                  },
+                  "focusRing": {
+                    "type": "string",
+                    "pattern": "^#[a-fA-F0-9]{6}$"
+                  },
+                  "textOnBrand": {
+                    "type": "string",
+                    "pattern": "^#[a-fA-F0-9]{6}$"
+                  },
+                  "textOnSurface": {
+                    "type": "string",
+                    "pattern": "^#[a-fA-F0-9]{6}$"
+                  },
+                  "border": {
+                    "type": "string",
+                    "pattern": "^#[a-fA-F0-9]{6}$"
+                  }
+                },
+                "required": [
+                  "brand",
+                  "brandStrong",
+                  "accent",
+                  "pageSurface",
+                  "panelSurface",
+                  "navSurface",
+                  "actionSurface",
+                  "focusRing",
+                  "textOnBrand",
+                  "textOnSurface",
+                  "border"
+                ],
+                "additionalProperties": false
+              },
+              "assetId": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "churchName",
+              "mode",
+              "tokens",
+              "assetId"
+            ],
+            "additionalProperties": false
+          },
+          "baseBrand": {
+            "type": "object",
+            "properties": {
+              "themeRevisionId": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "hash": {
+                "type": "string",
+                "pattern": "^[a-f0-9]{64}$"
+              }
+            },
+            "required": [
+              "themeRevisionId",
+              "hash"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "schemaVersion",
+          "template",
+          "typeface",
+          "welcome",
+          "orderedModules",
+          "desiredBrand",
+          "baseBrand"
+        ],
+        "additionalProperties": false
+      },
+      "currentBrand": {
+        "type": "object",
+        "properties": {
+          "churchName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "light",
+              "dark",
+              "system"
+            ]
+          },
+          "tokens": {
+            "type": "object",
+            "properties": {
+              "brand": {
+                "type": "string",
+                "pattern": "^#[a-fA-F0-9]{6}$"
+              },
+              "brandStrong": {
+                "type": "string",
+                "pattern": "^#[a-fA-F0-9]{6}$"
+              },
+              "accent": {
+                "type": "string",
+                "pattern": "^#[a-fA-F0-9]{6}$"
+              },
+              "pageSurface": {
+                "type": "string",
+                "pattern": "^#[a-fA-F0-9]{6}$"
+              },
+              "panelSurface": {
+                "type": "string",
+                "pattern": "^#[a-fA-F0-9]{6}$"
+              },
+              "navSurface": {
+                "type": "string",
+                "pattern": "^#[a-fA-F0-9]{6}$"
+              },
+              "actionSurface": {
+                "type": "string",
+                "pattern": "^#[a-fA-F0-9]{6}$"
+              },
+              "focusRing": {
+                "type": "string",
+                "pattern": "^#[a-fA-F0-9]{6}$"
+              },
+              "textOnBrand": {
+                "type": "string",
+                "pattern": "^#[a-fA-F0-9]{6}$"
+              },
+              "textOnSurface": {
+                "type": "string",
+                "pattern": "^#[a-fA-F0-9]{6}$"
+              },
+              "border": {
+                "type": "string",
+                "pattern": "^#[a-fA-F0-9]{6}$"
+              }
+            },
+            "required": [
+              "brand",
+              "brandStrong",
+              "accent",
+              "pageSurface",
+              "panelSurface",
+              "navSurface",
+              "actionSurface",
+              "focusRing",
+              "textOnBrand",
+              "textOnSurface",
+              "border"
+            ],
+            "additionalProperties": false
+          },
+          "assetId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "themeRevisionId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "hash": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          }
+        },
+        "required": [
+          "churchName",
+          "mode",
+          "tokens",
+          "assetId",
+          "themeRevisionId",
+          "hash"
+        ],
+        "additionalProperties": false
+      },
+      "publicationVersion": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 9007199254740991
+      },
+      "publicationEtag": {
+        "type": "string"
+      },
+      "publishedBundle": {
+        "anyOf": [
+          {
+            "type": "object",
+            "properties": {
+              "schemaVersion": {
+                "type": "number",
+                "const": 1
+              },
+              "configuration": {
+                "type": "object",
+                "properties": {
+                  "revisionId": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                  },
+                  "number": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "hash": {
+                    "type": "string",
+                    "pattern": "^[a-f0-9]{64}$"
+                  }
+                },
+                "required": [
+                  "revisionId",
+                  "number",
+                  "hash"
+                ],
+                "additionalProperties": false
+              },
+              "appearance": {
+                "type": "object",
+                "properties": {
+                  "revisionId": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                  },
+                  "number": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "hash": {
+                    "type": "string",
+                    "pattern": "^[a-f0-9]{64}$"
+                  }
+                },
+                "required": [
+                  "revisionId",
+                  "number",
+                  "hash"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "schemaVersion",
+              "configuration",
+              "appearance"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "null"
+          }
+        ]
+      }
+    },
+    "required": [
+      "schemaVersion",
+      "workspaceVersion",
+      "etag",
+      "bundleId",
+      "bundleHash",
+      "bundle",
+      "configuration",
+      "appearance",
+      "currentBrand",
+      "publicationVersion",
+      "publicationEtag",
+      "publishedBundle"
+    ],
+    "additionalProperties": false
+  },
+  "HomepagePreviewV1": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+      "schemaVersion": {
+        "type": "number",
+        "const": 1
+      },
+      "preview": {
+        "type": "boolean",
+        "const": true
+      },
+      "appearance": {
+        "type": "object",
+        "properties": {
+          "schemaVersion": {
+            "type": "number",
+            "const": 1
+          },
+          "template": {
+            "type": "string",
+            "enum": [
+              "editorial",
+              "quiet"
+            ]
+          },
+          "typeface": {
+            "type": "string",
+            "enum": [
+              "editorial",
+              "sansSerif"
+            ]
+          },
+          "welcome": {
+            "type": "object",
+            "properties": {
+              "heading": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 120
+              },
+              "body": {
+                "type": "string",
+                "maxLength": 250
+              }
+            },
+            "required": [
+              "heading",
+              "body"
+            ],
+            "additionalProperties": false
+          },
+          "orderedModules": {
+            "maxItems": 9,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "games",
+                "rankings",
+                "groups",
+                "growth",
+                "insights",
+                "journeys",
+                "coWriter",
+                "community",
+                "memberAi"
+              ]
+            }
+          }
+        },
+        "required": [
+          "schemaVersion",
+          "template",
+          "typeface",
+          "welcome",
+          "orderedModules"
+        ],
+        "additionalProperties": false
+      },
+      "church": {
+        "type": "object",
+        "properties": {
+          "slug": {
+            "type": "string"
+          },
+          "churchName": {
+            "type": "string"
+          },
+          "timeZone": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "slug",
+          "churchName",
+          "timeZone"
+        ],
+        "additionalProperties": false
+      },
+      "theme": {
+        "type": "object",
+        "properties": {
+          "mode": {
+            "type": "string",
+            "enum": [
+              "light",
+              "dark",
+              "system"
+            ]
+          },
+          "tokens": {
+            "type": "object",
+            "properties": {
+              "brand": {
+                "type": "string",
+                "pattern": "^#[a-fA-F0-9]{6}$"
+              },
+              "brandStrong": {
+                "type": "string",
+                "pattern": "^#[a-fA-F0-9]{6}$"
+              },
+              "accent": {
+                "type": "string",
+                "pattern": "^#[a-fA-F0-9]{6}$"
+              },
+              "pageSurface": {
+                "type": "string",
+                "pattern": "^#[a-fA-F0-9]{6}$"
+              },
+              "panelSurface": {
+                "type": "string",
+                "pattern": "^#[a-fA-F0-9]{6}$"
+              },
+              "navSurface": {
+                "type": "string",
+                "pattern": "^#[a-fA-F0-9]{6}$"
+              },
+              "actionSurface": {
+                "type": "string",
+                "pattern": "^#[a-fA-F0-9]{6}$"
+              },
+              "focusRing": {
+                "type": "string",
+                "pattern": "^#[a-fA-F0-9]{6}$"
+              },
+              "textOnBrand": {
+                "type": "string",
+                "pattern": "^#[a-fA-F0-9]{6}$"
+              },
+              "textOnSurface": {
+                "type": "string",
+                "pattern": "^#[a-fA-F0-9]{6}$"
+              },
+              "border": {
+                "type": "string",
+                "pattern": "^#[a-fA-F0-9]{6}$"
+              }
+            },
+            "required": [
+              "brand",
+              "brandStrong",
+              "accent",
+              "pageSurface",
+              "panelSurface",
+              "navSurface",
+              "actionSurface",
+              "focusRing",
+              "textOnBrand",
+              "textOnSurface",
+              "border"
+            ],
+            "additionalProperties": false
+          },
+          "revisionId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "logoUrl": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "mode",
+          "tokens",
+          "revisionId",
+          "logoUrl"
+        ],
+        "additionalProperties": false
+      },
+      "availability": {
+        "type": "object",
+        "properties": {
+          "schemaVersion": {
+            "type": "number",
+            "const": 1
+          },
+          "configurationVersion": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "modules": {
+            "type": "object",
+            "properties": {
+              "homepage": {
+                "type": "boolean"
+              },
+              "studyReader": {
+                "type": "boolean"
+              },
+              "games": {
+                "type": "boolean"
+              },
+              "rankings": {
+                "type": "boolean"
+              },
+              "groups": {
+                "type": "boolean"
+              },
+              "growth": {
+                "type": "boolean"
+              },
+              "insights": {
+                "type": "boolean"
+              },
+              "journeys": {
+                "type": "boolean"
+              },
+              "coWriter": {
+                "type": "boolean"
+              },
+              "community": {
+                "type": "boolean"
+              },
+              "memberAi": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "homepage",
+              "studyReader",
+              "games",
+              "rankings",
+              "groups",
+              "growth",
+              "insights",
+              "journeys",
+              "coWriter",
+              "community",
+              "memberAi"
+            ],
+            "additionalProperties": false
+          },
+          "games": {
+            "type": "object",
+            "properties": {
+              "verse": {
+                "type": "boolean"
+              },
+              "knowledge": {
+                "type": "boolean"
+              },
+              "match": {
+                "type": "boolean"
+              },
+              "timeline": {
+                "type": "boolean"
+              },
+              "wordsearch": {
+                "type": "boolean"
+              },
+              "memory": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "verse",
+              "knowledge",
+              "match",
+              "timeline",
+              "wordsearch",
+              "memory"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "schemaVersion",
+          "configurationVersion",
+          "modules",
+          "games"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "required": [
+      "schemaVersion",
+      "preview",
+      "appearance",
+      "church",
+      "theme",
+      "availability"
+    ],
+    "additionalProperties": false
+  },
+  "HomepageAccessV1": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+      "canConfigure": {
+        "type": "boolean"
+      },
+      "canPublish": {
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "canConfigure",
+      "canPublish"
+    ],
+    "additionalProperties": false
+  },
+  "HomepageHistoryV1": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+      "schemaVersion": {
+        "type": "number",
+        "const": 1
+      },
+      "nextCursor": {
+        "anyOf": [
+          {
+            "type": "string",
+            "pattern": "^[1-9][0-9]*$"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "publications": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "publicationId": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "number": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "publishedAt": {
+              "type": "string",
+              "format": "date-time",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+            },
+            "bundleId": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "bundleHash": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            }
+          },
+          "required": [
+            "publicationId",
+            "number",
+            "publishedAt",
+            "bundleId",
+            "bundleHash"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    "required": [
+      "schemaVersion",
+      "nextCursor",
+      "publications"
+    ],
+    "additionalProperties": false
+  },
+  "HomepageLogoV1": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+      "schemaVersion": {
+        "type": "number",
+        "const": 1
+      },
+      "assetId": {
+        "type": "string",
+        "format": "uuid",
+        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+      },
+      "paletteCandidates": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "color": {
+              "type": "string",
+              "pattern": "^#[a-fA-F0-9]{6}$"
+            },
+            "confidence": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            }
+          },
+          "required": [
+            "color",
+            "confidence"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "suggestedTokens": {
+        "type": "object",
+        "properties": {
+          "brand": {
+            "type": "string",
+            "pattern": "^#[a-fA-F0-9]{6}$"
+          },
+          "brandStrong": {
+            "type": "string",
+            "pattern": "^#[a-fA-F0-9]{6}$"
+          },
+          "accent": {
+            "type": "string",
+            "pattern": "^#[a-fA-F0-9]{6}$"
+          },
+          "pageSurface": {
+            "type": "string",
+            "pattern": "^#[a-fA-F0-9]{6}$"
+          },
+          "panelSurface": {
+            "type": "string",
+            "pattern": "^#[a-fA-F0-9]{6}$"
+          },
+          "navSurface": {
+            "type": "string",
+            "pattern": "^#[a-fA-F0-9]{6}$"
+          },
+          "actionSurface": {
+            "type": "string",
+            "pattern": "^#[a-fA-F0-9]{6}$"
+          },
+          "focusRing": {
+            "type": "string",
+            "pattern": "^#[a-fA-F0-9]{6}$"
+          },
+          "textOnBrand": {
+            "type": "string",
+            "pattern": "^#[a-fA-F0-9]{6}$"
+          },
+          "textOnSurface": {
+            "type": "string",
+            "pattern": "^#[a-fA-F0-9]{6}$"
+          },
+          "border": {
+            "type": "string",
+            "pattern": "^#[a-fA-F0-9]{6}$"
+          }
+        },
+        "required": [
+          "brand",
+          "brandStrong",
+          "accent",
+          "pageSurface",
+          "panelSurface",
+          "navSurface",
+          "actionSurface",
+          "focusRing",
+          "textOnBrand",
+          "textOnSurface",
+          "border"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "required": [
+      "schemaVersion",
+      "assetId",
+      "paletteCandidates",
+      "suggestedTokens"
+    ],
+    "additionalProperties": false
+  },
+  "HomepageDraftInputV1": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+      "schemaVersion": {
+        "type": "number",
+        "const": 1
+      },
+      "configuration": {
+        "type": "object",
+        "properties": {
+          "schemaVersion": {
+            "type": "number",
+            "const": 1
+          },
+          "modules": {
+            "type": "object",
+            "properties": {
+              "homepage": {
+                "type": "boolean"
+              },
+              "studyReader": {
+                "type": "boolean"
+              },
+              "games": {
+                "type": "boolean"
+              },
+              "rankings": {
+                "type": "boolean"
+              },
+              "groups": {
+                "type": "boolean"
+              },
+              "growth": {
+                "type": "boolean"
+              },
+              "insights": {
+                "type": "boolean"
+              },
+              "journeys": {
+                "type": "boolean"
+              },
+              "coWriter": {
+                "type": "boolean"
+              },
+              "community": {
+                "type": "boolean"
+              },
+              "memberAi": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "homepage",
+              "studyReader",
+              "games",
+              "rankings",
+              "groups",
+              "growth",
+              "insights",
+              "journeys",
+              "coWriter",
+              "community",
+              "memberAi"
+            ],
+            "additionalProperties": false
+          },
+          "games": {
+            "type": "object",
+            "properties": {
+              "verse": {
+                "type": "boolean"
+              },
+              "knowledge": {
+                "type": "boolean"
+              },
+              "match": {
+                "type": "boolean"
+              },
+              "timeline": {
+                "type": "boolean"
+              },
+              "wordsearch": {
+                "type": "boolean"
+              },
+              "memory": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "verse",
+              "knowledge",
+              "match",
+              "timeline",
+              "wordsearch",
+              "memory"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "schemaVersion",
+          "modules",
+          "games"
+        ],
+        "additionalProperties": false
+      },
+      "appearance": {
+        "type": "object",
+        "properties": {
+          "schemaVersion": {
+            "type": "number",
+            "const": 1
+          },
+          "template": {
+            "type": "string",
+            "enum": [
+              "editorial",
+              "quiet"
+            ]
+          },
+          "typeface": {
+            "type": "string",
+            "enum": [
+              "editorial",
+              "sansSerif"
+            ]
+          },
+          "welcome": {
+            "type": "object",
+            "properties": {
+              "heading": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 120
+              },
+              "body": {
+                "type": "string",
+                "maxLength": 250
+              }
+            },
+            "required": [
+              "heading",
+              "body"
+            ],
+            "additionalProperties": false
+          },
+          "orderedModules": {
+            "maxItems": 9,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "games",
+                "rankings",
+                "groups",
+                "growth",
+                "insights",
+                "journeys",
+                "coWriter",
+                "community",
+                "memberAi"
+              ]
+            }
+          },
+          "desiredBrand": {
+            "type": "object",
+            "properties": {
+              "churchName": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              "mode": {
+                "type": "string",
+                "enum": [
+                  "light",
+                  "dark",
+                  "system"
+                ]
+              },
+              "tokens": {
+                "type": "object",
+                "properties": {
+                  "brand": {
+                    "type": "string",
+                    "pattern": "^#[a-fA-F0-9]{6}$"
+                  },
+                  "brandStrong": {
+                    "type": "string",
+                    "pattern": "^#[a-fA-F0-9]{6}$"
+                  },
+                  "accent": {
+                    "type": "string",
+                    "pattern": "^#[a-fA-F0-9]{6}$"
+                  },
+                  "pageSurface": {
+                    "type": "string",
+                    "pattern": "^#[a-fA-F0-9]{6}$"
+                  },
+                  "panelSurface": {
+                    "type": "string",
+                    "pattern": "^#[a-fA-F0-9]{6}$"
+                  },
+                  "navSurface": {
+                    "type": "string",
+                    "pattern": "^#[a-fA-F0-9]{6}$"
+                  },
+                  "actionSurface": {
+                    "type": "string",
+                    "pattern": "^#[a-fA-F0-9]{6}$"
+                  },
+                  "focusRing": {
+                    "type": "string",
+                    "pattern": "^#[a-fA-F0-9]{6}$"
+                  },
+                  "textOnBrand": {
+                    "type": "string",
+                    "pattern": "^#[a-fA-F0-9]{6}$"
+                  },
+                  "textOnSurface": {
+                    "type": "string",
+                    "pattern": "^#[a-fA-F0-9]{6}$"
+                  },
+                  "border": {
+                    "type": "string",
+                    "pattern": "^#[a-fA-F0-9]{6}$"
+                  }
+                },
+                "required": [
+                  "brand",
+                  "brandStrong",
+                  "accent",
+                  "pageSurface",
+                  "panelSurface",
+                  "navSurface",
+                  "actionSurface",
+                  "focusRing",
+                  "textOnBrand",
+                  "textOnSurface",
+                  "border"
+                ],
+                "additionalProperties": false
+              },
+              "assetId": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "churchName",
+              "mode",
+              "tokens",
+              "assetId"
+            ],
+            "additionalProperties": false
+          },
+          "baseBrand": {
+            "type": "object",
+            "properties": {
+              "themeRevisionId": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "hash": {
+                "type": "string",
+                "pattern": "^[a-f0-9]{64}$"
+              }
+            },
+            "required": [
+              "themeRevisionId",
+              "hash"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "schemaVersion",
+          "template",
+          "typeface",
+          "welcome",
+          "orderedModules",
+          "desiredBrand",
+          "baseBrand"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "required": [
+      "schemaVersion",
+      "configuration",
+      "appearance"
+    ],
+    "additionalProperties": false
+  },
+  "HomepageExactInputV1": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+      "schemaVersion": {
+        "type": "number",
+        "const": 1
+      },
+      "bundleId": {
+        "type": "string",
+        "format": "uuid",
+        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+      },
+      "bundleHash": {
+        "type": "string",
+        "pattern": "^[a-f0-9]{64}$"
+      }
+    },
+    "required": [
+      "schemaVersion",
+      "bundleId",
+      "bundleHash"
+    ],
+    "additionalProperties": false
+  },
+  "HomepagePublishInputV1": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+      "schemaVersion": {
+        "type": "number",
+        "const": 1
+      },
+      "bundleId": {
+        "type": "string",
+        "format": "uuid",
+        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+      },
+      "bundleHash": {
+        "type": "string",
+        "pattern": "^[a-f0-9]{64}$"
+      },
+      "reviewId": {
+        "type": "string",
+        "format": "uuid",
+        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+      }
+    },
+    "required": [
+      "schemaVersion",
+      "bundleId",
+      "bundleHash",
+      "reviewId"
+    ],
+    "additionalProperties": false
+  },
+  "HomepageRestoreInputV1": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+      "schemaVersion": {
+        "type": "number",
+        "const": 1
+      },
+      "sourcePublicationId": {
+        "type": "string",
+        "format": "uuid",
+        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+      }
+    },
+    "required": [
+      "schemaVersion",
+      "sourcePublicationId"
+    ],
+    "additionalProperties": false
   }
 }

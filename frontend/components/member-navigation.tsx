@@ -16,3 +16,19 @@ export function MemberNavigation({ slug, churchName, logoUrl }: { slug: string; 
   const workspacePath = `/dashboard?church=${church?.id ?? ''}`;
   return <header className="member-navigation"><Link href={`/c/${slug}`} className="brand">Rooted</Link><span className="member-navigation-name">{churchName}</span>{logoUrl ? <img className="member-navigation-logo" src={logoUrl} alt={`${churchName} logo`} /> : null}<div className="actions"><Link className="inline-link" href={`/c/${slug}`}>Church studies</Link>{contributor ? <a className="inline-link" href={session?.access === 'member' ? contributorSignIn(workspacePath) : workspacePath}>Contributor workspace</a> : null}{session ? <button className="text-button" onClick={() => void logout()}>Sign out</button> : null}{error ? <span role="alert">{error}</span> : null}</div></header>;
 }
+
+/** Existing account transitions, presented inside the church-first header. */
+export function MemberAccountControls({ slug }: { slug: string }) {
+  const [session, setSession] = useState<Session | null>(null);
+  const [error, setError] = useState("");
+  useEffect(() => { let current = true; api<Session>("/auth/session").then(result => { if (current) setSession(result.data); }).catch(() => { if (current) setSession(null); }); return () => { current = false; }; }, [slug]);
+  const church = session?.churches.find(item => item.slug === slug);
+  const contributor = church?.contributorAccess || church?.capabilities.includes("workspace:read");
+  const workspacePath = `/dashboard?church=${encodeURIComponent(church?.id ?? "")}`;
+  async function logout() {
+    if (!session) return;
+    try { await api("/auth/logout", { method: "POST", csrf: session.csrfToken }); clearRecoveries(); window.location.assign(`/c/${encodeURIComponent(slug)}`); }
+    catch { setError("Could not sign out. Please try again."); }
+  }
+  return <>{contributor && <a href={session?.access === "member" ? contributorSignIn(workspacePath) : workspacePath}>Church workspace</a>}{session && <button className="text-button" type="button" onClick={() => void logout()}>Sign out</button>}{error && <span role="alert">{error}</span>}</>;
+}

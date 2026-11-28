@@ -1,6 +1,7 @@
 import { cookies } from "next/headers";
+import { cache } from "react";
 import type { ChurchTheme, Session } from "./api";
-import type { ContentPayload } from "./generated/contracts";
+import type { ContentPayload, PublishedHomeResponseV1 } from "./generated/contracts";
 
 export type Publication = { id: string; churchId: string; contentId: string; payload: Pick<ContentPayload,"title"|"body"|"reflection"|"discussionQuestion"|"application"|"scriptureReading"|"quiz"|"matching"|"image"|"blocks"> & {references?:string[]}; publishedAt: string };
 
@@ -20,3 +21,11 @@ export async function publishedResource(slug: string, publicationId?: string): P
     return { data: response.ok ? await response.json() : null, session, churchId: church?.id ?? null, theme: themeResponse.ok ? await themeResponse.json() : null, status: response.status >= 500 ? 503 : response.status };
   } catch { return { data: null, session: null, churchId: null, theme: null, status: 503 }; }
 }
+
+// React cache is request-scoped: no cookie, tenant or draft data is shared across requests.
+export const memberHomepageResource = cache(async (slug: string): Promise<PublishedHomeResponseV1 | null> => {
+  try {
+    const response = await memberFetch(`/public/churches/${encodeURIComponent(slug)}/member-v2/homepage`);
+    return response.ok ? await response.json() as PublishedHomeResponseV1 : null;
+  } catch { return null; }
+});

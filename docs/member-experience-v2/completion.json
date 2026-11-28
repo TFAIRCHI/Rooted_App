@@ -1,10 +1,10 @@
 {
   "baselineVersion": "1.0",
   "currentGate": "G03",
-  "updatedAtUtc": "2026-11-28T02:46:17.004699+00:00",
-  "branch": "initiative/member-v2-g00",
+  "updatedAtUtc": "2026-11-28T12:34:40.263929+00:00",
+  "branch": "initiative/member-v2-g03",
   "baselineCommit": "bd4ec7b1d81b47cc6d295b6b3f5a4b9bb755d908",
-  "verifiedImplementationPercent": 20.0,
+  "verifiedImplementationPercent": 21.2,
   "deployedCompletionPercent": 20,
   "deploymentCount": 3,
   "gates": [
@@ -362,31 +362,36 @@
         {
           "id": "G03.A01",
           "description": "Render approved desktop/tablet/mobile layout; latest study primary; church identity/header/metadata/footer per BRAND-01, graceful missing assets and long text.",
-          "status": "NOT_STARTED",
+          "status": "IN_PROGRESS",
           "evidence": []
         },
         {
           "id": "G03.A02",
           "description": "Church admin can configure, preview, draft, publish and restore approved template/theme/module settings; tenant-aware validation and cache behavior.",
-          "status": "NOT_STARTED",
-          "evidence": []
+          "status": "VERIFIED",
+          "evidence": [
+            {
+              "path": "gates/G03/TEST-EVIDENCE.md",
+              "result": "PASS realbrowseradmin/contributor/draft/actualsharedpreview/review/publish/restore+strictunit/PG/security; syntheticfixture only, no productionactivationclaimed"
+            }
+          ]
         },
         {
           "id": "G03.A03",
           "description": "Two-tenant fixture proves isolation; Victory Baptist uses verified assets or explicit safe fallback, other churches unchanged unless approved. No unavailable/dead UI or fake stats/events.",
-          "status": "NOT_STARTED",
+          "status": "IN_PROGRESS",
           "evidence": []
         },
         {
           "id": "G03.A04",
           "description": "Visual fidelity and accessibility evidence, old route/links regression, deploy and verify pilot homepage and admin configuration.",
-          "status": "NOT_STARTED",
+          "status": "IN_PROGRESS",
           "evidence": []
         },
         {
           "id": "G03.U01",
           "description": "Pass applicable fixed \u00a710.2 universal checks and \u00a711 deployment protocol; for discovery/design verify protection, redaction, version and release evidence.",
-          "status": "NOT_STARTED",
+          "status": "IN_PROGRESS",
           "evidence": []
         }
       ],
@@ -1065,9 +1070,9 @@
       "pilotEnabled": false
     }
   ],
-  "nextAction": "Implement G03 approved church-first homepage and real admin builder in isolated G03 worktree from verified G02. Frozen contracthomepage-v1; independent DATA/SECURITY designreview complete. Actual first pilot configuration must be reviewed/published by real authorized admin; no fake human approvals.",
+  "nextAction": "Verify exact G03 local stage/new050upgrade+G02recovery, independent livevisualreview thenfreeze/promote sameartifacts viaapprovedAzureworkflow. Firstrealpilotadminpublication remains required beforeG03COMPLETE; no fake human review.",
   "sourceSnapshotCommit": "5a4a33f",
-  "candidateVersion": "v2-g02-foundation-20261127-3",
+  "candidateVersion": "v2-g03-homepage-candidate-1",
   "tests": {
     "focused": "3 passed",
     "contracts": "passed",
@@ -1094,9 +1099,13 @@
     "G02 revision3 preflight": "PASS root lint/contracts/typecheck and both production Docker builds; unchanged reviewed dependencies reuse prior baselines",
     "G02 revision3 isolated candidate": "6/6 exact-stack smoke PASS;49/49 database checksums and old-state preservation PASS; originalG01.1 API recovery PASS; populated reader detail relies on unchanged existing baseline; gates/G02/r3/RELEASE-HANDOFF.md",
     "G02 revision3 source security": "PASS14/14 reviewed hashes unchanged and exactapproved mobilepreview; r3/SECURITY.md",
-    "G02 production release": "PASS actual Healthy/latestReady/100% both revisions;49/49hashes;current/enforced;sameapprovedCSS,lockedpreview,publicexistingreader; allnewfeaturesOFF; environment/worker/grant/templateunchanged"
+    "G02 production release": "PASS actual Healthy/latestReady/100% both revisions;49/49hashes;current/enforced;sameapprovedCSS,lockedpreview,publicexistingreader; allnewfeaturesOFF; environment/worker/grant/templateunchanged",
+    "G03 focused source checks": "PASS integratedtypecheck; sixuniqueunitcasescovered; eightuniquePostgreSQL/runtimecasescovered withnamedfocusedrepairs; seeG03/TEST-EVIDENCE.md",
+    "G03 independent security": "SOURCE APPROVED afterqueuedreplay/brandActivation/integrityrepairs; SECURITY-IMPLEMENTATION-r1.md; no reviewer testexecutionclaimed",
+    "G03 browser": "PASS fullactualadmin/contributor/memberguest workflow21.4sec; bothlayouts/fonts, restore/newreview, preservedreader/audioUI(no mediaGET),320/390/768/1440+200%reflow",
+    "G03 productionbuilds": "PASS backendtag2c8816018 (50exactpackagedhashes) andfrontend60481600; noG03Azurepromotion yet"
   },
-  "candidateSourceCommit": "dbba24bfcd0b120fbb05d354c08ea1546acee4b0",
+  "candidateSourceCommit": "G03 working candidate based on8b3101f; not release-frozen",
   "latestDesignDecision": {
     "version": "G01.1 with mobile repair",
     "status": "APPROVED",
