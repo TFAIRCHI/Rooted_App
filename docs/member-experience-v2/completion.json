@@ -1,7 +1,7 @@
 {
   "baselineVersion": "1.0",
   "currentGate": "G02",
-  "updatedAtUtc": "2026-11-28T02:17:01.955966+00:00",
+  "updatedAtUtc": "2026-11-28T02:33:52.440349+00:00",
   "branch": "initiative/member-v2-g00",
   "baselineCommit": "bd4ec7b1d81b47cc6d295b6b3f5a4b9bb755d908",
   "verifiedImplementationPercent": 17.6,
@@ -252,7 +252,7 @@
     {
       "id": "G02",
       "weight": 6,
-      "status": "BLOCKED",
+      "status": "READY_TO_DEPLOY",
       "owner": "DATA / IDENTITY / SECURITY / RELEASE. Depends on G01 and resolved security/architecture decisions.",
       "criteria": [
         {
@@ -1031,7 +1031,7 @@
       "pilotEnabled": false
     }
   ],
-  "nextAction": "Await D010 explicit approval of verified r3 local staging equivalent at127.0.0.1:3322 (no new resource cost), then promote SAME tested images through existing Azure workflow with features OFF, verify G02 and continue G03. Owner design approval is recorded; no further design hold.",
+  "nextAction": "Promote exact approved r3 G02 artifacts through existing Azure workflow with new features OFF; verify additive049, API then frontend, preserve approved preview/member behavior; close G02 after actual production checks and continue G03.",
   "sourceSnapshotCommit": "5a4a33f",
   "candidateVersion": "v2-g02-foundation-20261127-3",
   "tests": {
@@ -1081,11 +1081,13 @@
   },
   "stagingEquivalentDecision": {
     "id": "D010",
-    "status": "AWAITING_EXPLICIT_APPROVAL",
+    "status": "APPROVED",
     "proposal": "gates/G02/r3/STAGING-EQUIVALENT-PROPOSAL.md",
     "candidate": "gates/G02/r3/CANDIDATE.json",
     "url": "http://127.0.0.1:3322",
     "newAzureResourceCost": 0,
-    "questionIssued": true
+    "questionIssued": true,
+    "ownerResponse": "Yes, you can",
+    "evidence": "gates/G02/r3/STAGING-APPROVAL.md"
   }
 }

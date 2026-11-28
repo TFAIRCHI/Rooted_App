@@ -1,6 +1,6 @@
 {
   "version": "v2-g02-foundation-20261127-3",
-  "status": "VERIFIED_LOCAL_EQUIVALENT_AWAITING_D010",
+  "status": "APPROVED_EQUIVALENT_READY_FOR_PROMOTION",
   "sourceCommit": "dbba24bfcd0b120fbb05d354c08ea1546acee4b0",
   "images": {
     "backend": {
@@ -52,7 +52,7 @@
   "recoveryApiUrl": "http://127.0.0.1:4403/health/ready",
   "database": "gather_g02_stage_533b4d91337548a9ae8aa8a23a26c840",
   "migration": "049_member_v2_foundation.sql",
-  "stagingApproval": false,
+  "stagingApproval": true,
   "productionMigrationRun": false,
   "cloudMutation": false,
   "newModules": "OFF",
@@ -67,5 +67,6 @@
     "No hosted staging/production deployment",
     "No live identity/provider calls",
     "D010 owner decision required before staging-equivalent credit/promotion"
-  ]
+  ],
+  "approvalEvidence": "STAGING-APPROVAL.md"
 }
