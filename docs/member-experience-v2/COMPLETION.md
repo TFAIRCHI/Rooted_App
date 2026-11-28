@@ -1,6 +1,6 @@
 # Completion report
 
-Updated UTC: 2026-11-28T21:49:41.596711+00:00
+Updated UTC: 2026-11-28T21:52:20.437886+00:00
 Current gate: G03 / IN_PROGRESS
 Branch: initiative/member-v2-g03; candidate source 61ec65e9059bc106cb257ab31db0b71968477846; preserved snapshot 5a4a33f.
 
@@ -65,6 +65,7 @@ Tests and verification:
 - G03 productionbuilds: PASS backendtag2c8816018 (50 exact packaged hashes) and frontendtag5bb64021c optimized production build; final source61ec65e. Azure promotion in progress, not yet credited.
 - G03 mobile final review: PASS VQ05 44px checkbox and VQ06 repair2: actual processed logo, Save bottom747.75 and Change logo44px at320/390x844/900; all upload/remove controls retained and reachable. Independent Chrome screenshots inspected; gates/G03/VISUAL-REVIEW-r1.md.
 - G03 exact artifact staging: PASS canonical049->050 preserved every original table state;50hashes,7forcedRLS, oldG02recovery, role/tenant guards, exacttag2/tag5 health; ORCH rehashed34sourceinputs zero mismatches. stage/CANDIDATE.json.
+- G03 supplemental viewports: PASS actual1280x800/1920x1080 public and editablebuilder captures independently inspected; Save bottom766.78 both; nohorizontaloverflow, samplekeyboardfocus3px/targets44. Initialstale1280disabledSave extension documented; requiredStartnewdraft visible.
 
 Release evidence: gates/G00/RELEASE.md, gates/G01/RELEASE.md, gates/G01/rollback/RELEASE.md, gates/G01/mobile-review/RELEASE.md, gates/G02/r3/PRODUCTION-RELEASE.md and the current G03 release evidence. Historical entries are retained; completion.json and START_HERE.md control restart.
 

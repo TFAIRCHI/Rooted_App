@@ -1,0 +1,534 @@
+[
+  {
+    "kind": "public",
+    "width": 1280,
+    "height": 800,
+    "scroll": 1280,
+    "targets": [
+      {
+        "text": "Grace Community Church\nSCRIPTURE FOR THE EVERYDAY",
+        "rect": {
+          "x": 57.59375,
+          "y": 24,
+          "width": 565.40625,
+          "height": 52.796875,
+          "top": 24,
+          "right": 623,
+          "bottom": 76.796875,
+          "left": 57.59375
+        }
+      },
+      {
+        "text": "Home",
+        "rect": {
+          "x": 1106.453125,
+          "y": 28.390625,
+          "width": 44,
+          "height": 44,
+          "top": 28.390625,
+          "right": 1150.453125,
+          "bottom": 72.390625,
+          "left": 1106.453125
+        }
+      },
+      {
+        "text": "Studies",
+        "rect": {
+          "x": 1174.453125,
+          "y": 28.390625,
+          "width": 47.953125,
+          "height": 44,
+          "top": 28.390625,
+          "right": 1222.40625,
+          "bottom": 72.390625,
+          "left": 1174.453125
+        }
+      },
+      {
+        "text": "Begin the latest study\n↗",
+        "rect": {
+          "x": 57.59375,
+          "y": 367.609375,
+          "width": 201.859375,
+          "height": 46,
+          "top": 367.609375,
+          "right": 259.453125,
+          "bottom": 413.609375,
+          "left": 57.59375
+        }
+      },
+      {
+        "text": "Listen to the study\n↗",
+        "rect": {
+          "x": 271.453125,
+          "y": 367.609375,
+          "width": 180.5625,
+          "height": 46,
+          "top": 367.609375,
+          "right": 452.015625,
+          "bottom": 413.609375,
+          "left": 271.453125
+        }
+      },
+      {
+        "text": "Read this study\n↗",
+        "rect": {
+          "x": 86.59375,
+          "y": 671.890625,
+          "width": 160.359375,
+          "height": 46,
+          "top": 671.890625,
+          "right": 246.953125,
+          "bottom": 717.890625,
+          "left": 86.59375
+        }
+      },
+      {
+        "text": "Read & listen\n↗",
+        "rect": {
+          "x": 258.953125,
+          "y": 671.890625,
+          "width": 143.40625,
+          "height": 46,
+          "top": 671.890625,
+          "right": 402.359375,
+          "bottom": 717.890625,
+          "left": 258.953125
+        }
+      }
+    ]
+  },
+  {
+    "kind": "public keyboard",
+    "width": 1280,
+    "text": "Grace Community Church\nSCRIPTURE FOR THE EVERYDAY",
+    "tag": "A",
+    "outline": "solid",
+    "outlineWidth": "3px"
+  },
+  {
+    "kind": "builder",
+    "width": 1280,
+    "height": 800,
+    "scroll": 1280,
+    "targets": [
+      {
+        "text": "Identity",
+        "rect": {
+          "x": 236,
+          "y": 321.78125,
+          "width": 81.875,
+          "height": 44,
+          "top": 321.78125,
+          "right": 317.875,
+          "bottom": 365.78125,
+          "left": 236
+        }
+      },
+      {
+        "text": "Colors",
+        "rect": {
+          "x": 321.875,
+          "y": 321.78125,
+          "width": 75.125,
+          "height": 44,
+          "top": 321.78125,
+          "right": 397,
+          "bottom": 365.78125,
+          "left": 321.875
+        }
+      },
+      {
+        "text": "Layout",
+        "rect": {
+          "x": 401,
+          "y": 321.78125,
+          "width": 76.484375,
+          "height": 44,
+          "top": 321.78125,
+          "right": 477.484375,
+          "bottom": 365.78125,
+          "left": 401
+        }
+      },
+      {
+        "text": "Welcome",
+        "rect": {
+          "x": 481.484375,
+          "y": 321.78125,
+          "width": 92.578125,
+          "height": 44,
+          "top": 321.78125,
+          "right": 574.0625,
+          "bottom": 365.78125,
+          "left": 481.484375
+        }
+      },
+      {
+        "text": "Sections",
+        "rect": {
+          "x": 578.0625,
+          "y": 321.78125,
+          "width": 88.71875,
+          "height": 44,
+          "top": 321.78125,
+          "right": 666.78125,
+          "bottom": 365.78125,
+          "left": 578.0625
+        }
+      },
+      {
+        "text": "Preview",
+        "rect": {
+          "x": 670.78125,
+          "y": 321.78125,
+          "width": 84.140625,
+          "height": 44,
+          "top": 321.78125,
+          "right": 754.921875,
+          "bottom": 365.78125,
+          "left": 670.78125
+        }
+      },
+      {
+        "text": "History",
+        "rect": {
+          "x": 758.921875,
+          "y": 321.78125,
+          "width": 79.640625,
+          "height": 44,
+          "top": 321.78125,
+          "right": 838.5625,
+          "bottom": 365.78125,
+          "left": 758.921875
+        }
+      },
+      {
+        "text": "Name",
+        "rect": {
+          "x": 273,
+          "y": 437.78125,
+          "width": 70.734375,
+          "height": 44,
+          "top": 437.78125,
+          "right": 343.734375,
+          "bottom": 481.78125,
+          "left": 273
+        }
+      },
+      {
+        "text": "Logo",
+        "rect": {
+          "x": 351.734375,
+          "y": 437.78125,
+          "width": 65.328125,
+          "height": 44,
+          "top": 437.78125,
+          "right": 417.0625,
+          "bottom": 481.78125,
+          "left": 351.734375
+        }
+      },
+      {
+        "text": "Church name",
+        "rect": {
+          "x": 273,
+          "y": 583.5625,
+          "width": 620,
+          "height": 46,
+          "top": 583.5625,
+          "right": 893,
+          "bottom": 629.5625,
+          "left": 273
+        }
+      },
+      {
+        "text": "Save draft",
+        "rect": {
+          "x": 1129.171875,
+          "y": 766.78125,
+          "width": 97.828125,
+          "height": 44,
+          "top": 766.78125,
+          "right": 1227,
+          "bottom": 810.78125,
+          "left": 1129.171875
+        }
+      }
+    ]
+  },
+  {
+    "kind": "builder keyboard",
+    "width": 1280,
+    "text": "Colors",
+    "tag": "BUTTON",
+    "outline": "solid",
+    "outlineWidth": "3px"
+  },
+  {
+    "kind": "public",
+    "width": 1920,
+    "height": 1080,
+    "scroll": 1920,
+    "targets": [
+      {
+        "text": "Grace Community Church\nSCRIPTURE FOR THE EVERYDAY",
+        "rect": {
+          "x": 86.390625,
+          "y": 24,
+          "width": 856.609375,
+          "height": 52.796875,
+          "top": 24,
+          "right": 943,
+          "bottom": 76.796875,
+          "left": 86.390625
+        }
+      },
+      {
+        "text": "Home",
+        "rect": {
+          "x": 1717.65625,
+          "y": 28.390625,
+          "width": 44,
+          "height": 44,
+          "top": 28.390625,
+          "right": 1761.65625,
+          "bottom": 72.390625,
+          "left": 1717.65625
+        }
+      },
+      {
+        "text": "Studies",
+        "rect": {
+          "x": 1785.65625,
+          "y": 28.390625,
+          "width": 47.953125,
+          "height": 44,
+          "top": 28.390625,
+          "right": 1833.609375,
+          "bottom": 72.390625,
+          "left": 1785.65625
+        }
+      },
+      {
+        "text": "Begin the latest study\n↗",
+        "rect": {
+          "x": 86.390625,
+          "y": 375.484375,
+          "width": 201.859375,
+          "height": 46,
+          "top": 375.484375,
+          "right": 288.25,
+          "bottom": 421.484375,
+          "left": 86.390625
+        }
+      },
+      {
+        "text": "Listen to the study\n↗",
+        "rect": {
+          "x": 300.25,
+          "y": 375.484375,
+          "width": 180.5625,
+          "height": 46,
+          "top": 375.484375,
+          "right": 480.8125,
+          "bottom": 421.484375,
+          "left": 300.25
+        }
+      },
+      {
+        "text": "Read this study\n↗",
+        "rect": {
+          "x": 115.390625,
+          "y": 671.890625,
+          "width": 160.359375,
+          "height": 46,
+          "top": 671.890625,
+          "right": 275.75,
+          "bottom": 717.890625,
+          "left": 115.390625
+        }
+      },
+      {
+        "text": "Read & listen\n↗",
+        "rect": {
+          "x": 287.75,
+          "y": 671.890625,
+          "width": 143.40625,
+          "height": 46,
+          "top": 671.890625,
+          "right": 431.15625,
+          "bottom": 717.890625,
+          "left": 287.75
+        }
+      }
+    ]
+  },
+  {
+    "kind": "public keyboard",
+    "width": 1920,
+    "text": "Grace Community Church\nSCRIPTURE FOR THE EVERYDAY",
+    "tag": "A",
+    "outline": "solid",
+    "outlineWidth": "3px"
+  },
+  {
+    "kind": "builder",
+    "width": 1920,
+    "height": 1080,
+    "scroll": 1920,
+    "targets": [
+      {
+        "text": "Identity",
+        "rect": {
+          "x": 236,
+          "y": 321.78125,
+          "width": 81.875,
+          "height": 44,
+          "top": 321.78125,
+          "right": 317.875,
+          "bottom": 365.78125,
+          "left": 236
+        }
+      },
+      {
+        "text": "Colors",
+        "rect": {
+          "x": 321.875,
+          "y": 321.78125,
+          "width": 75.125,
+          "height": 44,
+          "top": 321.78125,
+          "right": 397,
+          "bottom": 365.78125,
+          "left": 321.875
+        }
+      },
+      {
+        "text": "Layout",
+        "rect": {
+          "x": 401,
+          "y": 321.78125,
+          "width": 76.484375,
+          "height": 44,
+          "top": 321.78125,
+          "right": 477.484375,
+          "bottom": 365.78125,
+          "left": 401
+        }
+      },
+      {
+        "text": "Welcome",
+        "rect": {
+          "x": 481.484375,
+          "y": 321.78125,
+          "width": 92.578125,
+          "height": 44,
+          "top": 321.78125,
+          "right": 574.0625,
+          "bottom": 365.78125,
+          "left": 481.484375
+        }
+      },
+      {
+        "text": "Sections",
+        "rect": {
+          "x": 578.0625,
+          "y": 321.78125,
+          "width": 88.71875,
+          "height": 44,
+          "top": 321.78125,
+          "right": 666.78125,
+          "bottom": 365.78125,
+          "left": 578.0625
+        }
+      },
+      {
+        "text": "Preview",
+        "rect": {
+          "x": 670.78125,
+          "y": 321.78125,
+          "width": 84.140625,
+          "height": 44,
+          "top": 321.78125,
+          "right": 754.921875,
+          "bottom": 365.78125,
+          "left": 670.78125
+        }
+      },
+      {
+        "text": "History",
+        "rect": {
+          "x": 758.921875,
+          "y": 321.78125,
+          "width": 79.640625,
+          "height": 44,
+          "top": 321.78125,
+          "right": 838.5625,
+          "bottom": 365.78125,
+          "left": 758.921875
+        }
+      },
+      {
+        "text": "Name",
+        "rect": {
+          "x": 273,
+          "y": 437.78125,
+          "width": 70.734375,
+          "height": 44,
+          "top": 437.78125,
+          "right": 343.734375,
+          "bottom": 481.78125,
+          "left": 273
+        }
+      },
+      {
+        "text": "Logo",
+        "rect": {
+          "x": 351.734375,
+          "y": 437.78125,
+          "width": 65.328125,
+          "height": 44,
+          "top": 437.78125,
+          "right": 417.0625,
+          "bottom": 481.78125,
+          "left": 351.734375
+        }
+      },
+      {
+        "text": "Church name",
+        "rect": {
+          "x": 273,
+          "y": 583.5625,
+          "width": 620,
+          "height": 46,
+          "top": 583.5625,
+          "right": 893,
+          "bottom": 629.5625,
+          "left": 273
+        }
+      },
+      {
+        "text": "Save draft",
+        "rect": {
+          "x": 1769.171875,
+          "y": 766.78125,
+          "width": 97.828125,
+          "height": 44,
+          "top": 766.78125,
+          "right": 1867,
+          "bottom": 810.78125,
+          "left": 1769.171875
+        }
+      }
+    ]
+  },
+  {
+    "kind": "builder keyboard",
+    "width": 1920,
+    "text": "Colors",
+    "tag": "BUTTON",
+    "outline": "solid",
+    "outlineWidth": "3px"
+  }
+]
