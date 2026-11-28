@@ -24,5 +24,7 @@
   "productionMigrationRun": false,
   "stagingApproval": false,
   "sourceCommit": "6b32389baab84e46b12a51f0d60c65b61f6534ba",
-  "promotionHold": "Contains rejected G01.2 preview; rebuild/reverify from restored G01.1 before renewed proposal"
+  "promotionHold": "Contains rejected G01.2 preview; rebuild/reverify from restored G01.1 before renewed proposal",
+  "currentCandidate": "r3/CANDIDATE.json",
+  "supersededBy": "Owner-approved G01.1 mobile design; verified rebuildr3 awaitsD010"
 }

@@ -1438,5 +1438,8 @@
   "currentDeployedVersion": "G01.1",
   "currentDeployedApproval": "Original baseline restored at owner request; further refinement/rollout on hold",
   "rolloutHold": true,
-  "latestOwnerDecision": "gates/G01/rollback/RELEASE.md"
+  "latestOwnerDecision": "gates/G01/rollback/RELEASE.md",
+  "ownerDecision": "design/APPROVAL-G01.1-MOBILE.md",
+  "supplementalApprovedEvidence": "gates/G01/mobile-review/RELEASE.md",
+  "approvedSourceCommit": "3d09d185f18201cef8b0f7f0021b0daa3b0249e3"
 }

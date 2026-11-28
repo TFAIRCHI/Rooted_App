@@ -1,41 +1,41 @@
 # Completion report
 
-Updated UTC: 2026-11-27T17:31:35.712679+00:00
-Current gate: G01 â€” BLOCKED
-Branch: initiative/member-v2-g00; candidate source 6b32389baab84e46b12a51f0d60c65b61f6534ba; preserved snapshot5a4a33f.
+Updated UTC: 2026-11-28T02:17:01.955966+00:00
+Current gate: G02 / BLOCKED
+Branch: initiative/member-v2-g00; candidate source dbba24bfcd0b120fbb05d354c08ea1546acee4b0; preserved snapshot 5a4a33f.
 
-**Verified implementation: 16.2%; deployed completion: 4.0%; completed gates: 1/18.**
+**Verified implementation: 17.6%; deployed completion: 14.0%; completed gates: 2/18.**
 
-G01.1 restored and verified at owner request. G01.2 rejected and rolled back. Further rollout remains on hold; G02 is local only and its prior artifacts must be rebuilt before promotion.
-
-G01.1 mobile game repair: DEPLOYED_VERIFIED; see gates/G01/mobile-review/RELEASE.md.
+Design: G01.1 with mobile repair / APPROVED. G01.2 remains rejected and archived. See design/APPROVAL-G01.1-MOBILE.md.
 
 [Open Development Preview Center](https://rooted-together.com/admin/design-preview).
 
-Next exact action: Owner reviews G01.1 mobile game repair at protected preview. Broader rollout remains held for design review; do not reintroduce G01.2 or promote stale G02 artifacts. See gates/G01/mobile-review/RELEASE.md.
+Next exact action: Await D010 explicit approval of verified r3 local staging equivalent at127.0.0.1:3322 (no new resource cost), then promote SAME tested images through existing Azure workflow with features OFF, verify G02 and continue G03. Owner design approval is recorded; no further design hold.
 
-| Gate | Weight | Status | Verified criteria | Owner | Release |
-|---|---:|---|---|---|---|
-| G00 | 4 | COMPLETE | 6/6 | DISCOVERY / ORCH / RELEASE. Read-only investigation before production changes. | verified protected report |
-| G01 | 10 | BLOCKED | 6/7 | HOME-UX / DESIGN-SYSTEM / ADMIN-UX / GAME-DIRECTOR, specialists + VISUAL-QA. | G01.1 verified and approved; refinement ROLLED_BACK |
-| G02 | 6 | BLOCKED | 3/5 | DATA / IDENTITY / SECURITY / RELEASE. Depends on G01 and resolved security/architecture decisions. | none |
-| G03 | 6 | NOT_STARTED | 0/5 | HOME-UX / ADMIN-UX / DESIGN-SYSTEM. | none |
-| G04 | 6 | NOT_STARTED | 0/5 | STUDY-UX / CONTENT. | none |
-| G05 | 8 | NOT_STARTED | 0/6 | IDENTITY / SCORING / GAME-DIRECTOR / ADMIN-UX / SECURITY. | none |
-| G06 | 5 | NOT_STARTED | 0/7 | VERSE | none |
-| G07 | 4 | NOT_STARTED | 0/7 | KNOWLEDGE | none |
-| G08 | 4 | NOT_STARTED | 0/7 | MATCH | none |
-| G09 | 4 | NOT_STARTED | 0/7 | TIMELINE | none |
-| G10 | 4 | NOT_STARTED | 0/7 | WORDSEARCH | none |
-| G11 | 4 | NOT_STARTED | 0/7 | MEMORY | none |
-| G12 | 7 | NOT_STARTED | 0/6 | CONTENT / ADMIN-UX / DATA. | none |
-| G13 | 7 | NOT_STARTED | 0/6 | COWRITER / THEOLOGY / CONTENT. | none |
-| G14 | 5 | NOT_STARTED | 0/5 | GROWTH / IDENTITY / MEMORY. | none |
-| G15 | 5 | NOT_STARTED | 0/5 | COMMUNITY / ADMIN-UX / SECURITY. | none |
-| G16 | 5 | NOT_STARTED | 0/5 | DATA / QA / SECURITY. | none |
-| G17 | 6 | NOT_STARTED | 0/6 | MEMBER-AI / THEOLOGY / ORCH / QA / RELEASE. | none |
+| Gate | Weight | Status | Verified criteria | Owner |
+|---|---:|---|---|---|
+| G00 | 4 | COMPLETE | 6/6 | DISCOVERY / ORCH / RELEASE. Read-only investigation before production changes. |
+| G01 | 10 | COMPLETE | 7/7 | HOME-UX / DESIGN-SYSTEM / ADMIN-UX / GAME-DIRECTOR, specialists + VISUAL-QA. |
+| G02 | 6 | BLOCKED | 3/5 | DATA / IDENTITY / SECURITY / RELEASE. Depends on G01 and resolved security/architecture decisions. |
+| G03 | 6 | NOT_STARTED | 0/5 | HOME-UX / ADMIN-UX / DESIGN-SYSTEM. |
+| G04 | 6 | NOT_STARTED | 0/5 | STUDY-UX / CONTENT. |
+| G05 | 8 | NOT_STARTED | 0/6 | IDENTITY / SCORING / GAME-DIRECTOR / ADMIN-UX / SECURITY. |
+| G06 | 5 | NOT_STARTED | 0/7 | VERSE |
+| G07 | 4 | NOT_STARTED | 0/7 | KNOWLEDGE |
+| G08 | 4 | NOT_STARTED | 0/7 | MATCH |
+| G09 | 4 | NOT_STARTED | 0/7 | TIMELINE |
+| G10 | 4 | NOT_STARTED | 0/7 | WORDSEARCH |
+| G11 | 4 | NOT_STARTED | 0/7 | MEMORY |
+| G12 | 7 | NOT_STARTED | 0/6 | CONTENT / ADMIN-UX / DATA. |
+| G13 | 7 | NOT_STARTED | 0/6 | COWRITER / THEOLOGY / CONTENT. |
+| G14 | 5 | NOT_STARTED | 0/5 | GROWTH / IDENTITY / MEMORY. |
+| G15 | 5 | NOT_STARTED | 0/5 | COMMUNITY / ADMIN-UX / SECURITY. |
+| G16 | 5 | NOT_STARTED | 0/5 | DATA / QA / SECURITY. |
+| G17 | 6 | NOT_STARTED | 0/6 | MEMBER-AI / THEOLOGY / ORCH / QA / RELEASE. |
 
-Delivered: repository/cloud inventory, frozen ledger/26-role registry/scoped packets, deployed protected discovery center, one immutable platform access binding independent of church roles. Existing church roles and member functionality preserved.
+G00 and G01 are protected preview releases. No production V2 pilot feature is credited as activated. G02 requires approved staging/equivalent and verified production release; prior rejected-preview artifacts cannot be promoted.
+
+G01.1 mobile repair: DEPLOYED_VERIFIED; gates/G01/mobile-review/RELEASE.md.
 
 Tests and verification:
 - focused: 3 passed
@@ -55,9 +55,10 @@ Tests and verification:
 - G01.2: PASS10 behavior cases,6 scores,6 edited previews,219-state fit plus targeted6 final states; source/privacy/voice, axe contrast repair, preflight and verified protected release (gates/G01/refinement/RELEASE.md).
 - G02 candidate: PASS composed baseline: frontend70/backend74/operations7; PostgreSQL72; browser33(26+5+2); final root typecheck/build; independent SECURITY; exact canonical048-to049 local upgrade preserved state; old-image recovery; final exact-stack4 roles/public/settings smoke. D010 staging approval and production promotion pending.
 - G01 rollback: PASS both original G01.1 digests restored; Healthy/latestReady/100%; readiness200/expected runtime hash; grant1 unchanged; production auth/public-reader smoke; targeted3 tests and root typecheck.
+- G02 revision3 preflight: PASS root lint/contracts/typecheck and both production Docker builds; unchanged reviewed dependencies reuse prior baselines
+- G02 revision3 isolated candidate: 6/6 exact-stack smoke PASS;49/49 database checksums and old-state preservation PASS; originalG01.1 API recovery PASS; populated reader detail relies on unchanged existing baseline; gates/G02/r3/RELEASE-HANDOFF.md
+- G02 revision3 source security: PASS14/14 reviewed hashes unchanged and exactapproved mobilepreview; r3/SECURITY.md
 
-D013 requested rollback COMPLETE: original G01.1 images restored. Remaining refinement direction and D010 staging decision unresolved; no scope waived.
+Release evidence: gates/G00/RELEASE.md, gates/G01/RELEASE.md, gates/G01/rollback/RELEASE.md, gates/G01/mobile-review/RELEASE.md and current gates/G02/r3. Historical release entries are retained; current completion.json and START_HERE.md control restart.
 
-Release evidence: gates/G01/RELEASE.md records accepted G01.1; gates/G01/refinement records the owner-directed G01.2 checks and release when verified. Worker and public member experience preserved. No rollback invoked.
-
-Remaining: finish owner-directed refinement and G02â€“G17 full production scope. Six isolated specialist game/editor prototypes are not counted as production game releases. Required staging and owner policy decisions cannot be silently bypassed.
+Remaining: G02-G17 production implementation and verified releases; D010 staging-equivalent decision and downstream brand/translation/privacy/permission decisions remain explicit. No scope waived or denominator changed.

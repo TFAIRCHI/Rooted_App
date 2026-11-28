@@ -1,0 +1,10 @@
+{
+  "checkedAtUtc": "2026-11-28T02:12:48.352Z",
+  "approvedPreviewRetained": true,
+  "assetHash": "6a3a24113d5b1ee4703e1293710d5de2aad86e3b3d75ba08185b6cb516d053f2",
+  "anonymousGate": 401,
+  "noStore": true,
+  "noIndex": true,
+  "production049Applied": false,
+  "scope": "HTTP read-only retained approved preview; not owner session access test"
+}

@@ -1,3 +1,11 @@
+# Current G02 release state - revision3
+
+Owner explicitly approved retained G01.1 with mobile repair (design/APPROVAL-G01.1-MOBILE.md). Design hold resolved; G01 COMPLETE. G02 rebuilt at dbba24b into new production images retaining this approved preview. Current authoritative candidate, six-smoke/recovery results, independent SECURITY and staging proposal: **r3/CANDIDATE.json, r3/RELEASE-HANDOFF.md, r3/SECURITY.md, r3/STAGING-EQUIVALENT-PROPOSAL.md**. G02 BLOCKED solely before promotion on D010 explicit local-equivalent approval, now requested against this actual verified deployment. No new resources or production049/app deployment. G03 has read-only research only.
+
+The following original record is historical and superseded; its rejectedG01.2 images, approval request and recovery references must not be used for promotion. Preserve it as prior evidence, not current instructions.
+
+---
+
 # D010 — concrete isolated staging equivalent
 
 Source candidate: 6b32389baab84e46b12a51f0d60c65b61f6534ba.

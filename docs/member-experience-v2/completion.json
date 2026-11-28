@@ -1,7 +1,7 @@
 {
   "baselineVersion": "1.0",
   "currentGate": "G02",
-  "updatedAtUtc": "2026-11-28T02:09:47.185019+00:00",
+  "updatedAtUtc": "2026-11-28T02:17:01.955966+00:00",
   "branch": "initiative/member-v2-g00",
   "baselineCommit": "bd4ec7b1d81b47cc6d295b6b3f5a4b9bb755d908",
   "verifiedImplementationPercent": 17.6,
@@ -252,7 +252,7 @@
     {
       "id": "G02",
       "weight": 6,
-      "status": "IN_PROGRESS",
+      "status": "BLOCKED",
       "owner": "DATA / IDENTITY / SECURITY / RELEASE. Depends on G01 and resolved security/architecture decisions.",
       "criteria": [
         {
@@ -1031,9 +1031,9 @@
       "pilotEnabled": false
     }
   ],
-  "nextAction": "Rebuild and restage G02 from retained approved G01.1 mobile preview; reuse unchanged verified foundation and baseline evidence. Resolve D010 approved equivalent destination before production promotion; do not deploy invalidated prior images.",
+  "nextAction": "Await D010 explicit approval of verified r3 local staging equivalent at127.0.0.1:3322 (no new resource cost), then promote SAME tested images through existing Azure workflow with features OFF, verify G02 and continue G03. Owner design approval is recorded; no further design hold.",
   "sourceSnapshotCommit": "5a4a33f",
-  "candidateVersion": "v2-g01-gallery-20261127-1",
+  "candidateVersion": "v2-g02-foundation-20261127-3",
   "tests": {
     "focused": "3 passed",
     "contracts": "passed",
@@ -1056,9 +1056,12 @@
     "g01Production": "PASS exact digest revisions Healthy/latestReady/100%; readiness200; guest API401/page contains no gallery; no-store/noindex; old home/church/reader200; auth flags unchanged",
     "G01.2": "PASS10 behavior cases,6 scores,6 edited previews,219-state fit plus targeted6 final states; source/privacy/voice, axe contrast repair, preflight and verified protected release (gates/G01/refinement/RELEASE.md).",
     "G02 candidate": "PASS composed baseline: frontend70/backend74/operations7; PostgreSQL72; browser33(26+5+2); final root typecheck/build; independent SECURITY; exact canonical048-to049 local upgrade preserved state; old-image recovery; final exact-stack4 roles/public/settings smoke. D010 staging approval and production promotion pending.",
-    "G01 rollback": "PASS both original G01.1 digests restored; Healthy/latestReady/100%; readiness200/expected runtime hash; grant1 unchanged; production auth/public-reader smoke; targeted3 tests and root typecheck."
+    "G01 rollback": "PASS both original G01.1 digests restored; Healthy/latestReady/100%; readiness200/expected runtime hash; grant1 unchanged; production auth/public-reader smoke; targeted3 tests and root typecheck.",
+    "G02 revision3 preflight": "PASS root lint/contracts/typecheck and both production Docker builds; unchanged reviewed dependencies reuse prior baselines",
+    "G02 revision3 isolated candidate": "6/6 exact-stack smoke PASS;49/49 database checksums and old-state preservation PASS; originalG01.1 API recovery PASS; populated reader detail relies on unchanged existing baseline; gates/G02/r3/RELEASE-HANDOFF.md",
+    "G02 revision3 source security": "PASS14/14 reviewed hashes unchanged and exactapproved mobilepreview; r3/SECURITY.md"
   },
-  "candidateSourceCommit": "6b32389baab84e46b12a51f0d60c65b61f6534ba",
+  "candidateSourceCommit": "dbba24bfcd0b120fbb05d354c08ea1546acee4b0",
   "latestDesignDecision": {
     "version": "G01.1 with mobile repair",
     "status": "APPROVED",
@@ -1075,5 +1078,14 @@
     "image": "rootedtogethercr-dudpd0aebzeqewa2.azurecr.io/rooted-frontend@sha256:1f2eb85ab9a2216fe16c9c85eee18af68b606232d01ea901b8cb7f508b4b2722",
     "evidence": "gates/G01/mobile-review/RELEASE.md",
     "revision": "rooted-frontend-centralus--g011-mobile-1127"
+  },
+  "stagingEquivalentDecision": {
+    "id": "D010",
+    "status": "AWAITING_EXPLICIT_APPROVAL",
+    "proposal": "gates/G02/r3/STAGING-EQUIVALENT-PROPOSAL.md",
+    "candidate": "gates/G02/r3/CANDIDATE.json",
+    "url": "http://127.0.0.1:3322",
+    "newAzureResourceCost": 0,
+    "questionIssued": true
   }
 }

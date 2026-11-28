@@ -1,0 +1,30 @@
+{
+  "candidate": "v2-g02-foundation-20261127-3",
+  "environment": "proposed local isolated equivalent; not owner-approved staging",
+  "results": [
+    {
+      "check": "guest-health-reading-and-protected-preview",
+      "status": "PASS"
+    },
+    {
+      "check": "contributor-existing-access-foreign-denial-no-new-grant",
+      "status": "PASS"
+    },
+    {
+      "check": "administrator-existing-access-foreign-denial-no-new-grant",
+      "status": "PASS"
+    },
+    {
+      "check": "member-existing-access-foreign-denial-no-new-grant",
+      "status": "PASS"
+    },
+    {
+      "check": "original-G01.1-api-on-additive049-readiness-public-reading",
+      "status": "PASS"
+    },
+    {
+      "check": "synthetic-presentation-gate-G01.1-gallery-mobile-no-auth-grant",
+      "status": "PASS"
+    }
+  ]
+}
