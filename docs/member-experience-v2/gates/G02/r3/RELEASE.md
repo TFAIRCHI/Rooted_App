@@ -1,3 +1,5 @@
+CURRENT UPDATE: D010 explicitly approved by owner; see STAGING-APPROVAL.md. Release promotion is IN PROGRESS under TASK-r4-PROMOTE.md with a single RELEASE writer. Prior awaiting-approval statements below are historical. Production migration/revisions/results will be recorded in PRODUCTION-RELEASE.md; no gate completion until verified.
+
 # G02 revision3 release status
 
 Verified local candidate only; required approved-equivalent and production promotion remain BLOCKED on D010 owner decision. Source dbba24bfcd0b120fbb05d354c08ea1546acee4b0; internal foundation-v1; requirements G02.A01–A04/U01. Owner-approved design is retained G01.1 with mobile repair, not rejected G01.2.

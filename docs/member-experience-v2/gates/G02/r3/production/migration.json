@@ -1,0 +1,27 @@
+{
+  "image": "rootedtogethercr-dudpd0aebzeqewa2.azurecr.io/rooted-backend@sha256:ba7386eef056d679c65a1925ca8e6a8a16ccc04fedd6ce53c006cedb4350b308",
+  "execution": "rooted-migrate-qluq4ts",
+  "startUtc": "2026-11-28T02:40:58Z",
+  "endUtc": "2026-11-28T02:41:27Z",
+  "status": "Succeeded",
+  "command": ["node", "dist/src/infrastructure/migrate.js"],
+  "override": "existing full job template copied with image changed for this execution only; secretrefs retained; persistent template unchanged",
+  "log": "Migrations applied",
+  "priorFailedExecutions": [
+    {"execution":"rooted-migrate-g6to9l4","status":"Failed","reason":"CLI --image override clears inherited command,args,env; default server rejected missing DATABASE_URL before SQL"},
+    {"execution":"rooted-migrate-mkkn7gx","status":"Failed","reason":"explicit normal command supplied but CLI override clears env; migrator rejected missing MIGRATION_DATABASE_URL before SQL"}
+  ],
+  "focusedRepairsUsed": 2,
+  "verificationExecution": "rooted-migrate-yhpfxt1",
+  "verificationStatus": "Succeeded",
+  "verificationEndUtc": "2026-11-28T02:42:08Z",
+  "appliedCount": 49,
+  "checksums": "49/49 match accepted immutable manifest",
+  "lastApplied": "049_member_v2_foundation.sql",
+  "lastChecksum": "3ec88fdb2731634185eb6bd2edc41ef193232325f915491c51bb8dda08d15bb8",
+  "configurationRows": 0,
+  "configurationRevisionRows": 0,
+  "publishedConfigurationRows": 0,
+  "newCapabilityGrants": 0,
+  "mode": "verification BEGIN READ ONLY; no church/session/member values output"
+}

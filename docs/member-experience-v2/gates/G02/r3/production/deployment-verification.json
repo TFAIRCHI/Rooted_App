@@ -1,0 +1,13 @@
+{
+ "verifiedAtUtc":"2026-11-28T02:45:00Z",
+ "api":{"revision":"rooted-api--g02-foundation-1128","image":"sha256:ba7386eef056d679c65a1925ca8e6a8a16ccc04fedd6ce53c006cedb4350b308","active":true,"health":"Healthy","replicas":1,"latestReady":true,"trafficPercent":100,"readiness":200,"database":"connected","schema":"current","tenantIsolation":"enforced","memberV2Flag":"missing; parseMemberV2DeploymentEnabled defaults false","previewGrantCount":1,"canonicalPreviewGrantFingerprint":"1d0112350d4fb234"},
+ "frontend":{"revision":"rooted-frontend-centralus--g02-foundation-1128","image":"sha256:6de60f9617973ca33ce1aad185501a8b4ac781ac2faacfeb9861d3f5ddd86af7","active":true,"health":"Healthy","replicas":1,"latestReady":true,"trafficPercent":100},
+ "environmentHashesEqualBeforeAfter":{"api":true,"frontend":true,"worker":true},
+ "workerImageRevisionEnvironmentUnchanged":true,
+ "workerMemberV2Flag":"missing; worker unchanged",
+ "migrationJobPersistentTemplateUnchanged":true,
+ "rawPreviewSettingFingerprintBeforeAfter":"4c629727afdc7de5; SHA256 raw JSON setting first16; differs from canonical algorithm by representation only",
+ "canonicalPreviewGrantFingerprintAlgorithm":"SHA256 sorted unique JSON-parsed subjects joined by comma; first16; same1d0112350d4fb234 as prior G01",
+ "newResources":0,
+ "rollbackRequired":false
+}

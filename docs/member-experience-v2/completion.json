@@ -1,12 +1,12 @@
 {
   "baselineVersion": "1.0",
-  "currentGate": "G02",
-  "updatedAtUtc": "2026-11-28T02:33:52.440349+00:00",
+  "currentGate": "G03",
+  "updatedAtUtc": "2026-11-28T02:46:17.004699+00:00",
   "branch": "initiative/member-v2-g00",
   "baselineCommit": "bd4ec7b1d81b47cc6d295b6b3f5a4b9bb755d908",
-  "verifiedImplementationPercent": 17.6,
-  "deployedCompletionPercent": 14,
-  "deploymentCount": 2,
+  "verifiedImplementationPercent": 20.0,
+  "deployedCompletionPercent": 20,
+  "deploymentCount": 3,
   "gates": [
     {
       "id": "G00",
@@ -252,7 +252,7 @@
     {
       "id": "G02",
       "weight": 6,
-      "status": "READY_TO_DEPLOY",
+      "status": "COMPLETE",
       "owner": "DATA / IDENTITY / SECURITY / RELEASE. Depends on G01 and resolved security/architecture decisions.",
       "criteria": [
         {
@@ -291,27 +291,61 @@
         {
           "id": "G02.A04",
           "description": "Validate cross-tenant access, migration/recovery and existing CI baseline; deploy foundation to staging/production with new features disabled and verify.",
-          "status": "BLOCKED",
+          "status": "VERIFIED",
           "evidence": [
             {
               "path": "gates/G02/STAGING-EQUIVALENT-PROPOSAL.md",
               "result": "PASS local exact candidate/baseline/upgrade/recovery; BLOCKED approval of staging equivalent then required production promotion"
+            },
+            {
+              "path": "gates/G02/r3/PRODUCTION-RELEASE.md",
+              "result": "PASS approved staging + same artifact production;49hashes, recovery, tenant isolation, disabledflags, existing study/auth smoke; liveaudio playback not invoked"
             }
           ]
         },
         {
           "id": "G02.U01",
           "description": "Pass applicable fixed \u00a710.2 universal checks and \u00a711 deployment protocol; for discovery/design verify protection, redaction, version and release evidence.",
-          "status": "BLOCKED",
+          "status": "VERIFIED",
           "evidence": [
             {
               "path": "gates/G02/STAGING-EQUIVALENT-PROPOSAL.md",
               "result": "PASS local exact candidate/baseline/upgrade/recovery; BLOCKED approval of staging equivalent then required production promotion"
+            },
+            {
+              "path": "gates/G02/r3/PRODUCTION-RELEASE.md",
+              "result": "PASS approved staging + same artifact production;49hashes, recovery, tenant isolation, disabledflags, existing study/auth smoke; liveaudio playback not invoked"
             }
           ]
         }
       ],
-      "deployments": [],
+      "deployments": [
+        {
+          "environment": "owner-approved-local-staging-equivalent",
+          "version": "v2-g02-foundation-20261127-3",
+          "sourceCommit": "dbba24bfcd0b120fbb05d354c08ea1546acee4b0",
+          "backendImageId": "sha256:61f4da166db9db9e3b047e8dafb913fea6a0d56920f3b1dbbb9f846848ce4506",
+          "frontendImageId": "sha256:67894092ea2d6ffc7f8e9e43d00f80053f93842e63c9572ab144ebda810f39c4",
+          "approval": "gates/G02/r3/STAGING-APPROVAL.md",
+          "verification": "gates/G02/r3/RELEASE-HANDOFF.md",
+          "requiredDeploymentVerified": true,
+          "scope": "Staging leg only; production leg still pending; allnewmodules OFF"
+        },
+        {
+          "environment": "production",
+          "version": "v2-g02-foundation-20261127-3",
+          "apiRevision": "rooted-api--g02-foundation-1128",
+          "frontendRevision": "rooted-frontend-centralus--g02-foundation-1128",
+          "apiDigest": "sha256:ba7386eef056d679c65a1925ca8e6a8a16ccc04fedd6ce53c006cedb4350b308",
+          "frontendDigest": "sha256:6de60f9617973ca33ce1aad185501a8b4ac781ac2faacfeb9861d3f5ddd86af7",
+          "migration": "049_member_v2_foundation.sql",
+          "requiredDeploymentVerified": true,
+          "technicalDeploymentVerified": true,
+          "evidence": "gates/G02/r3/PRODUCTION-RELEASE.md",
+          "pilotEnabled": false,
+          "newModules": "OFF"
+        }
+      ],
       "blockers": [
         "Owner review/rollout hold after G01.2 rejection",
         "Existing G02 artifacts contain rejected preview and must be rebuilt/restaged before any promotion",
@@ -322,7 +356,7 @@
     {
       "id": "G03",
       "weight": 6,
-      "status": "NOT_STARTED",
+      "status": "IN_PROGRESS",
       "owner": "HOME-UX / ADMIN-UX / DESIGN-SYSTEM.",
       "criteria": [
         {
@@ -1031,7 +1065,7 @@
       "pilotEnabled": false
     }
   ],
-  "nextAction": "Promote exact approved r3 G02 artifacts through existing Azure workflow with new features OFF; verify additive049, API then frontend, preserve approved preview/member behavior; close G02 after actual production checks and continue G03.",
+  "nextAction": "Implement G03 approved church-first homepage and real admin builder in isolated G03 worktree from verified G02. Frozen contracthomepage-v1; independent DATA/SECURITY designreview complete. Actual first pilot configuration must be reviewed/published by real authorized admin; no fake human approvals.",
   "sourceSnapshotCommit": "5a4a33f",
   "candidateVersion": "v2-g02-foundation-20261127-3",
   "tests": {
@@ -1059,7 +1093,8 @@
     "G01 rollback": "PASS both original G01.1 digests restored; Healthy/latestReady/100%; readiness200/expected runtime hash; grant1 unchanged; production auth/public-reader smoke; targeted3 tests and root typecheck.",
     "G02 revision3 preflight": "PASS root lint/contracts/typecheck and both production Docker builds; unchanged reviewed dependencies reuse prior baselines",
     "G02 revision3 isolated candidate": "6/6 exact-stack smoke PASS;49/49 database checksums and old-state preservation PASS; originalG01.1 API recovery PASS; populated reader detail relies on unchanged existing baseline; gates/G02/r3/RELEASE-HANDOFF.md",
-    "G02 revision3 source security": "PASS14/14 reviewed hashes unchanged and exactapproved mobilepreview; r3/SECURITY.md"
+    "G02 revision3 source security": "PASS14/14 reviewed hashes unchanged and exactapproved mobilepreview; r3/SECURITY.md",
+    "G02 production release": "PASS actual Healthy/latestReady/100% both revisions;49/49hashes;current/enforced;sameapprovedCSS,lockedpreview,publicexistingreader; allnewfeaturesOFF; environment/worker/grant/templateunchanged"
   },
   "candidateSourceCommit": "dbba24bfcd0b120fbb05d354c08ea1546acee4b0",
   "latestDesignDecision": {
@@ -1089,5 +1124,14 @@
     "questionIssued": true,
     "ownerResponse": "Yes, you can",
     "evidence": "gates/G02/r3/STAGING-APPROVAL.md"
+  },
+  "foundationProduction": {
+    "status": "COMPLETE",
+    "migrationCount": 49,
+    "version": "v2-g02-foundation-20261127-3",
+    "apiRevision": "rooted-api--g02-foundation-1128",
+    "frontendRevision": "rooted-frontend-centralus--g02-foundation-1128",
+    "newModules": "OFF",
+    "evidence": "gates/G02/r3/PRODUCTION-RELEASE.md"
   }
 }

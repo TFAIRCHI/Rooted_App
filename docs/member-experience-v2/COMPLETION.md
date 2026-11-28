@@ -1,23 +1,23 @@
 # Completion report
 
-Updated UTC: 2026-11-28T02:17:01.955966+00:00
-Current gate: G02 / BLOCKED
+Updated UTC: 2026-11-28T02:46:17.004699+00:00
+Current gate: G03 / IN_PROGRESS
 Branch: initiative/member-v2-g00; candidate source dbba24bfcd0b120fbb05d354c08ea1546acee4b0; preserved snapshot 5a4a33f.
 
-**Verified implementation: 17.6%; deployed completion: 14.0%; completed gates: 2/18.**
+**Verified implementation: 20.0%; deployed completion: 20.0%; completed gates: 3/18.**
 
 Design: G01.1 with mobile repair / APPROVED. G01.2 remains rejected and archived. See design/APPROVAL-G01.1-MOBILE.md.
 
 [Open Development Preview Center](https://rooted-together.com/admin/design-preview).
 
-Next exact action: Await D010 explicit approval of verified r3 local staging equivalent at127.0.0.1:3322 (no new resource cost), then promote SAME tested images through existing Azure workflow with features OFF, verify G02 and continue G03. Owner design approval is recorded; no further design hold.
+Next exact action: Implement G03 approved church-first homepage and real admin builder in isolated G03 worktree from verified G02. Frozen contracthomepage-v1; independent DATA/SECURITY designreview complete. Actual first pilot configuration must be reviewed/published by real authorized admin; no fake human approvals.
 
 | Gate | Weight | Status | Verified criteria | Owner |
 |---|---:|---|---|---|
 | G00 | 4 | COMPLETE | 6/6 | DISCOVERY / ORCH / RELEASE. Read-only investigation before production changes. |
 | G01 | 10 | COMPLETE | 7/7 | HOME-UX / DESIGN-SYSTEM / ADMIN-UX / GAME-DIRECTOR, specialists + VISUAL-QA. |
-| G02 | 6 | BLOCKED | 3/5 | DATA / IDENTITY / SECURITY / RELEASE. Depends on G01 and resolved security/architecture decisions. |
-| G03 | 6 | NOT_STARTED | 0/5 | HOME-UX / ADMIN-UX / DESIGN-SYSTEM. |
+| G02 | 6 | COMPLETE | 5/5 | DATA / IDENTITY / SECURITY / RELEASE. Depends on G01 and resolved security/architecture decisions. |
+| G03 | 6 | IN_PROGRESS | 0/5 | HOME-UX / ADMIN-UX / DESIGN-SYSTEM. |
 | G04 | 6 | NOT_STARTED | 0/5 | STUDY-UX / CONTENT. |
 | G05 | 8 | NOT_STARTED | 0/6 | IDENTITY / SCORING / GAME-DIRECTOR / ADMIN-UX / SECURITY. |
 | G06 | 5 | NOT_STARTED | 0/7 | VERSE |
@@ -58,7 +58,8 @@ Tests and verification:
 - G02 revision3 preflight: PASS root lint/contracts/typecheck and both production Docker builds; unchanged reviewed dependencies reuse prior baselines
 - G02 revision3 isolated candidate: 6/6 exact-stack smoke PASS;49/49 database checksums and old-state preservation PASS; originalG01.1 API recovery PASS; populated reader detail relies on unchanged existing baseline; gates/G02/r3/RELEASE-HANDOFF.md
 - G02 revision3 source security: PASS14/14 reviewed hashes unchanged and exactapproved mobilepreview; r3/SECURITY.md
+- G02 production release: PASS actual Healthy/latestReady/100% both revisions;49/49hashes;current/enforced;sameapprovedCSS,lockedpreview,publicexistingreader; allnewfeaturesOFF; environment/worker/grant/templateunchanged
 
 Release evidence: gates/G00/RELEASE.md, gates/G01/RELEASE.md, gates/G01/rollback/RELEASE.md, gates/G01/mobile-review/RELEASE.md and current gates/G02/r3. Historical release entries are retained; current completion.json and START_HERE.md control restart.
 
-Remaining: G02-G17 production implementation and verified releases; D010 staging-equivalent decision and downstream brand/translation/privacy/permission decisions remain explicit. No scope waived or denominator changed.
+Remaining: G02-G17 production implementation and verified releases; D010 staging equivalent is approved; downstream brand/translation/privacy/permission decisions remain explicit. No scope waived or denominator changed.

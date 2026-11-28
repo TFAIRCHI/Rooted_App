@@ -1,0 +1,20 @@
+{
+  "sourceCommit": "dbba24bfcd0b120fbb05d354c08ea1546acee4b0",
+  "sourceHashes": "24/24 match CANDIDATE.json",
+  "localImageIds": "both match CANDIDATE.json exactly",
+  "stageReadiness": "candidate4402 and recovery4403:200 connected/current/enforced",
+  "registryBackend": "sha256:ba7386eef056d679c65a1925ca8e6a8a16ccc04fedd6ce53c006cedb4350b308",
+  "registryFrontend": "sha256:6de60f9617973ca33ce1aad185501a8b4ac781ac2faacfeb9861d3f5ddd86af7",
+  "readonlyInventoryExecution": "rooted-migrate-cp4brrd",
+  "readonlyInventoryStatus": "Succeeded",
+  "appliedCount": 48,
+  "checksums": "48/48 match accepted immutable manifest",
+  "lastApplied": "048_shared_study_dates.sql",
+  "backupRetentionDays": 7,
+  "earliestRestoreDate": "2026-11-22T00:48:24.601314+00:00",
+  "recoveryPath": "existing PostgreSQL point-in-time restore available; approved G01.1 API and mobile frontend immutable digests captured in preflight-cloud.json; additive049 retained on app rollback",
+  "previewGrantCount": 1,
+  "previewGrantFingerprint": "1d0112350d4fb234",
+  "fingerprintAlgorithm": "SHA256 of sorted unique JSON-parsed platform subject IDs joined with comma; first16 hex; no IDs output",
+  "apiFlag": "missing; candidate parser defaults false"
+}
