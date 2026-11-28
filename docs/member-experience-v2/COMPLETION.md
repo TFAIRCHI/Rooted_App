@@ -1,23 +1,23 @@
 # Completion report
 
-Updated UTC: 2026-11-28T21:52:20.437886+00:00
-Current gate: G03 / IN_PROGRESS
+Updated UTC: 2026-11-28T22:02:24.236122+00:00
+Current gate: G03 / DEPLOYED_PENDING_VERIFICATION
 Branch: initiative/member-v2-g03; candidate source 61ec65e9059bc106cb257ab31db0b71968477846; preserved snapshot 5a4a33f.
 
-**Verified implementation: 22.4%; deployed completion: 20.0%; completed gates: 3/18.**
+**Verified implementation: 23.6%; deployed completion: 20.0%; completed gates: 3/18.**
 
 Design: G01.1 with mobile repair / APPROVED. G01.2 remains rejected and archived. See design/APPROVAL-G01.1-MOBILE.md.
 
 [Open Development Preview Center](https://rooted-together.com/admin/design-preview).
 
-Next exact action: Promote exact independently accepted G03 backendtag2/frontendtag5 through the existing Azure workflow and verify production. Then the real pilot church administrator reviews and publishes the saved configuration; read-only activation verification closes G03 before G04.
+Next exact action: Real pilot administrator opens homepage settings, reviews configuration, enables homepage in Sections, saves, loads saved Preview, confirms review and publishes. Then read-only verify actual publication and desktop/mobile/reader behavior, close G03 and begin G04. No generic deployment approval required.
 
 | Gate | Weight | Status | Verified criteria | Owner |
 |---|---:|---|---|---|
 | G00 | 4 | COMPLETE | 6/6 | DISCOVERY / ORCH / RELEASE. Read-only investigation before production changes. |
 | G01 | 10 | COMPLETE | 7/7 | HOME-UX / DESIGN-SYSTEM / ADMIN-UX / GAME-DIRECTOR, specialists + VISUAL-QA. |
 | G02 | 6 | COMPLETE | 5/5 | DATA / IDENTITY / SECURITY / RELEASE. Depends on G01 and resolved security/architecture decisions. |
-| G03 | 6 | IN_PROGRESS | 2/5 | HOME-UX / ADMIN-UX / DESIGN-SYSTEM. |
+| G03 | 6 | DEPLOYED_PENDING_VERIFICATION | 3/5 | HOME-UX / ADMIN-UX / DESIGN-SYSTEM. |
 | G04 | 6 | NOT_STARTED | 0/5 | STUDY-UX / CONTENT. |
 | G05 | 8 | NOT_STARTED | 0/6 | IDENTITY / SCORING / GAME-DIRECTOR / ADMIN-UX / SECURITY. |
 | G06 | 5 | NOT_STARTED | 0/7 | VERSE |
@@ -66,6 +66,9 @@ Tests and verification:
 - G03 mobile final review: PASS VQ05 44px checkbox and VQ06 repair2: actual processed logo, Save bottom747.75 and Change logo44px at320/390x844/900; all upload/remove controls retained and reachable. Independent Chrome screenshots inspected; gates/G03/VISUAL-REVIEW-r1.md.
 - G03 exact artifact staging: PASS canonical049->050 preserved every original table state;50hashes,7forcedRLS, oldG02recovery, role/tenant guards, exacttag2/tag5 health; ORCH rehashed34sourceinputs zero mismatches. stage/CANDIDATE.json.
 - G03 supplemental viewports: PASS actual1280x800/1920x1080 public and editablebuilder captures independently inspected; Save bottom766.78 both; nohorizontaloverflow, samplekeyboardfocus3px/targets44. Initialstale1280disabledSave extension documented; requiredStartnewdraft visible.
+- G03 production attempt1: 050 normalmigrationPASS;50hashes/7forcedRLS/no publications. Both exactapp revisionsHealthy/latestReady/100%. Initialsmoke failedRQ01 extraAPIrobotsassertion; controllingbaselineHTMLnoindex/API401 unchanged. Recoveryinitiated underORCH instruction; not a verifiedfinalrelease.
+- G03 production release: PASS r2 exactimages Healthy/latestReady/100% both;50hashes/7forcedRLS; readinesscurrent/enforced; protectedHTMLno-store/noindex/API401/no-store, existingmarketing/church/reader200/audioSSRonly; canonicalpilotunpublished/futurefalse; no real admin publication.
+- G03 release preservation: PASS ORCH independently compared preflight/final snapshot: APIotherenv/frontendenv/worker/job unchanged; immutablegrant1/fingerprint unchanged. RQ01 checkoverreach corrected after verified G02 recovery, sameimages redeployed; no application repair or schema rollback.
 
 Release evidence: gates/G00/RELEASE.md, gates/G01/RELEASE.md, gates/G01/rollback/RELEASE.md, gates/G01/mobile-review/RELEASE.md, gates/G02/r3/PRODUCTION-RELEASE.md and the current G03 release evidence. Historical entries are retained; completion.json and START_HERE.md control restart.
 

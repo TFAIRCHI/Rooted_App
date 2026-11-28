@@ -1,0 +1,119 @@
+{
+  "checkedAtUtc": "2026-11-28T21:57:27.877865+00:00",
+  "mode": "read-only existing Azure resources",
+  "rooted-api": {
+    "image": "rootedtogethercr-dudpd0aebzeqewa2.azurecr.io/rooted-backend@sha256:ba7386eef056d679c65a1925ca8e6a8a16ccc04fedd6ce53c006cedb4350b308",
+    "latest": "rooted-api--g03-recovery-1128",
+    "ready": "rooted-api--g03-homepage-1128",
+    "traffic": [
+      {
+        "latestRevision": true,
+        "weight": 100
+      }
+    ],
+    "fqdn": "rooted-api.internal.lemongrass-e1801138.centralus.azurecontainerapps.io",
+    "templateHash": "fe56b6cb15701c91a5edbf82b4fe1a958baf8fc1ed0a23df6bb3006952ccc780",
+    "envHash": "49fc4c54e3cbb4474348757b87225ce99074d766beffc7c762bdc33ad176cb85",
+    "envWithoutRolloutHash": "80f8f5a2ceb788d80dab19e25e6619076a30a454d0c243d4a2362cf5143586bf",
+    "flag": [
+      {
+        "name": "ROOTED_MEMBER_V2_ENABLED",
+        "value": "false"
+      }
+    ],
+    "pilot": [
+      {
+        "name": "ROOTED_MEMBER_V2_PILOT_CHURCH_IDS",
+        "value": "[]"
+      }
+    ],
+    "rawPreviewSettingFingerprint": "4c629727afdc7de5",
+    "revisions": [
+      {
+        "active": true,
+        "health": "Healthy",
+        "name": "rooted-api--g03-homepage-1128",
+        "replicas": 1,
+        "running": "RunningAtMaxScale"
+      },
+      {
+        "active": true,
+        "health": "None",
+        "name": "rooted-api--g03-recovery-1128",
+        "replicas": 1,
+        "running": "Activating"
+      }
+    ]
+  },
+  "rooted-frontend-centralus": {
+    "image": "rootedtogethercr-dudpd0aebzeqewa2.azurecr.io/rooted-frontend@sha256:6de60f9617973ca33ce1aad185501a8b4ac781ac2faacfeb9861d3f5ddd86af7",
+    "latest": "rooted-frontend-centralus--g03-recovery-1128",
+    "ready": "rooted-frontend-centralus--g03-homepage-1128",
+    "traffic": [
+      {
+        "latestRevision": true,
+        "weight": 100
+      }
+    ],
+    "fqdn": "rooted-frontend-centralus.lemongrass-e1801138.centralus.azurecontainerapps.io",
+    "templateHash": "d264e027e4453b845eca0aad00595719d16f7811b2751276601fc9ac36a9ef0b",
+    "envHash": "1b77f4036b92a518fe3bf2386fd380a2cb8f554639b53dc2dbcd1b9aa1f6f917",
+    "envWithoutRolloutHash": "1b77f4036b92a518fe3bf2386fd380a2cb8f554639b53dc2dbcd1b9aa1f6f917",
+    "flag": [],
+    "pilot": [],
+    "rawPreviewSettingFingerprint": "e3b0c44298fc1c14",
+    "revisions": [
+      {
+        "active": true,
+        "health": "Healthy",
+        "name": "rooted-frontend-centralus--g03-homepage-1128",
+        "replicas": 1,
+        "running": "Deprovisioning"
+      },
+      {
+        "active": true,
+        "health": "Healthy",
+        "name": "rooted-frontend-centralus--g03-recovery-1128",
+        "replicas": 1,
+        "running": "Running"
+      }
+    ]
+  },
+  "rooted-worker": {
+    "image": "rootedtogethercr-dudpd0aebzeqewa2.azurecr.io/rooted-backend:ux-migration-20261122-1",
+    "latest": "rooted-worker--ux-migration-1122",
+    "ready": "rooted-worker--ux-migration-1122",
+    "traffic": null,
+    "fqdn": null,
+    "templateHash": "c158d5ca43a231ce65be212ea7848b3d7385030db2afaaa0ca70c81749437da1",
+    "envHash": "df460e786126319615104cc5387841e31b9432cdc437b8ca8aa2534ceaec5600",
+    "envWithoutRolloutHash": "df460e786126319615104cc5387841e31b9432cdc437b8ca8aa2534ceaec5600",
+    "flag": [],
+    "pilot": [],
+    "rawPreviewSettingFingerprint": "e3b0c44298fc1c14"
+  },
+  "job": {
+    "templateHash": "33789f84d90bd4b95329ef44b6842f1031ebf7543221fe32a6546e62c0e63e2a",
+    "image": "rootedtogethercr-dudpd0aebzeqewa2.azurecr.io/rooted-backend:ux-migration-20261122-1",
+    "command": [
+      "node"
+    ],
+    "args": [
+      "dist/src/infrastructure/migrate.js"
+    ],
+    "envHash": "786abca521659e90c701e7a169383ba76cef643afe2f3ad536759ea99b15ed67",
+    "envNames": [
+      "MIGRATION_DATABASE_URL",
+      "NODE_ENV",
+      "RUNTIME_DATABASE_PASSWORD"
+    ]
+  },
+  "backup": {
+    "backup": {
+      "backupRetentionDays": 7,
+      "earliestRestoreDate": "2026-11-22T00:48:24.601314+00:00",
+      "geoRedundantBackup": "Disabled"
+    },
+    "state": "Ready"
+  }
+}

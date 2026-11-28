@@ -1,0 +1,22 @@
+{
+  "checkedAtUtc": "2026-11-28T21:59:54.837514+00:00",
+  "rooted-api": {
+    "app": {
+      "latest": "rooted-api--g03-homepage-r2-1128",
+      "ready": "rooted-api--g03-homepage-r2-1128",
+      "traffic": [
+        {
+          "latestRevision": true,
+          "weight": 100
+        }
+      ]
+    },
+    "revision": {
+      "active": true,
+      "health": "Healthy",
+      "replicas": 1,
+      "running": "RunningAtMaxScale"
+    },
+    "ready": true
+  }
+}

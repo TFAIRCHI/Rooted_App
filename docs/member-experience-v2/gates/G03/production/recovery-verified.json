@@ -1,0 +1,39 @@
+{
+  "checkedAtUtc": "2026-11-28T21:58:06.529276+00:00",
+  "rooted-api": {
+    "app": {
+      "latest": "rooted-api--g03-recovery-1128",
+      "ready": "rooted-api--g03-recovery-1128",
+      "traffic": [
+        {
+          "latestRevision": true,
+          "weight": 100
+        }
+      ]
+    },
+    "revision": {
+      "active": true,
+      "health": "Healthy",
+      "replicas": 1,
+      "running": "RunningAtMaxScale"
+    }
+  },
+  "rooted-frontend-centralus": {
+    "app": {
+      "latest": "rooted-frontend-centralus--g03-recovery-1128",
+      "ready": "rooted-frontend-centralus--g03-recovery-1128",
+      "traffic": [
+        {
+          "latestRevision": true,
+          "weight": 100
+        }
+      ]
+    },
+    "revision": {
+      "active": true,
+      "health": "Healthy",
+      "replicas": 1,
+      "running": "Running"
+    }
+  }
+}

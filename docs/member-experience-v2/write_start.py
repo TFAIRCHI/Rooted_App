@@ -3,11 +3,14 @@ from pathlib import Path
 root=Path(__file__).parent
 ledger=json.loads((root/'completion.json').read_text(encoding='utf-8'))
 current=next(g for g in ledger['gates'] if g['id']==ledger['currentGate'])
+production=ledger.get('homepageProduction')
+production_summary=(f"G03 homepage builder {production['status']}; migration050 and exact API/frontend artifacts verified. Real pilot publication: {production['pilotPublication']}. Read gates/G03/PRODUCTION-RELEASE.md for deployment/recovery evidence." if production else "G02 foundation API/frontend g02-foundation-1128, migration049 verified, all new modules OFF, approved G01.1 mobile preview retained. Read gates/G02/r3/PRODUCTION-RELEASE.md for immutable digests/recovery.")
+production_summary=ledger.get('productionTransition',production_summary)
 text=f"""# Resume initiative
 
 Current gate: {current['id']} {current['status']}. Progress {ledger['verifiedImplementationPercent']}% verified / {ledger['deployedCompletionPercent']}% deployed, {ledger['deploymentCount']}/18 gates. Fixed18-gate/109-criterion denominator unchanged.
 
-Design decision: {ledger.get('latestDesignDecision',{}).get('version')} / {ledger.get('latestDesignDecision',{}).get('status')}; see design/APPROVAL-G01.1-MOBILE.md. Owner approved retained G01.1 plus mobile repair and requests remaining gates. G01.2 remains rejected/archived; do not reintroduce it. Current production: G02 foundation API/frontend g02-foundation-1128, migration049 verified, all new modules OFF, approved G01.1 mobile preview retained. Read gates/G02/r3/PRODUCTION-RELEASE.md for immutable digests/recovery.
+Design decision: {ledger.get('latestDesignDecision',{}).get('version')} / {ledger.get('latestDesignDecision',{}).get('status')}; see design/APPROVAL-G01.1-MOBILE.md. Owner approved retained G01.1 plus mobile repair and requests remaining gates. G01.2 remains rejected/archived; do not reintroduce it. Current production: {production_summary}
 
 Next: {ledger['nextAction']}
 

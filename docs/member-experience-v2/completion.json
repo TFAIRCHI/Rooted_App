@@ -1,10 +1,10 @@
 {
   "baselineVersion": "1.0",
   "currentGate": "G03",
-  "updatedAtUtc": "2026-11-28T21:52:20.437886+00:00",
+  "updatedAtUtc": "2026-11-28T22:02:24.236122+00:00",
   "branch": "initiative/member-v2-g03",
   "baselineCommit": "bd4ec7b1d81b47cc6d295b6b3f5a4b9bb755d908",
-  "verifiedImplementationPercent": 22.4,
+  "verifiedImplementationPercent": 23.6,
   "deployedCompletionPercent": 20,
   "deploymentCount": 3,
   "gates": [
@@ -352,7 +352,7 @@
     {
       "id": "G03",
       "weight": 6,
-      "status": "IN_PROGRESS",
+      "status": "DEPLOYED_PENDING_VERIFICATION",
       "owner": "HOME-UX / ADMIN-UX / DESIGN-SYSTEM.",
       "criteria": [
         {
@@ -380,24 +380,73 @@
         {
           "id": "G03.A03",
           "description": "Two-tenant fixture proves isolation; Victory Baptist uses verified assets or explicit safe fallback, other churches unchanged unless approved. No unavailable/dead UI or fake stats/events.",
-          "status": "IN_PROGRESS",
-          "evidence": []
+          "status": "VERIFIED",
+          "evidence": [
+            {
+              "path": "gates/G03/TEST-EVIDENCE.md",
+              "result": "PASS two-tenant role/isolation fixtures and exact staged migration preservation; no dead future links or invented live content."
+            },
+            {
+              "path": "gates/G03/PRODUCTION-RELEASE.md",
+              "result": "PASS real pilot canonical Victory identity/timezone/logo/theme unchanged, only verified UUID allowlisted, unpublished public DTO and all future availabilityfalse; no real content or roles modified."
+            }
+          ]
         },
         {
           "id": "G03.A04",
           "description": "Visual fidelity and accessibility evidence, old route/links regression, deploy and verify pilot homepage and admin configuration.",
           "status": "IN_PROGRESS",
-          "evidence": []
+          "evidence": [
+            {
+              "path": "gates/G03/PRODUCTION-RELEASE.md",
+              "result": "PASS exact approved staging and production rollout, readiness/protection/existing reader/50hashes/7forcedRLS; pending actual pilot administrator publication and activation verification."
+            },
+            {
+              "path": "gates/G03/PILOT-ADMIN-REVIEW.md",
+              "result": "Required real administrator workflow; no impersonated review or publication. Owner account has existing pilot admin authority, verified read-only."
+            }
+          ]
         },
         {
           "id": "G03.U01",
           "description": "Pass applicable fixed \u00a710.2 universal checks and \u00a711 deployment protocol; for discovery/design verify protection, redaction, version and release evidence.",
           "status": "IN_PROGRESS",
-          "evidence": []
+          "evidence": [
+            {
+              "path": "gates/G03/PRODUCTION-RELEASE.md",
+              "result": "PASS exact approved staging and production rollout, readiness/protection/existing reader/50hashes/7forcedRLS; pending actual pilot administrator publication and activation verification."
+            },
+            {
+              "path": "gates/G03/PILOT-ADMIN-REVIEW.md",
+              "result": "Required real administrator workflow; no impersonated review or publication. Owner account has existing pilot admin authority, verified read-only."
+            }
+          ]
         }
       ],
-      "deployments": [],
-      "blockers": [],
+      "deployments": [
+        {
+          "environment": "owner-approved-local-staging-equivalent",
+          "sourceCommit": "61ec65e9059bc106cb257ab31db0b71968477846",
+          "backendImageId": "sha256:c88160180c9a74ebc8eda574fd4911be1a09d21202a4e836fb30267eca90486f",
+          "frontendImageId": "sha256:bb64021ca8fa85037b66874bda5fd2b89b2b9ab83da1b1c697852d76a4e7dec3",
+          "verification": "gates/G03/stage/RELEASE-HANDOFF.md and VISUAL-REVIEW-r1.md",
+          "status": "VERIFIED"
+        },
+        {
+          "environment": "production",
+          "sourceCommit": "61ec65e9059bc106cb257ab31db0b71968477846",
+          "apiRevision": "rooted-api--g03-homepage-r2-1128",
+          "frontendRevision": "rooted-frontend-centralus--g03-homepage-r2-1128",
+          "backendDigest": "sha256:92988a9e5248582750cc4a5c524101ed6cfa584ea37128d38435b099fde69962",
+          "frontendDigest": "sha256:3fdd3c0c2928e4cadcc1baea9cd2dc275d4b2115aba1a5b8b5727688dccffda8",
+          "verification": "gates/G03/PRODUCTION-RELEASE.md",
+          "status": "DEPLOYMENT_VERIFIED_PILOT_PUBLICATION_PENDING",
+          "migrationCount": 50
+        }
+      ],
+      "blockers": [
+        "G03.A04/U01: real authenticated pilot church administrator must review and publish the exact saved configuration through the deployed UI. Read-only publication/render verification then closes G03; G04 implementation waits."
+      ],
       "pilotEnabled": false
     },
     {
@@ -1071,7 +1120,7 @@
       "pilotEnabled": false
     }
   ],
-  "nextAction": "Promote exact independently accepted G03 backendtag2/frontendtag5 through the existing Azure workflow and verify production. Then the real pilot church administrator reviews and publishes the saved configuration; read-only activation verification closes G03 before G04.",
+  "nextAction": "Real pilot administrator opens homepage settings, reviews configuration, enables homepage in Sections, saves, loads saved Preview, confirms review and publishes. Then read-only verify actual publication and desktop/mobile/reader behavior, close G03 and begin G04. No generic deployment approval required.",
   "sourceSnapshotCommit": "5a4a33f",
   "candidateVersion": "v2-g03-homepage-candidate-1",
   "tests": {
@@ -1107,7 +1156,10 @@
     "G03 productionbuilds": "PASS backendtag2c8816018 (50 exact packaged hashes) and frontendtag5bb64021c optimized production build; final source61ec65e. Azure promotion in progress, not yet credited.",
     "G03 mobile final review": "PASS VQ05 44px checkbox and VQ06 repair2: actual processed logo, Save bottom747.75 and Change logo44px at320/390x844/900; all upload/remove controls retained and reachable. Independent Chrome screenshots inspected; gates/G03/VISUAL-REVIEW-r1.md.",
     "G03 exact artifact staging": "PASS canonical049->050 preserved every original table state;50hashes,7forcedRLS, oldG02recovery, role/tenant guards, exacttag2/tag5 health; ORCH rehashed34sourceinputs zero mismatches. stage/CANDIDATE.json.",
-    "G03 supplemental viewports": "PASS actual1280x800/1920x1080 public and editablebuilder captures independently inspected; Save bottom766.78 both; nohorizontaloverflow, samplekeyboardfocus3px/targets44. Initialstale1280disabledSave extension documented; requiredStartnewdraft visible."
+    "G03 supplemental viewports": "PASS actual1280x800/1920x1080 public and editablebuilder captures independently inspected; Save bottom766.78 both; nohorizontaloverflow, samplekeyboardfocus3px/targets44. Initialstale1280disabledSave extension documented; requiredStartnewdraft visible.",
+    "G03 production attempt1": "050 normalmigrationPASS;50hashes/7forcedRLS/no publications. Both exactapp revisionsHealthy/latestReady/100%. Initialsmoke failedRQ01 extraAPIrobotsassertion; controllingbaselineHTMLnoindex/API401 unchanged. Recoveryinitiated underORCH instruction; not a verifiedfinalrelease.",
+    "G03 production release": "PASS r2 exactimages Healthy/latestReady/100% both;50hashes/7forcedRLS; readinesscurrent/enforced; protectedHTMLno-store/noindex/API401/no-store, existingmarketing/church/reader200/audioSSRonly; canonicalpilotunpublished/futurefalse; no real admin publication.",
+    "G03 release preservation": "PASS ORCH independently compared preflight/final snapshot: APIotherenv/frontendenv/worker/job unchanged; immutablegrant1/fingerprint unchanged. RQ01 checkoverreach corrected after verified G02 recovery, sameimages redeployed; no application repair or schema rollback."
   },
   "candidateSourceCommit": "61ec65e9059bc106cb257ab31db0b71968477846",
   "latestDesignDecision": {
@@ -1146,5 +1198,15 @@
     "frontendRevision": "rooted-frontend-centralus--g02-foundation-1128",
     "newModules": "OFF",
     "evidence": "gates/G02/r3/PRODUCTION-RELEASE.md"
+  },
+  "homepageProduction": {
+    "status": "DEPLOYED_PENDING_VERIFICATION",
+    "sourceCommit": "61ec65e9059bc106cb257ab31db0b71968477846",
+    "migrationCount": 50,
+    "apiRevision": "rooted-api--g03-homepage-r2-1128",
+    "frontendRevision": "rooted-frontend-centralus--g03-homepage-r2-1128",
+    "pilotPublication": "NOT_RUN; actual authenticated pilot administrator action required",
+    "evidence": "gates/G03/PRODUCTION-RELEASE.md",
+    "reviewInstructions": "gates/G03/PILOT-ADMIN-REVIEW.md"
   }
 }

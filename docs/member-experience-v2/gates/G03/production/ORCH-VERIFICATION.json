@@ -1,0 +1,28 @@
+{
+  "recordedAtUtc": "2026-11-28T22:03:12.934736+00:00",
+  "mode": "independent evidence reconciliation and one final public publication-state read",
+  "acceptedSourceCommit": "61ec65e9059bc106cb257ab31db0b71968477846",
+  "stageSourceHashes": "34/34 matched before promotion",
+  "evidenceRead": [
+    "production/r2-all-health.json",
+    "production/smoke-results.json",
+    "production/post-schema-logs.txt",
+    "production/deployment-verification.json"
+  ],
+  "preservationIndependentComparison": {
+    "apiOtherEnvironment": true,
+    "frontendEnvironment": true,
+    "worker": true,
+    "persistentMigrationJob": true
+  },
+  "finalPublicStateRead": {
+    "method": "GET /api/v1/public/churches/victory-bc/member-v2/homepage",
+    "churchName": "Victory Baptist Church",
+    "published": false,
+    "publicationVersion": 0
+  },
+  "humanReviewPublication": "NOT RUN; no session read or impersonation",
+  "gateStatus": "DEPLOYED_PENDING_VERIFICATION",
+  "g04": "independent research only; no dependent implementation",
+  "limitations": "No repeat browser/security suite, authenticated owner action or media/provider GET by ORCH. Deployment tests attributed to RELEASE; visual/source reviews attributed to independent specialists."
+}

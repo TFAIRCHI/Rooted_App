@@ -1,0 +1,14 @@
+{
+  "backend": {
+    "tag": "rooted-backend:v2-g03-homepage-20261128-2",
+    "imageId": "sha256:c88160180c9a74ebc8eda574fd4911be1a09d21202a4e836fb30267eca90486f",
+    "digest": "sha256:92988a9e5248582750cc4a5c524101ed6cfa584ea37128d38435b099fde69962"
+  },
+  "frontend": {
+    "tag": "rooted-frontend:v2-g03-homepage-20261128-5",
+    "imageId": "sha256:bb64021ca8fa85037b66874bda5fd2b89b2b9ab83da1b1c697852d76a4e7dec3",
+    "digest": "sha256:3fdd3c0c2928e4cadcc1baea9cd2dc275d4b2115aba1a5b8b5727688dccffda8"
+  },
+  "sourceCommit": "61ec65e9059bc106cb257ab31db0b71968477846",
+  "sourceHashes": "34/34 matched"
+}

@@ -1,0 +1,7 @@
+{
+  "name": "rooted-migrate-1mjacjx",
+  "mode": "post-schema",
+  "startedAtUtc": "2026-11-28T21:53:31.446959+00:00",
+  "image": "rootedtogethercr-dudpd0aebzeqewa2.azurecr.io/rooted-backend@sha256:92988a9e5248582750cc4a5c524101ed6cfa584ea37128d38435b099fde69962",
+  "templateOverride": "full existing template; readonly metadata command only; secretrefs preserved"
+}

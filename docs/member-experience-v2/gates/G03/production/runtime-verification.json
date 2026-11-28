@@ -1,0 +1,24 @@
+{
+  "executedCommand": "python production/cloud.py exec production/runtime-read.cjs (compressed command transport; existing API container)",
+  "revision": "rooted-api--g03-homepage-r2-1128",
+  "readinessStatus": 200,
+  "readiness": {
+    "status": "ok",
+    "database": "connected",
+    "schema": "current",
+    "tenantIsolation": "enforced"
+  },
+  "globalFlag": true,
+  "pilotAllowlistExact": true,
+  "previewGrantCount": 1,
+  "previewGrantFingerprint": "1d0112350d4fb234",
+  "existingPreviewSubjectPilotRoleBooleans": {
+    "hasActiveMembership": true,
+    "hasAdminMarker": true,
+    "hasContributorAuthoring": false
+  },
+  "roleLookupMode": "BEGIN READ ONLY; no subject/session/contact/capability output",
+  "authenticatedUserAction": "NOT RUN",
+  "executionAttribution": "Repeated actual compressed-container exec before r2frontend rollout; previous attempt1 separately preserved",
+  "timeAttribution": "Actual executed readonly runtime output during matching API-first rollout; exact wall-clock command time not separately captured. File recorded after result."
+}

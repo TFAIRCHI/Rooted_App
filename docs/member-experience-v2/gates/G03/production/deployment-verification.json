@@ -1,0 +1,57 @@
+{
+  "verifiedAtUtc": "2026-11-28T22:01:19.686103+00:00",
+  "status": "PASS",
+  "apiEnvironmentExceptTwoRolloutSettingsUnchanged": true,
+  "frontendFullEnvironmentUnchanged": true,
+  "workerFullTemplateImageRevisionEnvironmentUnchanged": true,
+  "migrationPersistentFullTemplateUnchanged": true,
+  "rawPreviewSettingFingerprintUnchanged": "4c629727afdc7de5",
+  "canonicalPreviewGrantCount": 1,
+  "canonicalPreviewGrantFingerprint": "1d0112350d4fb234",
+  "pilotAllowlistExact": true,
+  "actualBothHealth": {
+    "checkedAtUtc": "2026-11-28T22:00:43.037942+00:00",
+    "rooted-api": {
+      "app": {
+        "latest": "rooted-api--g03-homepage-r2-1128",
+        "ready": "rooted-api--g03-homepage-r2-1128",
+        "traffic": [
+          {
+            "latestRevision": true,
+            "weight": 100
+          }
+        ]
+      },
+      "revision": {
+        "active": true,
+        "health": "Healthy",
+        "replicas": 1,
+        "running": "RunningAtMaxScale"
+      },
+      "ready": true
+    },
+    "rooted-frontend-centralus": {
+      "app": {
+        "latest": "rooted-frontend-centralus--g03-homepage-r2-1128",
+        "ready": "rooted-frontend-centralus--g03-homepage-r2-1128",
+        "traffic": [
+          {
+            "latestRevision": true,
+            "weight": 100
+          }
+        ]
+      },
+      "revision": {
+        "active": true,
+        "health": "Healthy",
+        "replicas": 1,
+        "running": "Running"
+      },
+      "ready": true
+    }
+  },
+  "normalMigrationAppliedOnce": true,
+  "schemaRetainedAfterRecovery": "050 additive;50/50 checksums;7forcedRLS;0publications before app",
+  "realHumanPublication": "NOT RUN",
+  "gateRecommendation": "DEPLOYED_PENDING_VERIFICATION"
+}

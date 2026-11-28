@@ -1,0 +1,84 @@
+{
+  "startedAtUtc": "2026-11-28T22:00:55.994Z",
+  "mode": "signed-out read-only; no sessions, publications or media/provider GET",
+  "preview": {
+    "page": 200,
+    "noStore": true,
+    "noIndex": true,
+    "api": 401,
+    "sensitiveErrorBody": false
+  },
+  "authOptions": "unchanged",
+  "homepage": 200,
+  "publicHome": {
+    "schemaVersion": 1,
+    "church": {
+      "slug": "victory-bc",
+      "churchName": "Victory Baptist Church",
+      "timeZone": "America/New_York"
+    },
+    "theme": {
+      "mode": "light",
+      "tokens": {
+        "brand": "#266e2e",
+        "brandStrong": "#e0e0e0",
+        "accent": "#ae813e",
+        "pageSurface": "#f1f8f3",
+        "panelSurface": "#fffefa",
+        "navSurface": "#142e3b",
+        "actionSurface": "#e0e0e0",
+        "focusRing": "#bf8b36",
+        "textOnBrand": "#142e3b",
+        "textOnSurface": "#243e49",
+        "border": "#8c8787"
+      },
+      "logoUrl": "/api/v1/public/churches/victory-bc/theme/logo/lockup",
+      "revisionId": "4a6a49cc-60e1-4a7e-9f32-bd395c905622"
+    },
+    "homepage": {
+      "schemaVersion": 1,
+      "published": false,
+      "publicationVersion": 0,
+      "appearance": null,
+      "availability": {
+        "schemaVersion": 1,
+        "configurationVersion": 0,
+        "modules": {
+          "homepage": false,
+          "studyReader": false,
+          "games": false,
+          "rankings": false,
+          "groups": false,
+          "growth": false,
+          "insights": false,
+          "journeys": false,
+          "coWriter": false,
+          "community": false,
+          "memberAi": false
+        },
+        "games": {
+          "verse": false,
+          "knowledge": false,
+          "match": false,
+          "timeline": false,
+          "wordsearch": false,
+          "memory": false
+        }
+      }
+    }
+  },
+  "protected": {
+    "draft": 401,
+    "/access": 401
+  },
+  "legacyChurch": 200,
+  "reader": {
+    "status": 200,
+    "path": "/c/victory-bc/studies/3c603fee-6f0f-47e8-973d-5fdfea6b981f",
+    "audioSourcePresent": true,
+    "mediaGet": "NOT RUN; lazy provider route excluded"
+  },
+  "actualAdminPublication": "NOT RUN; real authenticated pilot admin must review saved configuration and publish through UI",
+  "status": "PASS",
+  "endedAtUtc": "2026-11-28T22:00:59.512Z"
+}

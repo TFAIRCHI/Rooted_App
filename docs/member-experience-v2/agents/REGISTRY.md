@@ -44,3 +44,6 @@ G03 isolated implementation context Rooted_App_member_v2_g03 / initiative/member
 
 
 G03 final release contexts: /root/g03_stage_release owns only the labeled loopback stage, exact-image build/manifest and stage evidence; /root/g03_visual_qa independently interacts with that stage and inspects rendered screenshots. VQ05 repair1 passed; VQ06 processed-logo repair2 passed independent actual tag5 measurements and screenshot inspection. /root/g03_security_impl independently approved final source61ec65e. Fresh fork_turns=none /root/g03_production_release received only the RELEASE role, immutable TASK-PROMOTE-r1 and relevant release/security/pilot evidence, with read-only preflight authorization followed by explicit ORCH production GO after final independent visual acceptance. No model override. Parent remains sole completion-ledger owner; no concurrent schema writers or real-account impersonation.
+
+
+G04 independent research only: fresh fork_turns=none /root/g04_study_discovery used RESEARCH-r2 and STUDY-UX scoped inputs to trace existing reader/audio/archive/reference/share/progress behavior. Wrote RESEARCH-HANDOFF-r2.md only; no tests, media/provider requests, source/config/schema/session mutations or dependent implementation. G04 remains NOT_STARTED until G03 COMPLETE.

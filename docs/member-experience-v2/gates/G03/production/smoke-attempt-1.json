@@ -1,0 +1,12 @@
+{
+  "startedAtUtc": "2026-11-28T21:56:11.635Z",
+  "mode": "signed-out read-only; no sessions, publications or media/provider GET",
+  "preview": {
+    "page": 200,
+    "noStore": true,
+    "noIndex": true
+  },
+  "status": "FAIL",
+  "error": "AssertionError [ERR_ASSERTION]: The \"string\" argument must be of type string. Received type undefined (undefined)",
+  "endedAtUtc": "2026-11-28T21:56:13.469Z"
+}
