@@ -25,7 +25,7 @@ export function SettingsView({ section, data, session, refresh }: { section: str
   const currentSection = sections.some(item => item.value === section) ? section : "";
 
   return <>
-    {sections.length > 0 && <form className="actions" key={`${data.church.id}:${section}`} onSubmit={event => {
+    {section !== "homepage" && sections.length > 0 && <form className="actions" key={`${data.church.id}:${section}`} onSubmit={event => {
       event.preventDefault();
       const destination = new FormData(event.currentTarget).get("section");
       if (typeof destination === "string" && sections.some(item => item.value === destination)) {

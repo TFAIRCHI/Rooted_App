@@ -53,7 +53,7 @@
 .wordmark span{max-width:32ch}.wordmark small{display:block;font: .65rem/1.6 MemberHomeInter,Arial,sans-serif;color:inherit;letter-spacing:.14em;text-transform:uppercase;margin-top:6px}
 .logo{width:auto;max-width:110px;max-height:64px;object-fit:contain;flex-shrink:0}
 .churchNav{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:8px 24px;font-size:.85rem;flex:1 1 360px}
-.churchNav>a{display:inline-flex;align-items:center;min-height:44px}
+.churchNav>a{display:inline-flex;align-items:center;min-height:44px;min-width:44px}
 .churchNav>a:hover{text-decoration:underline;text-underline-offset:5px}
 .footer{padding:28px 4.5%;border-top:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:24px;font-size:.75rem;background:var(--paper)}
 .footer strong{font-family:var(--home-heading);font-size:1rem;font-weight:400}
