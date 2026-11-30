@@ -73,7 +73,7 @@ export function azureWorkflowSchema(schema:Record<string,unknown>):Record<string
     if(!record(node))return;
     if(Object.hasOwn(node,'oneOf')){
       const branches=node.oneOf;
-      const disjoint=Array.isArray(branches)&&branches.length>1&&branches.every(branch=>record(branch)&&record(branch.properties)&&Array.isArray(branch.required))&&
+      const disjoint=Array.isArray(branches)&&branches.length>1&&branches.every(branch=>record(branch)&&branch.type==='object'&&record(branch.properties)&&Array.isArray(branch.required))&&
         Object.keys(branches[0].properties).some(key=>{
           const seen=new Set<string>();
           for(const branch of branches){

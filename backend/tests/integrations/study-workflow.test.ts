@@ -58,6 +58,8 @@ test('Azure union adaptation requires disjoint required literal tags and preserv
   assert.match(JSON.stringify(wire),/"enum":\["church"\]/);
   assert.deepEqual(azureWorkflowSchema(normalized),normalized);
   assert.throws(()=>azureWorkflowSchema({oneOf:[branch('same'),branch('same')]}),/response format/);
+  const untyped=(mode:string)=>{const {type:_,...value}=branch(mode);return value;};
+  assert.throws(()=>azureWorkflowSchema({oneOf:[untyped('church'),untyped('groups')]}),/response format/);
   assert.throws(()=>azureWorkflowSchema({oneOf:[{type:'integer'},{type:'number'}]}),/response format/);
   assert.throws(()=>azureWorkflowSchema({oneOf:[branch('a'),branch('b')],anyOf:[{type:'object'}]}),/response format/);
   assert.throws(()=>azureWorkflowSchema({const:'a',enum:['b']}),/response format/);
