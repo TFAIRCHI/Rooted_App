@@ -1,6 +1,10 @@
 // Only selected by workflow-runtime with explicit local test-stack gates.
 export const workflowFixtureFetch:typeof fetch=async(_url,init)=>{
   const body=JSON.parse(init!.body as string);
+  // Match the real provider's rejection so local workflow tests cannot silently
+  // accept the invalid full-day schema that passed earlier fixture checks.
+  const hasOneOf=(node:unknown):boolean=>!!node&&typeof node==='object'&&(Object.hasOwn(node,'oneOf')||Object.values(node).some(hasOneOf));
+  if(body.text?.format?.schema&&hasOneOf(body.text.format.schema))return Response.json({error:{code:'invalid_json_schema',param:'text.format.schema',message:'Unsupported oneOf in synthetic provider fixture'}},{status:400});
   if(!body.text?.format)return Response.json({id:`fixture-chat-${globalThis.crypto.randomUUID()}`,model:body.model,status:'completed',output:[{type:'message',role:'assistant',content:[{type:'output_text',text:JSON.parse(body.input.at(-1).content).task.includes('long reply')?Array.from({length:30},()=> 'A longer teaching explanation helps us explore the passage carefully, ask useful questions, and choose a faithful practical response.').join('\n\n')+'\n\nEnd of the longer reply.':'I understand your study request. Who is the audience, and which passage or reviewed outline would you like to use? No study has been created.'}]}],usage:{input_tokens:300,output_tokens:80}});
   const input=JSON.parse(body.input[0].content[0].text);
   let value:unknown;

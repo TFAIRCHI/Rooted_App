@@ -1,10 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
-import { prepareWorkflowRequest, sourceReferences, validateCompleteDay, validateWorkflowPlan, weekSunday, WorkflowModel } from '../../src/integrations/study-workflow.js';
+import { prepareWorkflowRequest, azureWorkflowSchema, sourceReferences, validateCompleteDay, validateWorkflowPlan, weekSunday, WorkflowModel } from '../../src/integrations/study-workflow.js';
 import type { WorkflowPlan } from '../../contracts/study-workflow.js';
 import { completeDayWithoutQuizSchema, completeDayWithQuizSchema, completeDayWithMatchingSchema } from '../../contracts/study-workflow.js';
 import { contentPayloadSchema } from '../../contracts/payloads.js';
+import { workflowFixtureFetch } from '../../src/testing/workflow-model.js';
 
 export const fixtureDirection={audience:'Adults of varied familiarity',takeaway:'Bring honest questions to Jesus',depth:'Simple through intermediate',translation:'Use supplied references; no quotations',illustrations:'A daily decision',application:'Name one question and one faithful next step'};
 export function fixtureDay(date:string,sourceId:string){return {date,content:{schemaVersion:1,title:'Trust with questions',references:['John 6:68'],body:'Synthetic devotional explanation grounded in the outline.',reflection:'Where do you feel uncertain?',discussionQuestion:'How can trust and questions coexist?',application:'Name one question and speak with a trusted friend.',outboundPreview:'Explore trust with honest questions.'},evidence:['title','references','body','reflection','discussionQuestion','application','outboundPreview'].map(field=>({field,sourceId,spanId:'outline'})),warnings:['References require human verification.']};}
@@ -15,6 +16,7 @@ test('every draft output variant satisfies Azure strict required-field rules and
     function check(node:unknown){
       if(!node||typeof node!=='object')return;
       const schema=node as Record<string,unknown>;
+      assert.equal(schema.oneOf,undefined,'Azure rejects oneOf even inside an optional distribution field');
       if(schema.type==='object')assert.deepEqual([...(schema.required as string[])].sort(),Object.keys(schema.properties as object).sort());
       for(const value of Object.values(schema))if(Array.isArray(value))value.forEach(check);else check(value);
     }
@@ -44,6 +46,49 @@ test('every draft output variant satisfies Azure strict required-field rules and
   }
   assert.deepEqual(validateCompleteDay(day,day.date,sourceId,['John 6:68']).content,day.content);
   for(const invalid of [{...day.content,unexpected:null},{...day.content,title:null},{...day.content,distribution:{mode:'groups',groupIds:[],unexpected:null}},{...day.content,blocks:[{...blocks[0],unexpected:null}]}])assert.throws(()=>validateCompleteDay({...day,content:invalid},day.date,sourceId,['John 6:68']));
+});
+
+test('Azure union adaptation requires disjoint required literal tags and preserves the original schema',()=>{
+  const branch=(mode:string)=>({type:'object',properties:{mode:{const:mode}},required:['mode'],additionalProperties:false});
+  const legacy={type:'object',properties:{distribution:{anyOf:[{oneOf:[branch('church'),branch('groups')]},{type:'null'}]}},required:['distribution'],additionalProperties:false};
+  const before=JSON.stringify(legacy),normalized=azureWorkflowSchema(legacy);
+  assert.equal(JSON.stringify(legacy),before);
+  const wire=normalized as typeof legacy;
+  assert.equal(JSON.stringify(wire).includes('"oneOf"'),false);
+  assert.match(JSON.stringify(wire),/"enum":\["church"\]/);
+  assert.deepEqual(azureWorkflowSchema(normalized),normalized);
+  assert.throws(()=>azureWorkflowSchema({oneOf:[branch('same'),branch('same')]}),/response format/);
+  assert.throws(()=>azureWorkflowSchema({oneOf:[{type:'integer'},{type:'number'}]}),/response format/);
+  assert.throws(()=>azureWorkflowSchema({oneOf:[branch('a'),branch('b')],anyOf:[{type:'object'}]}),/response format/);
+  assert.throws(()=>azureWorkflowSchema({const:'a',enum:['b']}),/response format/);
+});
+
+test('saved pre-fix requests are adapted at submission without changing the confirmed input',async()=>{
+  const sourceId=randomUUID(),date='2026-11-30';
+  const prepared=prepareWorkflowRequest({kind:'day',task:'Write a synthetic study',sourceId,sourceText:'John 6:68. Synthetic outline.',allowedReferences:['John 6:68'],profile:'Adults',timeZone:'America/New_York',referenceSunday:'2026-11-29',plan:null,date,history:[]});
+  const distribution=((prepared.schema.properties as Record<string,unknown>).content as {properties:{distribution:{anyOf:Record<string,unknown>[]}}}).properties.distribution.anyOf[0]!;
+  assert.ok(distribution.anyOf);distribution.oneOf=distribution.anyOf;delete distribution.anyOf;
+  const before=JSON.stringify(prepared);let calls=0;
+  const model=new WorkflowModel({provider:'azure',baseUrl:'https://fixture.openai.azure.com/openai/v1',apiKey:'fixture-not-a-credential',model:'fixture',fetch:async(_url,init)=>{
+    calls++;const body=JSON.parse(init!.body as string);
+    assert.equal(JSON.stringify(body.text.format.schema).includes('"oneOf"'),false);
+    assert.equal(body.text.format.strict,true);assert.equal(body.store,false);assert.deepEqual(body.tools,[]);
+    assert.deepEqual(JSON.parse(body.input[0].content[0].text),prepared.input);
+    return Response.json({id:'synthetic-wire-response',model:'fixture',status:'completed',output:[{type:'message',role:'assistant',content:[{type:'output_text',text:JSON.stringify(fixtureDay(date,sourceId))}]}],usage:{input_tokens:20,output_tokens:50}});
+  }});
+  const result=await model.generate(prepared);assert.ok(result.value&&'date' in result.value);
+  assert.equal(result.value.date,date);
+  assert.equal(calls,1);assert.equal(JSON.stringify(prepared),before);
+});
+
+test('isolated model fixture reproduces Azure rejection of unsupported nested oneOf',async()=>{
+  const prepared=prepareWorkflowRequest({kind:'day',task:'Synthetic fixture',sourceId:randomUUID(),sourceText:'John 6:68. Synthetic notes.',allowedReferences:['John 6:68'],profile:'Adults',timeZone:'America/New_York',referenceSunday:'2026-11-29',plan:null,date:'2026-11-30',history:[]});
+  const send=(schema:Record<string,unknown>)=>workflowFixtureFetch('https://fixture.openai.azure.com/openai/v1/responses',{body:JSON.stringify({model:'fixture',text:{format:{schema}},input:[{content:[{text:JSON.stringify(prepared.input)}]}]})});
+  assert.equal((await send(prepared.schema)).status,200);
+  const invalid=structuredClone(prepared.schema);
+  const distribution=((invalid.properties as Record<string,unknown>).content as {properties:{distribution:{anyOf:Record<string,unknown>[]}}}).properties.distribution.anyOf[0]!;
+  distribution.oneOf=distribution.anyOf;delete distribution.anyOf;
+  const response=await send(invalid);assert.equal(response.status,400);assert.equal((await response.json()).error.code,'invalid_json_schema');
 });
 test('workflow dates use the church timezone, Sunday boundaries and cross-month weeks',()=>{
   assert.equal(weekSunday(new Date('2026-11-01T03:30:00Z'),'America/New_York'),'2026-10-25');

@@ -64,6 +64,42 @@ export interface WorkflowModelInput {
   matchingRequested?:boolean;
 }
 export interface WorkflowModelRequest { input:WorkflowModelInput; schema:Record<string,unknown>; instructions:string; outputLimit:number; reservation:number }
+// Azure supports anyOf, not oneOf. A required, disjoint literal discriminator
+// makes these unions equivalent. Fail closed for unions where that is unproven.
+export function azureWorkflowSchema(schema:Record<string,unknown>):Record<string,unknown> {
+  const result=structuredClone(schema);
+  const record=(value:unknown):value is Record<string,unknown>=>!!value&&typeof value==='object'&&!Array.isArray(value);
+  function visit(node:unknown):void {
+    if(!record(node))return;
+    if(Object.hasOwn(node,'oneOf')){
+      const branches=node.oneOf;
+      const disjoint=Array.isArray(branches)&&branches.length>1&&branches.every(branch=>record(branch)&&record(branch.properties)&&Array.isArray(branch.required))&&
+        Object.keys(branches[0].properties).some(key=>{
+          const seen=new Set<string>();
+          for(const branch of branches){
+            if(!branch.required.includes(key))return false;
+            const property=branch.properties[key];if(!record(property))return false;
+            const values=Object.hasOwn(property,'const')?[property.const]:property.enum;
+            if(!Array.isArray(values)||!values.length||values.some(value=>(value!==null&&!['string','number','boolean'].includes(typeof value))||(typeof value==='number'&&!Number.isFinite(value))))return false;
+            for(const value of new Set(values.map(value=>JSON.stringify(value)))){if(seen.has(value))return false;seen.add(value);}
+          }
+          return true;
+        });
+      if(!disjoint||Object.hasOwn(node,'anyOf'))throw new IntegrationError('UNSUPPORTED_WORKFLOW_SCHEMA','The study response format needs a service update. Your saved plan is preserved.',502);
+      node.anyOf=branches;delete node.oneOf;
+    }
+    if(Object.hasOwn(node,'const')){
+      if(Object.hasOwn(node,'enum')&&(!Array.isArray(node.enum)||!node.enum.some(value=>Object.is(value,node.const))))throw new IntegrationError('UNSUPPORTED_WORKFLOW_SCHEMA','The study response format needs a service update. Your saved plan is preserved.',502);
+      node.enum=[node.const];delete node.const;
+    }
+    if(node.format==='date'){delete node.format;node.pattern='^\\d{4}-\\d{2}-\\d{2}$';}
+    if(record(node.properties))Object.values(node.properties).forEach(visit);
+    if(node.items)visit(node.items);
+    if(Array.isArray(node.anyOf))node.anyOf.forEach(visit);
+    for(const key of ['$defs','definitions'])if(record(node[key]))Object.values(node[key]).forEach(visit);
+  }
+  visit(result);return result;
+}
 export function selectSourceExcerpt(source:string,task:string,limit=4000){
   if(source.length<=limit)return source;
   const terms=[...new Set((task.toLowerCase().match(/[a-z]{4,}/g)??[]).filter(word=>!['study','story','explain','create','write','about','from','with','this','that'].includes(word)))];
@@ -105,10 +141,11 @@ export function prepareWorkflowRequest(input:WorkflowModelInput, outputLimit=300
   constrain(json);
   const instructions=cowriterInstructions+' Use only the supplied allowedReferences exactly. The exact KJV verse text in scriptureContext is read-only context; do not write or paraphrase it as canonical quotation in the content fields. Rooted attaches the verified reading after drafting. For a plan include a conversational reply that directly answers the latest question, explains your understanding or proposed adjustment, and asks for confirmation without claiming any action was taken. Interpret the request and follow-up in context, propose 1–21 days across up to three weeks. weekday is the day offset from the first Sunday (0–20), so a three-week Monday/Wednesday/Friday series uses offsets 1,3,5,8,10,12,15,17,19. weekOffset is counted from referenceSunday; next week is 1. Honor the latest USER corrections over earlier assistant suggestions, especially dates. If the user asks for consecutive days starting on a date, use consecutive calendar days rather than assuming a Monday/Wednesday/Friday cadence. Preserve the agreed audience, reading duration, requested prayers and exclusions. Split sermon notes into distinct study sections, one per requested date. A requested three-day recap starting Monday November 16 every other day needs separate studies on November 16, 18 and 20. For each day, when requested, include exactly two numbered recap quiz questions in the body and a clearly labeled Memory verse with an allowed Scripture reference. Use the supplied verified KJV context for that verse. These belong in the study text, never in image instructions. If the user asks to explain a source story, retell the actual events, people and outcome supported by the selected excerpt before discussing its teaching value. Do not invent missing facts or merely explain why the story was included. Ask at most three focused questions only when material context is missing. Do not repeat answered questions. Otherwise use clearly labeled assumptions for adult mixed familiarity and simple-to-intermediate depth. For a day return the full content schema, every text field meaningfully filled, a body sized to the agreed reading duration (normally 300–450 words; a roughly five-minute devotional can include 450–600 words with reflection and prayer), include a closing prayer in the body when requested, nonempty references, and evidence for ALL seven fields with exact sourceId and spanId outline. No HTML, hyperlinks, publication or approval claims.';
   const fullInstructions=instructions+(input.quizRequested?' Include one multiple-choice review quiz grounded in an allowed passage. Use three or four distinct choices, exactly one correctIndex, a clear explanation, and a reference identical to an allowed reference included in the study. Do not ask an ambiguous doctrinal question.':'')+(input.matchingRequested?' Include one matching activity grounded in an allowed passage. Use three to five distinct left/right pairs, a clear explanation, and a reference identical to an allowed reference included in the study. Each right answer must correspond to exactly one left term. Do not test ambiguous doctrinal interpretations.':'');
-  const size=Buffer.byteLength(JSON.stringify(input)+JSON.stringify(json)+fullInstructions)+256;
+  const wireSchema=azureWorkflowSchema(json);
+  const size=Buffer.byteLength(JSON.stringify(input)+JSON.stringify(wireSchema)+fullInstructions)+256;
   if(size>25000) throw new IntegrationError('WORKFLOW_INPUT_LIMIT','Shorten the source or conversation; this step exceeds the 25,000-token conservative context allowance',422);
   if(outputLimit<1||outputLimit>4000)throw new IntegrationError('WORKFLOW_OUTPUT_LIMIT','Day output allowance must be between 1 and 4,000 tokens',422);
-  return {input,schema:json,instructions:fullInstructions,outputLimit,reservation:size+outputLimit};
+  return {input,schema:wireSchema,instructions:fullInstructions,outputLimit,reservation:size+outputLimit};
 }
 export interface WorkflowModelResult { reply?:string; value: WorkflowPlan|CompleteDay|null; responseId:string; model:string; usage:{inputTokens:number;outputTokens:number} }
 export class WorkflowModel {
@@ -121,7 +158,7 @@ export class WorkflowModel {
     }
     const response=object(await providerJson(this.config.fetch??globalThis.fetch,`${this.config.baseUrl}/responses`,{
       method:'POST',headers:{'api-key':this.config.apiKey!,'Content-Type':'application/json'},signal:AbortSignal.timeout(45000),
-      body:JSON.stringify({model:this.config.model,store:false,instructions:prepared.instructions,input:[{role:'user',content:[{type:'input_text',text:JSON.stringify(prepared.input)}]}],tools:[],reasoning:{effort:'none'},max_output_tokens:prepared.outputLimit,text:{format:{type:'json_schema',name:prepared.input.kind==='plan'?'workflow_plan':'complete_study_day',strict:true,schema:prepared.schema}}}),
+      body:JSON.stringify({model:this.config.model,store:false,instructions:prepared.instructions,input:[{role:'user',content:[{type:'input_text',text:JSON.stringify(prepared.input)}]}],tools:[],reasoning:{effort:'none'},max_output_tokens:prepared.outputLimit,text:{format:{type:'json_schema',name:prepared.input.kind==='plan'?'workflow_plan':'complete_study_day',strict:true,schema:azureWorkflowSchema(prepared.schema)}}}),
     },true));
     if(response.status!=='completed'||typeof response.id!=='string'||typeof response.model!=='string'||!Array.isArray(response.output))throw new IntegrationError('WORKFLOW_INCOMPLETE','Azure returned incomplete output; no draft set was saved',502);
     const chunks:string[]=[];
