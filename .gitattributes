@@ -1,0 +1,2 @@
+# The verified Scripture corpus uses canonical LF bytes on every platform.
+backend/scripture/kjv-1769-vpl.txt text eol=lf
