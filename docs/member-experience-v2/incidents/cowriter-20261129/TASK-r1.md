@@ -1,0 +1,11 @@
+# Co-Writer incident 2026-11-29 — task r1
+
+Owner requested priority repair of existing Co-Writer before continuing initiative gates. Screenshot shows new three-study request with PDF attachment failing with generic request reference req-pc6. Do not assume PDF corruption or provider failure without evidence.
+
+Isolated context: Rooted_App_cowriter_fix_20261129 / fix/cowriter-upload-20261129; source baseline61ec65e (production G03), documentation baseb41bd0d. Main dirty app and G03 branch remain untouched. G03 public homepage activation is pending a real enabled configuration; G04 implementation stays held.
+
+ORCH owns investigation, final source changes and completion ledger. Scoped incident LOG specialist owns only sanitized Azure request diagnostics; use existing authorized resources/credentials read-only. Further specialist packets must define exact files after cause discovery. No production content, source, study, schedule, notifications, sessions, MFA or role writes during diagnostics. No paid provider generation or additional resources without applicable authorization. No recreation of the owner's three studies is authorized by a request to repair the application.
+
+Acceptance: establish exact request failure evidence, reproduce relevant path with synthetic data and provider fixtures, implement the smallest causal repair, independent source/security review, focused regression and required build/lint/typecheck, deploy same accepted image through approved existing stage/production process, preserve tenant/permission/approved homepage state and existing studies/worker. Production smoke must avoid creating live content; actual owner workflow retry is honestly recorded as pending if not observed. One targeted batch, one impacted integration/browser pass, required preflight/postdeploy; max2 focused repairs per named failure. Do not change a test solely to hide an application failure. Do not precredit incident success or gate completion.
+
+Durable handoff/evidence belong in this incident directory. Exact final artifact hashes, revisions, unchanged env/worker/grants/schema and rollback targets must be recorded. No normal migration is needed unless evidence justifies an additive schema change under a new scoped packet. Logs must omit prompt/PDF text and credentials.

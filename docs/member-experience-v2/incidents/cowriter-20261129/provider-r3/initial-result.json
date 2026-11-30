@@ -1,0 +1,17 @@
+{
+  "startedAtUtc": "2026-11-30T04:41:43.725350+00:00",
+  "probe": "initial",
+  "syntheticOnly": true,
+  "requestBytes": 9105,
+  "maxOutputTokens": 32,
+  "productionDatabaseWrites": 0,
+  "store": false,
+  "requestSha256": "1336f8c965d9913b12510d34d684c6102452082128a7ffc2c712c609bc143abf",
+  "httpStatus": 400,
+  "error": {
+    "code": "invalid_json_schema",
+    "param": "text.format.schema",
+    "message": "Invalid schema for response_format 'complete_study_day': In context=('properties', 'content', 'properties', 'distribution', 'anyOf', '0'), 'oneOf' is not permitted."
+  },
+  "endedAtUtc": "2026-11-30T04:41:44.230279+00:00"
+}

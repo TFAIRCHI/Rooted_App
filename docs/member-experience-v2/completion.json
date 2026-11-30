@@ -1,10 +1,10 @@
 {
   "baselineVersion": "1.0",
   "currentGate": "G03",
-  "updatedAtUtc": "2026-11-28T23:53:39.500567+00:00",
-  "branch": "initiative/member-v2-g03",
+  "updatedAtUtc": "2026-11-30T12:15:47.946097+00:00",
+  "branch": "fix/cowriter-upload-20261129",
   "baselineCommit": "bd4ec7b1d81b47cc6d295b6b3f5a4b9bb755d908",
-  "verifiedImplementationPercent": 23.6,
+  "verifiedImplementationPercent": 24.8,
   "deployedCompletionPercent": 20,
   "deploymentCount": 3,
   "gates": [
@@ -395,7 +395,7 @@
         {
           "id": "G03.A04",
           "description": "Visual fidelity and accessibility evidence, old route/links regression, deploy and verify pilot homepage and admin configuration.",
-          "status": "IN_PROGRESS",
+          "status": "VERIFIED",
           "evidence": [
             {
               "path": "gates/G03/PRODUCTION-RELEASE.md",
@@ -404,6 +404,14 @@
             {
               "path": "gates/G03/PILOT-ADMIN-REVIEW.md",
               "result": "Required real administrator workflow; no impersonated review or publication. Owner account has existing pilot admin authority, verified read-only."
+            },
+            {
+              "path": "gates/G03/PILOT-ACTIVATION-VERIFICATION-r2.md",
+              "result": "PASS actual enabled publicationv2/config2; canonical branding/currenttheme/metadata/footer and1440/390/320 actualChrome inspected; canonicalreader200/audioSSRonly, futureflagsfalse. PriorOFFfailure preserved."
+            },
+            {
+              "path": "incidents/cowriter-20261129/release/production-verification.json",
+              "result": "PASS final API+worker sameacceptedbff54436 artifact; healthylatestReady/API100/workeronly1; exact env/grant/frontend/job/head/theme preserved. Sourcepackaging and oldworker nullable-response mismatch repaired and independentlyreviewed; actualPDF3private-draftfixtureflow verified. ProductiondirectNodeexec unavailableAzure404; actualimmutableartifactverified; ownerretry notobserved."
             }
           ]
         },
@@ -419,6 +427,14 @@
             {
               "path": "gates/G03/PILOT-ADMIN-REVIEW.md",
               "result": "Required real administrator workflow; no impersonated review or publication. Owner account has existing pilot admin authority, verified read-only."
+            },
+            {
+              "path": "gates/G03/PILOT-ACTIVATION-VERIFICATION-r2.md",
+              "result": "PASS actual enabled publicationv2/config2; canonical branding/currenttheme/metadata/footer and1440/390/320 actualChrome inspected; canonicalreader200/audioSSRonly, futureflagsfalse. PriorOFFfailure preserved."
+            },
+            {
+              "path": "incidents/cowriter-20261129/release/production-verification.json",
+              "result": "PASS final API+worker sameacceptedbff54436 artifact; healthylatestReady/API100/workeronly1; exact env/grant/frontend/job/head/theme preserved. Sourcepackaging and oldworker nullable-response mismatch repaired and independentlyreviewed; actualPDF3private-draftfixtureflow verified. ProductiondirectNodeexec unavailableAzure404; actualimmutableartifactverified; ownerretry notobserved."
             }
           ]
         }
@@ -442,12 +458,23 @@
           "verification": "gates/G03/PRODUCTION-RELEASE.md",
           "status": "DEPLOYMENT_VERIFIED_PILOT_PUBLICATION_PENDING",
           "migrationCount": 50
+        },
+        {
+          "environment": "production-maintenance",
+          "sourceCommit": "bf8380abdfe3f9ef063920c25ee46461cdc29f53",
+          "apiRevision": "rooted-api--cw-kjv-fix-1129",
+          "workerRevision": "rooted-worker--cw-compat-fix-1129",
+          "backendDigest": "sha256:bff5443679c4270dfa51848eaf75c35eae23978c9395328a0c6f7b42705b0ec2",
+          "frontendRevision": "rooted-frontend-centralus--g03-homepage-r2-1128",
+          "verification": "incidents/cowriter-20261129/RELEASE-HANDOFF.md",
+          "status": "VERIFIED",
+          "migrationRuns": 0
         }
       ],
       "blockers": [
-        "Pilot publication version1 exists and passes snapshot integrity verification, but its saved configuration.modules.homepage=false. Actual administrator must start a new draft, visibly check Enable the published homepage, save/review/publish, then read-only public activation verification must pass before G03 completion and G04 implementation."
+        "Priority existing CoWriter actual full-day providerHTTP400 must be resolved; public homepagev2 activation remains verified. No G04 implementation."
       ],
-      "pilotEnabled": false
+      "pilotEnabled": true
     },
     {
       "id": "G04",
@@ -1120,7 +1147,7 @@
       "pilotEnabled": false
     }
   ],
-  "nextAction": "Homepage settings: Start new draft if shown; Sections -> visibly check Enable the published homepage -> Save draft -> Preview/Load saved preview -> confirm review -> Publish reviewed homepage. Preserve current approved appearance. After actual enabled publication, perform one focused read-only activation verification, close G03 and begin G04.",
+  "nextAction": "Owner clicks Retry failed draft step once in the existing CoWriter conversation; no re-upload or new plan. R3 is deployed/verified after actual provider400-to200 acceptance and strict-fixture three-private-draft flow. Await owner run result before priority-incident/G03 universal closure or G04 implementation.",
   "sourceSnapshotCommit": "5a4a33f",
   "candidateVersion": "v2-g03-homepage-candidate-1",
   "tests": {
@@ -1153,19 +1180,28 @@
     "G03 focused source checks": "PASS integratedtypecheck; sixuniqueunitcasescovered; eightuniquePostgreSQL/runtimecasescovered withnamedfocusedrepairs; seeG03/TEST-EVIDENCE.md",
     "G03 independent security": "PASS independent final source61ec65e; queued replay/brandActivation/integrity findings closed. Source review only; execution attributed separately.",
     "G03 browser": "PASS fullactualadmin/contributor/memberguest workflow21.4sec; bothlayouts/fonts, restore/newreview, preservedreader/audioUI(no mediaGET),320/390/768/1440+200%reflow",
-    "G03 productionbuilds": "PASS backendtag2c8816018 (50 exact packaged hashes) and frontendtag5bb64021c optimized production build; final source61ec65e. Azure promotion in progress, not yet credited.",
+    "G03 productionbuilds": "PASS originalG03backendtag2/frontendtag5 builds/release. Maintenance sourcebf8380a canonicalizedScripture/alignedworker; current exactartifact/deploymentproof in incidents/cowriter-20261129.",
     "G03 mobile final review": "PASS VQ05 44px checkbox and VQ06 repair2: actual processed logo, Save bottom747.75 and Change logo44px at320/390x844/900; all upload/remove controls retained and reachable. Independent Chrome screenshots inspected; gates/G03/VISUAL-REVIEW-r1.md.",
     "G03 exact artifact staging": "PASS canonical049->050 preserved every original table state;50hashes,7forcedRLS, oldG02recovery, role/tenant guards, exacttag2/tag5 health; ORCH rehashed34sourceinputs zero mismatches. stage/CANDIDATE.json.",
     "G03 supplemental viewports": "PASS actual1280x800/1920x1080 public and editablebuilder captures independently inspected; Save bottom766.78 both; nohorizontaloverflow, samplekeyboardfocus3px/targets44. Initialstale1280disabledSave extension documented; requiredStartnewdraft visible.",
     "G03 production attempt1": "050 normalmigrationPASS;50hashes/7forcedRLS/no publications. Both exactapp revisionsHealthy/latestReady/100%. Initialsmoke failedRQ01 extraAPIrobotsassertion; controllingbaselineHTMLnoindex/API401 unchanged. Recoveryinitiated underORCH instruction; not a verifiedfinalrelease.",
     "G03 production release": "PASS r2 exactimages Healthy/latestReady/100% both;50hashes/7forcedRLS; readinesscurrent/enforced; protectedHTMLno-store/noindex/API401/no-store, existingmarketing/church/reader200/audioSSRonly; canonicalpilotunpublished/futurefalse; no real admin publication.",
-    "G03 release preservation": "PASS ORCH independently compared preflight/final snapshot: APIotherenv/frontendenv/worker/job unchanged; immutablegrant1/fingerprint unchanged. RQ01 checkoverreach corrected after verified G02 recovery, sameimages redeployed; no application repair or schema rollback.",
+    "G03 release preservation": "PASS originalG03r2preservation. Subsequent reviewedmaintenanceupdatesAPI/workerimagesonly; fullremainingconfiguration/frontend/job/grants/currentv2 fingerprints preserved. Current incident/release/production-verification.json.",
     "G03 owner sign-in followup": "PASS owner confirms fresh sign-in succeeded. Existing identity mismatch diagnosis preserved; no auth changes or role changes.",
     "G03 owner publication": "Owner reports actual save/review/publication. Read-only runtime at23:52:27Z verifies head1 + matching snapshot1, pure snapshot integrityPASS, strict pilot/globaltrue, but published configuration homepage=false. No private sessions/actors queried; actual publication succeeded with visibility off.",
-    "G03 pilot activation": "NOT ACCEPTED: actual anonymousAPI200/no-store returns homepagefalse/version0/nullappearance because saved flagfalse. Chrome1440/390/320 fallback inspected;3 canonicalreaders200/audioSSRonly, nooverflow. G03/PILOT-ACTIVATION-VERIFICATION.md and PUBLICATION-DIAGNOSIS-r1.md.",
-    "G04 translation confirmation": "Pending owner confirmation of Bible edition for reference pane/share cards; existingKJV1769 proposed. No G04 implementation or new Scripture activation."
+    "G03 pilot activation": "PASS actual publicenabledv2/config2, canonicaltheme94e99470..., title/name/logo/footer,1440/390/320 nooverflow andcanonicalreader200/audioSSRonly; independentG03PILOT-ACTIVATION-VERIFICATION-r2.md. EarlierOffpublication evidence preserved, notoverwritten.",
+    "G04 translation confirmation": "Pending owner confirmation of Bible edition for reference pane/share cards; existingKJV1769 proposed. No G04 implementation or new Scripture activation.",
+    "CoWriter incident source": "PASS exact production error and newline-only asset mismatch established;3 actualcopierregressions+2 resolver/source tests+1 comprehensive PGworkflow case; backendbuild/50packagedhashes/toolinglint+independentsourceSECURITY. Exactimagestage/production pending.",
+    "CoWriter incident stage": "PASS exactbackend2a428 onfreshloopbackDB canonical001-050;152sourcehashes independentlymatched; purepackagedresolver/workflowpreparePASS. ActualChromePDFextract/POST200/three-dayfixtureplan/reload/3privateunapprovedunpublisheddrafts andfreshsame-runreopenPASS;QA-HANDOFF.md. Twoharnessfixturecorrections preserved; no appsourcechanges.",
+    "CoWriter API production": "PASS exactacceptedregistrybff54436/APIrevisioncw-kjv-fix-1129 Healthy/latestReady/100; immutableartifactKJVhash/purepreparePASSoffline, productionpublicDTO/theme/auth/protection/readersunchanged. DirectproductionNodeexecNOTRUN dueAzureWebSocket404beforecode; no falseactual-runtimeclaim.",
+    "CoWriter worker compatibility": "PASS exactoldworker48assetimageschema rejectsvalidnullableoutput, acceptedcandidateaccepts;4strictwire/source/date/AzuremockregressionsPASS. Independent76old/83candidatecompiledhashreview+workerentrypoint/provider/jobclaimingpreservation; separateexplicitworkerGO andactualproductionhealth verified.",
+    "CoWriter incident production": "PASS APIcw-kjv-fix-1129 and workercw-compat-fix-1129 exactsameacceptedbff54436, actualhealthy/latestReady/API100%/workeronly1,0technicalcrashmarkers; allruntimeconfiguration/roles/grant/frontend/job/snapshotv2 unchanged. No directNodeexec afterrollout (Azureconsole404); immutableimage/nooverridingmountproof+artifactfunctionsPASS. No paidtestproviders or livecontentwrites; ownerretryNOTOBSERVED.",
+    "CoWriter actual owner retry": "Owner reportsplanningPASS withcorrect3dates butcomplete-dayHTTP400; incident reopened. Fixture results are not live-provider proof. R3 bounded actual provider schema validation planned, no owner notes or production records used.",
+    "CoWriter R3 provider": "Actualexistingprovider probe1HTTP400 invalid_json_schema/oneOf notpermitted atcontent.distribution.anyOf[0]; probe2correctedrequestHTTP200 intentionallyincomplete at32outputtoken cap,1423input+32output usage. Exactly2syntheticcalls,storefalse,no churchdata/DBwrites. Final source emits same accepted schema/input/instructions; no extra provider calls.",
+    "CoWriter R3 preflight": "PASS7unitcases,backendtypecheck/targetedlint,1comprehensivePGworkflow,independentSECURITYr3 afterobjectguardrepair1, finalimage944tag2 exact50canonicalmigrations/KJV/cachedschemaadapter,153frozenhashes matched, actualChrome strictfixturePDF/3privatedraft/reloadPASS. Productionpromotion inprogress, no success precredited.",
+    "CoWriter R3 production": "PASS exact5b4a274b image on API+workercwschema-fix-1130 Healthy/latestReady/API100/workeronly1; fullsettings/headv2/theme/frontend/job/grant preserved. Liveprovider validation2calls vsdeploymentSmoke0. DirectNodeexec NOTRUN Azure404; immutableartifactproofPASS. Actual owner retry pending."
   },
-  "candidateSourceCommit": "61ec65e9059bc106cb257ab31db0b71968477846",
+  "candidateSourceCommit": "1f5fa13733bb7036a0e45c4076e9fefbcc0ed3a7",
   "latestDesignDecision": {
     "version": "G01.1 with mobile repair",
     "status": "APPROVED",
@@ -1207,10 +1243,26 @@
     "status": "DEPLOYED_PENDING_VERIFICATION",
     "sourceCommit": "61ec65e9059bc106cb257ab31db0b71968477846",
     "migrationCount": 50,
-    "apiRevision": "rooted-api--g03-homepage-r2-1128",
+    "apiRevision": "rooted-api--cwschema-fix-1130",
     "frontendRevision": "rooted-frontend-centralus--g03-homepage-r2-1128",
-    "pilotPublication": "Owner reports completed actual review/publication; read-only metadata verifies valid head/snapshot version1. Saved homepage flag=false, so public activation remains off.",
+    "pilotPublication": "PASS actual integrity-verified enabled publication/configurationv2; desktop/mobile/canonicalreader checked anonymously after owner publication",
     "evidence": "gates/G03/PRODUCTION-RELEASE.md",
-    "reviewInstructions": "gates/G03/PILOT-ADMIN-REVIEW.md"
+    "reviewInstructions": "gates/G03/PILOT-ADMIN-REVIEW.md",
+    "workerRevision": "rooted-worker--cwschema-fix-1130",
+    "lastMaintenanceSourceCommit": "1f5fa13733bb7036a0e45c4076e9fefbcc0ed3a7",
+    "activationEvidence": "gates/G03/PILOT-ACTIVATION-VERIFICATION-r2.md"
+  },
+  "activeIncident": {
+    "id": "cowriter-20261129",
+    "status": "R3_DEPLOYED_AWAITING_OWNER_RETRY",
+    "priority": "Owner requested repair before phase gates",
+    "branch": "fix/cowriter-upload-20261129",
+    "worktree": "C:/Users/tyler/Documents/Rooted_App_cowriter_fix_20261129",
+    "sourceCommit": "1f5fa13733bb7036a0e45c4076e9fefbcc0ed3a7",
+    "cause": "Earlier KJV packaging and worker compatibility repaired; actual full-dayHTTP400 specifically reproduced from unsupported nested oneOf response schema. Corrected request accepted by real provider.",
+    "evidence": "incidents/cowriter-20261129/RELEASE-HANDOFF-r3.md",
+    "additionalFinding": "Old worker nullable-response incompatibility was reproduced and resolved by separately reviewed same-artifact worker alignment; strict validation preserved.",
+    "actualOwnerRetry": "After R3 rollout retry NOT OBSERVED; existing confirmed conversation and dates preserved.",
+    "resolution": "Canonical KJV asset packaging fixed and background worker aligned to the same tested strict-response-compatible artifact. No live content/sessions/roles created for verification."
   }
 }

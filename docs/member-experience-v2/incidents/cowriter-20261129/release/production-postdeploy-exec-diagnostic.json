@@ -1,0 +1,11 @@
+{
+  "returncode": 1,
+  "runtimeCode": null,
+  "runtimeMarkerPresent": false,
+  "stdoutLength": 0,
+  "stderrLength": 2364,
+  "azureMissingReplica": false,
+  "azureConnectionError": false,
+  "webSocketHandshake404": true,
+  "failureBeforeRuntimeCode": true
+}

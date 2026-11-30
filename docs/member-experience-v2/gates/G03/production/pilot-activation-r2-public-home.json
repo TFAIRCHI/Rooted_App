@@ -1,0 +1,67 @@
+{
+  "schemaVersion": 1,
+  "church": {
+    "slug": "victory-bc",
+    "churchName": "Victory Baptist Church",
+    "timeZone": "America/New_York"
+  },
+  "theme": {
+    "mode": "light",
+    "tokens": {
+      "brand": "#266e2e",
+      "brandStrong": "#266e2e",
+      "accent": "#d38a1d",
+      "pageSurface": "#f1f8f3",
+      "panelSurface": "#fffefa",
+      "navSurface": "#142e3b",
+      "actionSurface": "#266e2e",
+      "focusRing": "#243e49",
+      "textOnBrand": "#ffffff",
+      "textOnSurface": "#243e49",
+      "border": "#8c8787"
+    },
+    "logoUrl": "/api/v1/public/churches/victory-bc/theme/logo/lockup",
+    "revisionId": "94e99470-b27d-446b-9124-22b7cbe6e2d1"
+  },
+  "homepage": {
+    "schemaVersion": 1,
+    "published": true,
+    "publicationVersion": 2,
+    "publishedAt": "2026-11-28T23:57:30.773Z",
+    "appearance": {
+      "schemaVersion": 1,
+      "template": "editorial",
+      "typeface": "editorial",
+      "welcome": {
+        "heading": "A faithful next step, every day.",
+        "body": ""
+      },
+      "orderedModules": []
+    },
+    "availability": {
+      "schemaVersion": 1,
+      "configurationVersion": 2,
+      "modules": {
+        "homepage": true,
+        "studyReader": false,
+        "games": false,
+        "rankings": false,
+        "groups": false,
+        "growth": false,
+        "insights": false,
+        "journeys": false,
+        "coWriter": false,
+        "community": false,
+        "memberAi": false
+      },
+      "games": {
+        "verse": false,
+        "knowledge": false,
+        "match": false,
+        "timeline": false,
+        "wordsearch": false,
+        "memory": false
+      }
+    }
+  }
+}

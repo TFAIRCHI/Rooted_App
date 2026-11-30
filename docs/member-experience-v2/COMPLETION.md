@@ -1,23 +1,23 @@
 # Completion report
 
-Updated UTC: 2026-11-28T23:53:39.500567+00:00
+Updated UTC: 2026-11-30T12:15:47.946097+00:00
 Current gate: G03 / DEPLOYED_PENDING_VERIFICATION
-Branch: initiative/member-v2-g03; candidate source 61ec65e9059bc106cb257ab31db0b71968477846; preserved snapshot 5a4a33f.
+Branch: fix/cowriter-upload-20261129; candidate source 1f5fa13733bb7036a0e45c4076e9fefbcc0ed3a7; preserved snapshot 5a4a33f.
 
-**Verified implementation: 23.6%; deployed completion: 20.0%; completed gates: 3/18.**
+**Verified implementation: 24.8%; deployed completion: 20.0%; completed gates: 3/18.**
 
 Design: G01.1 with mobile repair / APPROVED. G01.2 remains rejected and archived. See design/APPROVAL-G01.1-MOBILE.md.
 
 [Open Development Preview Center](https://rooted-together.com/admin/design-preview).
 
-Next exact action: Homepage settings: Start new draft if shown; Sections -> visibly check Enable the published homepage -> Save draft -> Preview/Load saved preview -> confirm review -> Publish reviewed homepage. Preserve current approved appearance. After actual enabled publication, perform one focused read-only activation verification, close G03 and begin G04.
+Next exact action: Owner clicks Retry failed draft step once in the existing CoWriter conversation; no re-upload or new plan. R3 is deployed/verified after actual provider400-to200 acceptance and strict-fixture three-private-draft flow. Await owner run result before priority-incident/G03 universal closure or G04 implementation.
 
 | Gate | Weight | Status | Verified criteria | Owner |
 |---|---:|---|---|---|
 | G00 | 4 | COMPLETE | 6/6 | DISCOVERY / ORCH / RELEASE. Read-only investigation before production changes. |
 | G01 | 10 | COMPLETE | 7/7 | HOME-UX / DESIGN-SYSTEM / ADMIN-UX / GAME-DIRECTOR, specialists + VISUAL-QA. |
 | G02 | 6 | COMPLETE | 5/5 | DATA / IDENTITY / SECURITY / RELEASE. Depends on G01 and resolved security/architecture decisions. |
-| G03 | 6 | DEPLOYED_PENDING_VERIFICATION | 3/5 | HOME-UX / ADMIN-UX / DESIGN-SYSTEM. |
+| G03 | 6 | DEPLOYED_PENDING_VERIFICATION | 4/5 | HOME-UX / ADMIN-UX / DESIGN-SYSTEM. |
 | G04 | 6 | NOT_STARTED | 0/5 | STUDY-UX / CONTENT. |
 | G05 | 8 | NOT_STARTED | 0/6 | IDENTITY / SCORING / GAME-DIRECTOR / ADMIN-UX / SECURITY. |
 | G06 | 5 | NOT_STARTED | 0/7 | VERSE |
@@ -33,7 +33,7 @@ Next exact action: Homepage settings: Start new draft if shown; Sections -> visi
 | G16 | 5 | NOT_STARTED | 0/5 | DATA / QA / SECURITY. |
 | G17 | 6 | NOT_STARTED | 0/6 | MEMBER-AI / THEOLOGY / ORCH / QA / RELEASE. |
 
-G00 and G01 are protected preview releases. G02 foundation is deployed and verified. G03 pilot activation requires an actual church administrator to review and publish the saved configuration. Rejected-preview artifacts cannot be promoted.
+G00 and G01 are protected preview releases. G02 foundation is deployed and verified. The real G03 pilot homepage publicationv2 is enabled and verified; gate closure is held for the current priority Co-Writer incident, not another homepage publication. Rejected-preview artifacts cannot be promoted.
 
 G01.1 mobile repair: DEPLOYED_VERIFIED; gates/G01/mobile-review/RELEASE.md.
 
@@ -62,18 +62,27 @@ Tests and verification:
 - G03 focused source checks: PASS integratedtypecheck; sixuniqueunitcasescovered; eightuniquePostgreSQL/runtimecasescovered withnamedfocusedrepairs; seeG03/TEST-EVIDENCE.md
 - G03 independent security: PASS independent final source61ec65e; queued replay/brandActivation/integrity findings closed. Source review only; execution attributed separately.
 - G03 browser: PASS fullactualadmin/contributor/memberguest workflow21.4sec; bothlayouts/fonts, restore/newreview, preservedreader/audioUI(no mediaGET),320/390/768/1440+200%reflow
-- G03 productionbuilds: PASS backendtag2c8816018 (50 exact packaged hashes) and frontendtag5bb64021c optimized production build; final source61ec65e. Azure promotion in progress, not yet credited.
+- G03 productionbuilds: PASS originalG03backendtag2/frontendtag5 builds/release. Maintenance sourcebf8380a canonicalizedScripture/alignedworker; current exactartifact/deploymentproof in incidents/cowriter-20261129.
 - G03 mobile final review: PASS VQ05 44px checkbox and VQ06 repair2: actual processed logo, Save bottom747.75 and Change logo44px at320/390x844/900; all upload/remove controls retained and reachable. Independent Chrome screenshots inspected; gates/G03/VISUAL-REVIEW-r1.md.
 - G03 exact artifact staging: PASS canonical049->050 preserved every original table state;50hashes,7forcedRLS, oldG02recovery, role/tenant guards, exacttag2/tag5 health; ORCH rehashed34sourceinputs zero mismatches. stage/CANDIDATE.json.
 - G03 supplemental viewports: PASS actual1280x800/1920x1080 public and editablebuilder captures independently inspected; Save bottom766.78 both; nohorizontaloverflow, samplekeyboardfocus3px/targets44. Initialstale1280disabledSave extension documented; requiredStartnewdraft visible.
 - G03 production attempt1: 050 normalmigrationPASS;50hashes/7forcedRLS/no publications. Both exactapp revisionsHealthy/latestReady/100%. Initialsmoke failedRQ01 extraAPIrobotsassertion; controllingbaselineHTMLnoindex/API401 unchanged. Recoveryinitiated underORCH instruction; not a verifiedfinalrelease.
 - G03 production release: PASS r2 exactimages Healthy/latestReady/100% both;50hashes/7forcedRLS; readinesscurrent/enforced; protectedHTMLno-store/noindex/API401/no-store, existingmarketing/church/reader200/audioSSRonly; canonicalpilotunpublished/futurefalse; no real admin publication.
-- G03 release preservation: PASS ORCH independently compared preflight/final snapshot: APIotherenv/frontendenv/worker/job unchanged; immutablegrant1/fingerprint unchanged. RQ01 checkoverreach corrected after verified G02 recovery, sameimages redeployed; no application repair or schema rollback.
+- G03 release preservation: PASS originalG03r2preservation. Subsequent reviewedmaintenanceupdatesAPI/workerimagesonly; fullremainingconfiguration/frontend/job/grants/currentv2 fingerprints preserved. Current incident/release/production-verification.json.
 - G03 owner sign-in followup: PASS owner confirms fresh sign-in succeeded. Existing identity mismatch diagnosis preserved; no auth changes or role changes.
 - G03 owner publication: Owner reports actual save/review/publication. Read-only runtime at23:52:27Z verifies head1 + matching snapshot1, pure snapshot integrityPASS, strict pilot/globaltrue, but published configuration homepage=false. No private sessions/actors queried; actual publication succeeded with visibility off.
-- G03 pilot activation: NOT ACCEPTED: actual anonymousAPI200/no-store returns homepagefalse/version0/nullappearance because saved flagfalse. Chrome1440/390/320 fallback inspected;3 canonicalreaders200/audioSSRonly, nooverflow. G03/PILOT-ACTIVATION-VERIFICATION.md and PUBLICATION-DIAGNOSIS-r1.md.
+- G03 pilot activation: PASS actual publicenabledv2/config2, canonicaltheme94e99470..., title/name/logo/footer,1440/390/320 nooverflow andcanonicalreader200/audioSSRonly; independentG03PILOT-ACTIVATION-VERIFICATION-r2.md. EarlierOffpublication evidence preserved, notoverwritten.
 - G04 translation confirmation: Pending owner confirmation of Bible edition for reference pane/share cards; existingKJV1769 proposed. No G04 implementation or new Scripture activation.
+- CoWriter incident source: PASS exact production error and newline-only asset mismatch established;3 actualcopierregressions+2 resolver/source tests+1 comprehensive PGworkflow case; backendbuild/50packagedhashes/toolinglint+independentsourceSECURITY. Exactimagestage/production pending.
+- CoWriter incident stage: PASS exactbackend2a428 onfreshloopbackDB canonical001-050;152sourcehashes independentlymatched; purepackagedresolver/workflowpreparePASS. ActualChromePDFextract/POST200/three-dayfixtureplan/reload/3privateunapprovedunpublisheddrafts andfreshsame-runreopenPASS;QA-HANDOFF.md. Twoharnessfixturecorrections preserved; no appsourcechanges.
+- CoWriter API production: PASS exactacceptedregistrybff54436/APIrevisioncw-kjv-fix-1129 Healthy/latestReady/100; immutableartifactKJVhash/purepreparePASSoffline, productionpublicDTO/theme/auth/protection/readersunchanged. DirectproductionNodeexecNOTRUN dueAzureWebSocket404beforecode; no falseactual-runtimeclaim.
+- CoWriter worker compatibility: PASS exactoldworker48assetimageschema rejectsvalidnullableoutput, acceptedcandidateaccepts;4strictwire/source/date/AzuremockregressionsPASS. Independent76old/83candidatecompiledhashreview+workerentrypoint/provider/jobclaimingpreservation; separateexplicitworkerGO andactualproductionhealth verified.
+- CoWriter incident production: PASS APIcw-kjv-fix-1129 and workercw-compat-fix-1129 exactsameacceptedbff54436, actualhealthy/latestReady/API100%/workeronly1,0technicalcrashmarkers; allruntimeconfiguration/roles/grant/frontend/job/snapshotv2 unchanged. No directNodeexec afterrollout (Azureconsole404); immutableimage/nooverridingmountproof+artifactfunctionsPASS. No paidtestproviders or livecontentwrites; ownerretryNOTOBSERVED.
+- CoWriter actual owner retry: Owner reportsplanningPASS withcorrect3dates butcomplete-dayHTTP400; incident reopened. Fixture results are not live-provider proof. R3 bounded actual provider schema validation planned, no owner notes or production records used.
+- CoWriter R3 provider: Actualexistingprovider probe1HTTP400 invalid_json_schema/oneOf notpermitted atcontent.distribution.anyOf[0]; probe2correctedrequestHTTP200 intentionallyincomplete at32outputtoken cap,1423input+32output usage. Exactly2syntheticcalls,storefalse,no churchdata/DBwrites. Final source emits same accepted schema/input/instructions; no extra provider calls.
+- CoWriter R3 preflight: PASS7unitcases,backendtypecheck/targetedlint,1comprehensivePGworkflow,independentSECURITYr3 afterobjectguardrepair1, finalimage944tag2 exact50canonicalmigrations/KJV/cachedschemaadapter,153frozenhashes matched, actualChrome strictfixturePDF/3privatedraft/reloadPASS. Productionpromotion inprogress, no success precredited.
+- CoWriter R3 production: PASS exact5b4a274b image on API+workercwschema-fix-1130 Healthy/latestReady/API100/workeronly1; fullsettings/headv2/theme/frontend/job/grant preserved. Liveprovider validation2calls vsdeploymentSmoke0. DirectNodeexec NOTRUN Azure404; immutableartifactproofPASS. Actual owner retry pending.
 
-Release evidence: gates/G00/RELEASE.md, gates/G01/RELEASE.md, gates/G01/rollback/RELEASE.md, gates/G01/mobile-review/RELEASE.md, gates/G02/r3/PRODUCTION-RELEASE.md and the current G03 release evidence. Historical entries are retained; completion.json and START_HERE.md control restart.
+Release evidence: gates/G00/RELEASE.md, gates/G01/RELEASE.md, gates/G01/rollback/RELEASE.md, gates/G01/mobile-review/RELEASE.md, gates/G02/r3/PRODUCTION-RELEASE.md, gates/G03 and incidents/cowriter-20261129/RELEASE-HANDOFF.md. Historical entries are retained; completion.json and START_HERE.md control restart.
 
 Remaining: G03-G17 acceptance and verified releases; D010 staging equivalent is approved; downstream brand/translation/privacy/permission decisions remain explicit. No scope waived or denominator changed.

@@ -1,0 +1,7 @@
+{
+  "image": "rootedtogethercr-dudpd0aebzeqewa2.azurecr.io/rooted-backend@sha256:5b4a274bd52fa060539008ce2d9510972e162655d56c4003aa868757cd6477a5",
+  "latest": "rooted-api--cwschema-fix-1130",
+  "ready": "rooted-api--cw-kjv-fix-1129",
+  "updatedAtUtc": "2026-11-30T04:54:52.677250+00:00",
+  "mutation": "API image and revision suffix only; no env/migration/worker/frontend/job writes"
+}

@@ -1,0 +1,55 @@
+{
+  "startedAtUtc": "2026-11-30T04:23:57.580Z",
+  "mode": "signed out read only; no media/provider or source/study/session content inspected",
+  "protectedHtml": {
+    "status": 200,
+    "noStore": true,
+    "noIndex": true
+  },
+  "protectedApi": {
+    "status": 401,
+    "noStore": true
+  },
+  "authOptions": "unchanged",
+  "publicHomepage": {
+    "status": 200,
+    "dtoSha256": "09a6f6990d454a6de511cd6cbbbb7e6d3e2141c3161493127a72ddb15e7939ca",
+    "slug": "victory-bc",
+    "themeRevisionId": "94e99470-b27d-446b-9124-22b7cbe6e2d1",
+    "published": true,
+    "publicationVersion": 2,
+    "availability": {
+      "schemaVersion": 1,
+      "configurationVersion": 2,
+      "modules": {
+        "homepage": true,
+        "studyReader": false,
+        "games": false,
+        "rankings": false,
+        "groups": false,
+        "growth": false,
+        "insights": false,
+        "journeys": false,
+        "coWriter": false,
+        "community": false,
+        "memberAi": false
+      },
+      "games": {
+        "verse": false,
+        "knowledge": false,
+        "match": false,
+        "timeline": false,
+        "wordsearch": false,
+        "memory": false
+      }
+    }
+  },
+  "/": 200,
+  "/c/victory-bc": 200,
+  "publicStudies": {
+    "status": 200,
+    "bodyInspected": false
+  },
+  "status": "PASS",
+  "endedAtUtc": "2026-11-30T04:24:01.020Z"
+}

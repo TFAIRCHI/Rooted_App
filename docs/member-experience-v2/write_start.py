@@ -6,17 +6,27 @@ current=next(g for g in ledger['gates'] if g['id']==ledger['currentGate'])
 production=ledger.get('homepageProduction')
 production_summary=(f"G03 homepage builder {production['status']}; migration050 and exact API/frontend artifacts verified. Real pilot publication: {production['pilotPublication']}. Read gates/G03/PRODUCTION-RELEASE.md for deployment/recovery evidence." if production else "G02 foundation API/frontend g02-foundation-1128, migration049 verified, all new modules OFF, approved G01.1 mobile preview retained. Read gates/G02/r3/PRODUCTION-RELEASE.md for immutable digests/recovery.")
 production_summary=ledger.get('productionTransition',production_summary)
+incident=ledger.get('activeIncident')
+incident_summary=(f"\nPriority maintenance record: {incident['id']} / {incident['status']}; {incident['worktree']} / {incident['branch']}; source {incident['sourceCommit']}. Evidence: {incident['evidence']}. Follow the next action below before dependent gate work.\n" if incident else '')
+g03_complete=next(g for g in ledger['gates'] if g['id']=='G03')['status']=='COMPLETE'
+dependency_summary=('G03 is COMPLETE after actual enabled publicationv2 and final maintenance verification. G04 is next; use gates/G04/RESUME-r4.md and fresh scoped role packets. Bible edition/rights confirmation controls new reference text and share activation; browser-local progress is the explicit master default. No G04 implementation was performed during the owner-prioritized Co-Writer incident.' if g03_complete else 'G02 is COMPLETE. G04 implementation waits for G03 completion, including real pilot administrator publication.')
+source_summary=('Current verified maintenance source: C:/Users/tyler/Documents/Rooted_App_cowriter_fix_20261129 / fix/cowriter-upload-20261129 / bf8380a. Create the next G04 isolated worktree from the final committed maintenance context, preserving all current documents; do not start from an older G03 runtime. Archived G03 source context: C:/Users/tyler/Documents/Rooted_App_member_v2_g03.' if g03_complete else 'Gate G03 isolated implementation worktree C:/Users/tyler/Documents/Rooted_App_member_v2_g03; archived G00-G02 initiative worktree C:/Users/tyler/Documents/Rooted_App_member_v2_g00.')
+if incident:
+    source_summary=f"Current maintenance context: {incident['worktree']} / {incident['branch']}; follow its exact current candidate/release evidence. Archived G03 context: C:/Users/tyler/Documents/Rooted_App_member_v2_g03. The next gate uses a fresh worktree from the final committed maintenance context."
+if not g03_complete and next(g for g in ledger['gates'] if g['id']=='G03').get('pilotEnabled'):
+    dependency_summary='G03 actual homepage publicationv2 is enabled and independently verified. Its universal acceptance is held for the current Co-Writer incident; no repeat homepage review/publication is required. G04 implementation remains held during this priority repair.'
 text=f"""# Resume initiative
 
 Current gate: {current['id']} {current['status']}. Progress {ledger['verifiedImplementationPercent']}% verified / {ledger['deployedCompletionPercent']}% deployed, {ledger['deploymentCount']}/18 gates. Fixed18-gate/109-criterion denominator unchanged.
+{incident_summary}
 
 Design decision: {ledger.get('latestDesignDecision',{}).get('version')} / {ledger.get('latestDesignDecision',{}).get('status')}; see design/APPROVAL-G01.1-MOBILE.md. Owner approved retained G01.1 plus mobile repair and requests remaining gates. G01.2 remains rejected/archived; do not reintroduce it. Current production: {production_summary}
 
 Next: {ledger['nextAction']}
 
-Read completion.json, DECISIONS.md, contracts/homepage-v1.md, G03 own immutable task packet and G02r3 verified release for recovery. Images containing rejected G01.2 are invalid for promotion. The G03 candidate retains the approved preview and independently reviewed foundation. D010 explicitly approved in gates/G02/r3/STAGING-APPROVAL.md; do not request repeat confirmation. Promote only the final independently accepted G03 artifact pair recorded in its stage manifest. G02 is COMPLETE. G04 implementation waits for G03 completion, including real pilot administrator publication. Unresolved policies apply only to their dependent gates; defaults explicitly permitted in master may be used and documented.
+Read completion.json, DECISIONS.md, the current gate's scoped packet and applicable contracts. Images containing rejected G01.2 are invalid for promotion. D010 explicitly approved in gates/G02/r3/STAGING-APPROVAL.md; do not request repeat confirmation. Current artifact identities and recovery targets are in the maintenance release handoff. {dependency_summary} Unresolved policies apply only to their dependent gates; defaults explicitly permitted in master may be used and documented.
 
-Gate G03 isolated implementation worktree C:/Users/tyler/Documents/Rooted_App_member_v2_g03; archived G00-G02 initiative worktree C:/Users/tyler/Documents/Rooted_App_member_v2_g00; main dirty source preserved; mirror docs only. Specialist isolation and bounded tests mandatory. Reuse verified unchanged-source baseline results; record exact new artifact smoke. Local synthetic fixture authorization is not production owner sign-in proof. Existing MFA, platform grant, roles, worker/providers and member data preserved. No new paid resources without authorization.
+{source_summary} Main dirty source is preserved; mirror docs only. Specialist isolation and bounded tests mandatory. Reuse verified unchanged-source baseline results; record exact new artifact smoke. Local synthetic fixture authorization is not production owner sign-in proof. Existing MFA, platform grant, roles, provider configuration and member data protections are preserved; the worker image alignment is explicitly reviewed in the incident r2 packet. No new paid resources without authorization.
 """
 (root/'START_HERE.md').write_text(text,encoding='utf-8')
 print('Wrote current restart packet')

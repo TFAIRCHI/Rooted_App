@@ -1,0 +1,50 @@
+{
+  "checkedAtUtc": "2026-11-30T12:11:16.766963+00:00",
+  "apps": {
+    "rooted-api": {
+      "templateExceptImageRevisionHash": "fe06ebfb889aabfd79fa4795443eb5b83ceeefa97c61707b4e374636ff9924e5",
+      "configurationHash": "5a2ba5888ff9e77aa8c46e49cb84d84a70fe92d1130b7628eb30b31a62e7cd81",
+      "identityHash": "7fb36d764cf7495bac13d9bc3106e2c289f84e7f64aba9c4402a543ccdefc4ee",
+      "envHash": "5a6630955041cc03a13fde57c624ae8b7582fd35138073f71b2ad1d766d89876",
+      "command": [],
+      "args": [],
+      "scale": {
+        "cooldownPeriod": 300,
+        "maxReplicas": 1,
+        "minReplicas": 1,
+        "pollingInterval": 30,
+        "rules": [
+          {
+            "http": {
+              "metadata": {
+                "concurrentRequests": "10"
+              }
+            },
+            "name": "http-scaler"
+          }
+        ]
+      },
+      "activeRevisionsMode": "Single"
+    },
+    "rooted-worker": {
+      "templateExceptImageRevisionHash": "c2981a5bf1c7ceade05c20c4f2a3479c83b2e8fe6f70daa65766c5e598072fec",
+      "configurationHash": "4a4c40ee5313815b225cab39002e44925f2e642551590152c4c9901a8532a197",
+      "identityHash": "6adf5bf919734d2a19d0deee7e3f797f6be7bb2f70bf15f55c6351adc8e69d86",
+      "envHash": "df460e786126319615104cc5387841e31b9432cdc437b8ca8aa2534ceaec5600",
+      "command": [
+        "node"
+      ],
+      "args": [
+        "dist/src/workers/worker.js"
+      ],
+      "scale": {
+        "cooldownPeriod": 300,
+        "maxReplicas": 1,
+        "minReplicas": 1,
+        "pollingInterval": 30,
+        "rules": null
+      },
+      "activeRevisionsMode": "Single"
+    }
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "checkedAtUtc": "2026-11-30T04:23:40.284136+00:00",
+  "proof": "Azure revision immutable image binding plus offline exact-artifact execution; direct remote Node execution NOT RUN due Azure WebSocket404",
+  "apps": {
+    "rooted-api": {
+      "latest": "rooted-api--cw-kjv-fix-1129",
+      "ready": "rooted-api--cw-kjv-fix-1129",
+      "image": "rootedtogethercr-dudpd0aebzeqewa2.azurecr.io/rooted-backend@sha256:bff5443679c4270dfa51848eaf75c35eae23978c9395328a0c6f7b42705b0ec2",
+      "volumeMountPaths": [],
+      "scriptureOrParentMountOverride": false
+    },
+    "rooted-worker": {
+      "latest": "rooted-worker--cw-compat-fix-1129",
+      "ready": "rooted-worker--cw-compat-fix-1129",
+      "image": "rootedtogethercr-dudpd0aebzeqewa2.azurecr.io/rooted-backend@sha256:bff5443679c4270dfa51848eaf75c35eae23978c9395328a0c6f7b42705b0ec2",
+      "volumeMountPaths": [],
+      "scriptureOrParentMountOverride": false
+    }
+  }
+}

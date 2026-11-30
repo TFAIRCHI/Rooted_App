@@ -1,0 +1,38 @@
+{
+  "checkedAtUtc": "2026-11-30T12:11:45.699267+00:00",
+  "proof": "Azure revision immutable image binding plus offline exact-artifact execution; R3 direct remote Node execution NOT RUN; previous Azure console WebSocket404 transport limitation",
+  "apps": {
+    "rooted-api": {
+      "latest": "rooted-api--cwschema-fix-1130",
+      "ready": "rooted-api--cwschema-fix-1130",
+      "image": "rootedtogethercr-dudpd0aebzeqewa2.azurecr.io/rooted-backend@sha256:5b4a274bd52fa060539008ce2d9510972e162655d56c4003aa868757cd6477a5",
+      "volumeMountPaths": [],
+      "scriptureOrParentMountOverride": false,
+      "healthProbePaths": [
+        {
+          "path": "/health/live",
+          "port": 4000,
+          "type": "Liveness"
+        },
+        {
+          "path": "/health/ready",
+          "port": 4000,
+          "type": "Readiness"
+        },
+        {
+          "path": null,
+          "port": null,
+          "type": "Startup"
+        }
+      ]
+    },
+    "rooted-worker": {
+      "latest": "rooted-worker--cwschema-fix-1130",
+      "ready": "rooted-worker--cwschema-fix-1130",
+      "image": "rootedtogethercr-dudpd0aebzeqewa2.azurecr.io/rooted-backend@sha256:5b4a274bd52fa060539008ce2d9510972e162655d56c4003aa868757cd6477a5",
+      "volumeMountPaths": [],
+      "scriptureOrParentMountOverride": false,
+      "healthProbePaths": []
+    }
+  }
+}

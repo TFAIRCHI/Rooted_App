@@ -1,5 +1,7 @@
 # G03 production RELEASE handoff
 
+Current gate status: DEPLOYED_PENDING_VERIFICATION for the priority CoWriter R3 owner retry; see RELEASE.md, PILOT-ACTIVATION-VERIFICATION-r2.md and the maintenance incident handoff. Original deployment-stage handoff below is historical, with its then-pending publication state.
+
 **DEPLOYED_PENDING_VERIFICATION**. Actual production deployment and corrected mandatory smoke PASS; initial actual pilot-administrator review/publication remains NOT RUN. ORCH owns final publication verification, control ledger and commit.
 
 Review builder: https://rooted-together.com/settings/homepage?church=b14cd0e5-bb63-45ae-90eb-bdd2e14c0b7e . Actual authenticated Victory administrator must review saved configuration, save/preview, explicitly confirm exact review and publish through UI. Read-only authorized subjectset permission discovery returned active membershiptrue/admin markertrue/contributor authoringfalse; it is not an authenticated human action or role grant. No new generic deployment approval is needed.

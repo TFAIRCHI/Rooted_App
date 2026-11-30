@@ -1,0 +1,7 @@
+{
+  "image": "rootedtogethercr-dudpd0aebzeqewa2.azurecr.io/rooted-backend@sha256:bff5443679c4270dfa51848eaf75c35eae23978c9395328a0c6f7b42705b0ec2",
+  "latest": "rooted-worker--cw-compat-fix-1129",
+  "ready": "rooted-worker--ux-migration-1122",
+  "updatedAtUtc": "2026-11-30T04:23:33.542484+00:00",
+  "mutation": "worker image and revision suffix only; same accepted API artifact; no env/command/scale/identity changes"
+}

@@ -1,0 +1,36 @@
+import assert from 'node:assert/strict';
+import {readFile,readdir,writeFile} from 'node:fs/promises';
+import {createHash} from 'node:crypto';
+import {resolveKjv} from '/app/backend/dist/src/integrations/kjv.js';
+import {prepareWorkflowRequest,azureWorkflowSchema,WorkflowModel} from '/app/backend/dist/src/integrations/study-workflow.js';
+import {workflowFixtureFetch} from '/app/backend/dist/src/testing/workflow-model.js';
+const hash=x=>createHash('sha256').update(x).digest('hex');
+const expected=JSON.parse(await readFile('/release/checksums.json','utf8')).migrations;
+const files=(await readdir('/app/backend/dist/migrations')).filter(x=>x.endsWith('.sql')).sort();
+assert.equal(files.length,50);assert.equal(expected.length,50);
+const migrations=[];
+for(const name of files){const sha256=hash(await readFile('/app/backend/dist/migrations/'+name));assert.equal(sha256,expected.find(x=>x.name===name)?.sha256);migrations.push({name,sha256});}
+const kjvSha256=hash(await readFile('/app/backend/dist/scripture/kjv-1769-vpl.txt'));
+assert.equal(kjvSha256,'7f46250da578d6256d195475c4c94b3909665fc7712efaf1989a58c38bf3c69e');
+const reading=resolveKjv('John 3:16');assert.equal(reading.verses.length,1);assert.match(reading.verses[0].text,/For God so loved the world/);
+const prepared=prepareWorkflowRequest({kind:'plan',task:'Create three studies from this fictional source',sourceId:'30000000-0000-4000-8000-000000000001',sourceText:'Fictional teaching fixture on John 3:16.',allowedReferences:['John 3:16'],profile:'Adult fixture',timeZone:'America/New_York',referenceSunday:'2026-11-29',plan:null,date:null,history:[]});
+assert.equal(prepared.input.scriptureContext[0].reference,'John 3:16');assert.ok(prepared.input.scriptureContext[0].text.includes(reading.verses[0].text));
+const report={status:'PASS',kjvSha256,migrations,resolveKjvJohn316:true,prepareWorkflowRequest:true,providerCalls:0};
+const hasOneOf=node=>!!node&&typeof node==='object'&&(Object.hasOwn(node,'oneOf')||Object.values(node).some(hasOneOf));
+const base={kind:'day',task:'Write a synthetic study',sourceId:'30000000-0000-4000-8000-000000000001',sourceText:'Synthetic John 3:16 outline.',allowedReferences:['John 3:16'],profile:'Adults',timeZone:'America/New_York',referenceSunday:'2026-11-29',plan:null,date:'2026-11-30',history:[]};
+for(const variant of [{},{quizRequested:true},{matchingRequested:true}])assert.equal(hasOneOf(prepareWorkflowRequest({...base,...variant}).schema),false);
+const cached=prepareWorkflowRequest(base),distribution=cached.schema.properties.content.properties.distribution.anyOf[0];
+distribution.oneOf=distribution.anyOf;delete distribution.anyOf;assert.equal(hasOneOf(cached.schema),true);
+const before=JSON.stringify(cached);let fixtureCalls=0;
+const model=new WorkflowModel({provider:'azure',baseUrl:'https://fixture.openai.azure.com/openai/v1',apiKey:'fixture-not-a-credential',model:'fixture',fetch:async(url,init)=>{
+ fixtureCalls++;const body=JSON.parse(init.body);assert.equal(hasOneOf(body.text.format.schema),false);assert.deepEqual(JSON.parse(body.input[0].content[0].text),cached.input);assert.equal(body.store,false);assert.deepEqual(body.tools,[]);return workflowFixtureFetch(url,init);
+}});
+const result=await model.generate(cached);assert.equal(result.value.date,base.date);assert.equal(fixtureCalls,1);assert.equal(JSON.stringify(cached),before);
+const untyped=mode=>({properties:{mode:{const:mode}},required:['mode'],additionalProperties:false});
+assert.throws(()=>azureWorkflowSchema({oneOf:[untyped('a'),untyped('b')]}),/response format/);
+Object.assign(report,{allThreeFreshDaySchemaVariantsNoOneOf:true,cachedPreparedSchemaAdaptedAtSubmission:true,cachedInputAndSchemaUnchanged:true,untypedUnionFailsClosed:true,syntheticFixtureFetchCalls:fixtureCalls,externalProviderCalls:0});
+const accepted=JSON.parse(await readFile('/provider/fixed-request.json','utf8'));
+const acceptedInput=JSON.parse(accepted.input[0].content[0].text);
+assert.deepEqual(prepareWorkflowRequest(acceptedInput).schema,accepted.text.format.schema);
+report.finalArtifactSchemaEqualsActualAcceptedProviderProbe=true;
+await writeFile('/release/artifact-verification.json',JSON.stringify(report,null,2));console.log(JSON.stringify(report));

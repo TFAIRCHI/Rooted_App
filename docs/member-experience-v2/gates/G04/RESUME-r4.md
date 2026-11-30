@@ -1,0 +1,9 @@
+# G04 resume packet r4 — planning only
+
+Supersedes r3 baseline/status after the owner reported a further actual full-dayHTTP400. G03 public homepagev2 is enabled and independently verified, but universal acceptance remains held for the priority CoWriter owner retry after R3. No G04 source implementation has begun. Do not repeat homepage publication or infer a successful owner study run from fixtures.
+
+Current source1f5fa13733bb7036a0e45c4076e9fefbcc0ed3a7 on fix/cowriter-upload-20261129; API+worker cwschema-fix-1130 share registry5b4a274bd52fa060539008ce2d9510972e162655d56c4003aa868757cd6477a5. The owner now uses Retry failed draft step in the existing run. New reference/share activation still requires the unrecorded D003 Bible edition/rights confirmation. Browser-local progress is the explicit master default; cross-device/private data remains policy-gated.
+
+After priority-case/G03 acceptance, create a fresh isolated G04 context from the final committed maintenance worktree. Preserve canonical Scripture packaging and the strict tagged-union/cached-request wire adapter. Read own roles, RESEARCH-r2/HANDOFF-r2, master8.3/G04, retained G01.1/mobile references and applicable contracts. Issue exact-file immutable role packets before code. Reuse existing discovery and verified unchanged baselines.
+
+Actual published config remains homepage=true/studyReader=false; implemented registry homepage only. No silent new flag enable, unreviewed configuration, live test content, provider/budget change or new resource. Existing tenant timezone/text/canonical URLs/roles/MFA remain authoritative. Prior r3 research planning guidance applies except its superseded completion/source assumptions. All50 migrations remain immutable; maintenance ran none. Live audio GET may synthesize on cachemiss, so verify cached metadata or use playable isolated fixtures before media tests.

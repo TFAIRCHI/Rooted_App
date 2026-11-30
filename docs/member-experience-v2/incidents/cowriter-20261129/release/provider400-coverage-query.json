@@ -1,0 +1,1 @@
+{"query":"ContainerAppConsoleLogs_CL | where TimeGenerated > ago(2d) | where ContainerAppName_s in ('rooted-api','rooted-worker') | summarize count(), earliest=min(TimeGenerated), latest=max(TimeGenerated) by ContainerAppName_s, RevisionName_s"}

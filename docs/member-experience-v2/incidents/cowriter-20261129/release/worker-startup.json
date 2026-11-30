@@ -1,0 +1,39 @@
+{
+  "checkedAtUtc": "2026-11-30T04:23:49.979434+00:00",
+  "image": "rootedtogethercr-dudpd0aebzeqewa2.azurecr.io/rooted-backend@sha256:bff5443679c4270dfa51848eaf75c35eae23978c9395328a0c6f7b42705b0ec2",
+  "templateExceptImageRevisionHash": "c2981a5bf1c7ceade05c20c4f2a3479c83b2e8fe6f70daa65766c5e598072fec",
+  "configurationHash": "4a4c40ee5313815b225cab39002e44925f2e642551590152c4c9901a8532a197",
+  "identityHash": "6adf5bf919734d2a19d0deee7e3f797f6be7bb2f70bf15f55c6351adc8e69d86",
+  "envHash": "df460e786126319615104cc5387841e31b9432cdc437b8ca8aa2534ceaec5600",
+  "command": [
+    "node"
+  ],
+  "args": [
+    "dist/src/workers/worker.js"
+  ],
+  "scale": {
+    "cooldownPeriod": 300,
+    "maxReplicas": 1,
+    "minReplicas": 1,
+    "pollingInterval": 30,
+    "rules": null
+  },
+  "latest": "rooted-worker--cw-compat-fix-1129",
+  "ready": "rooted-worker--ux-migration-1122",
+  "revisions": [
+    {
+      "active": true,
+      "health": "Healthy",
+      "name": "rooted-worker--ux-migration-1122",
+      "replicas": 1,
+      "running": "RunningAtMaxScale"
+    },
+    {
+      "active": true,
+      "health": "Healthy",
+      "name": "rooted-worker--cw-compat-fix-1129",
+      "replicas": 1,
+      "running": "RunningAtMaxScale"
+    }
+  ]
+}

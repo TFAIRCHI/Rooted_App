@@ -1,0 +1,23 @@
+{
+  "checkedAtUtc": "2026-11-30T04:21:07.741750+00:00",
+  "apiImageRollout": "PASS",
+  "acceptedArtifact": {
+    "sourceFreeze": "bf8380abdfe3f9ef063920c25ee46461cdc29f53",
+    "localImageId": "sha256:2a428ae27b6ca371dd8ed2edb00baa3d7992bbc556797d971de820c315a3f018",
+    "tag": "rooted-backend:fix-kjv-corpus-20261129-1",
+    "registryDigest": "sha256:bff5443679c4270dfa51848eaf75c35eae23978c9395328a0c6f7b42705b0ec2",
+    "image": "rootedtogethercr-dudpd0aebzeqewa2.azurecr.io/rooted-backend@sha256:bff5443679c4270dfa51848eaf75c35eae23978c9395328a0c6f7b42705b0ec2",
+    "pushedAtUtc": "2026-11-30T04:13:36.408418+00:00"
+  },
+  "healthyLatestReady100Percent": true,
+  "apiEnvironmentUnchanged": true,
+  "publicSmokeAndExactDtoTheme": "PASS",
+  "fiftyPackagedMigrationHashesExactArtifact": "PASS",
+  "pureKjvAndPrepareWorkflowRequestExactArtifactOffline": "PASS",
+  "pureFunctionsDirectProductionExec": "NOT RUN; Azure WebSocket handshake404 before Node executes",
+  "productionHeadSnapshotDirectPostdeployExec": "NOT RUN; public DTO fingerprint unchanged",
+  "productionNormalMigrationRuns": 0,
+  "productionWorkflowProviderTestCalls": 0,
+  "workerCompatibility": "r2 same accepted image alignment DEPLOYMENT_VERIFIED; see production-verification.json",
+  "actualOwnerRetry": "PENDING"
+}

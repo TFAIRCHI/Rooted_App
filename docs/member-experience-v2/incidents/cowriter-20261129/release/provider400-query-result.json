@@ -1,0 +1,54 @@
+{
+  "tables": [
+    {
+      "columns": [
+        {
+          "name": "TimeGenerated",
+          "type": "datetime"
+        },
+        {
+          "name": "ContainerAppName_s",
+          "type": "string"
+        },
+        {
+          "name": "RevisionName_s",
+          "type": "string"
+        },
+        {
+          "name": "requestId",
+          "type": "string"
+        },
+        {
+          "name": "errorCode",
+          "type": "string"
+        },
+        {
+          "name": "nestedErrorCode",
+          "type": "string"
+        },
+        {
+          "name": "errorType",
+          "type": "string"
+        },
+        {
+          "name": "isProviderHttp400",
+          "type": "bool"
+        },
+        {
+          "name": "sourceFrames",
+          "type": "dynamic"
+        },
+        {
+          "name": "logKeys",
+          "type": "dynamic"
+        },
+        {
+          "name": "errorKeys",
+          "type": "dynamic"
+        }
+      ],
+      "name": "PrimaryResult",
+      "rows": []
+    }
+  ]
+}

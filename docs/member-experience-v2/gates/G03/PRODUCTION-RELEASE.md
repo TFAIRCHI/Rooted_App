@@ -1,6 +1,6 @@
 # G03 production promotion evidence
 
-Status: **DEPLOYED_PENDING_VERIFICATION**. Final same-artifact production release verification PASS; no actual pilot administrator review/publication claimed. Sole RELEASE Azure/schema writer acted under ORCH explicit GO, temporary hold/renewed GO, recovery instruction and explicit r2 redeploy GO. Application source remains 61ec65e9059bc106cb257ab31db0b71968477846; later HEAD commits are documentation only. RELEASE edited only G03 production scripts/evidence and release reports, with no commit or control-ledger edit.
+Current status: **DEPLOYED_PENDING_VERIFICATION** for the actual CoWriter R3 retry after observed full-dayHTTP400. Homepagev2 activation is verified; the R3 format repair is deployed/verified, but owner retry remains unobserved. Earlier closure below is a superseded intermediate checkpoint. Following chronological evidence originally recorded DEPLOYED_PENDING_VERIFICATION; actual pilot publication had not yet occurred at that checkpoint. Sole RELEASE Azure/schema writer acted under ORCH explicit GO, temporary hold/renewed GO, recovery instruction and explicit r2 redeploy GO. Application source remains 61ec65e9059bc106cb257ab31db0b71968477846; later HEAD commits are documentation only. RELEASE edited only G03 production scripts/evidence and release reports, with no commit or control-ledger edit.
 
 The accepted local backend tag2 image c88160180c9a74ebc8eda574fd4911be1a09d21202a4e836fb30267eca90486f and frontend tag5 image bb64021ca8fa85037b66874bda5fd2b89b2b9ab83da1b1c697852d76a4e7dec3 independently matched stage/CANDIDATE.json. All34 source-byte hashes matched. Same artifacts were tagged/pushed without rebuild: backend registry sha256:92988a9e5248582750cc4a5c524101ed6cfa584ea37128d38435b099fde69962; frontend sha256:3fdd3c0c2928e4cadcc1baea9cd2dc275d4b2115aba1a5b8b5727688dccffda8. artifacts.json and component push logs retain proof.
 
@@ -31,3 +31,11 @@ Current recovery remains exact G02 image digests above; disableflag/emptyallowli
 ## Owner publication follow-up
 
 Owner subsequently confirmed successful sign-in and actual save/review/publication. At23:52:27.902Z, read-only runtime verification established a valid version1 head-selected snapshot created23:48:12.018Z, with homepage=false in the published configuration. Production deployment remains verified, but public pilot activation remains off. See PUBLICATION-DIAGNOSIS-r1.md and PILOT-ACTIVATION-VERIFICATION.md. No application defect or configuration override is inferred; a new actual administrator save/review/publication with the checkbox checked is required, followed by focused activation verification.
+
+
+## Final G03 closure
+
+Subsequent actual publication/configuration version2 enables the homepage. Independent PILOT-ACTIVATION-VERIFICATION-r2.md verifies live canonical branding/theme, metadata/footer,1440/390/320 rendered screens and canonicalreader200/audioSSRwithoutmediaGET. Priority Co-Writer maintenance is accepted in incidents/cowriter-20261129/RESOLUTION.md; same tested API/worker artifact deployed and preserved the exact current homepage snapshot/theme. G03 is COMPLETE, with historical failed/pending entries retained as chronological evidence. No G04 implementation was performed during this priority incident.
+
+
+R3 latest checkpoint: owner reached valid three-day planning but full-day providerHTTP400. Actual rejection reproduced from unsupported oneOf; corrected request accepted. Source1f5fa137/same5b4a274b deployed to API+worker cwschema-fix-1130 and verified. Publichomepagev2 remains accepted; universal acceptance stays reopened until owner Retry outcome. Prior closure notes are intermediate history, not current status. No repeat homepage publication or new G04 code.

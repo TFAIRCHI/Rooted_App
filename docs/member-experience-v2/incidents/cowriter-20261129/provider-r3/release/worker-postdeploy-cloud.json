@@ -1,0 +1,105 @@
+{
+  "checkedAtUtc": "2026-11-30T12:12:02.187593+00:00",
+  "mode": "read-only existing Azure resources",
+  "rooted-api": {
+    "image": "rootedtogethercr-dudpd0aebzeqewa2.azurecr.io/rooted-backend@sha256:5b4a274bd52fa060539008ce2d9510972e162655d56c4003aa868757cd6477a5",
+    "latest": "rooted-api--cwschema-fix-1130",
+    "ready": "rooted-api--cwschema-fix-1130",
+    "traffic": [
+      {
+        "latestRevision": true,
+        "weight": 100
+      }
+    ],
+    "fqdn": "rooted-api.internal.lemongrass-e1801138.centralus.azurecontainerapps.io",
+    "templateHash": "9f07319b12464d9c0a3fbee67cca7ab58fe8c1979eca63e4949ec48ee2bcc1ed",
+    "envHash": "5a6630955041cc03a13fde57c624ae8b7582fd35138073f71b2ad1d766d89876",
+    "envWithoutRolloutHash": "80f8f5a2ceb788d80dab19e25e6619076a30a454d0c243d4a2362cf5143586bf",
+    "flag": [
+      {
+        "name": "ROOTED_MEMBER_V2_ENABLED",
+        "value": "true"
+      }
+    ],
+    "pilot": [
+      {
+        "name": "ROOTED_MEMBER_V2_PILOT_CHURCH_IDS",
+        "value": "[\"b14cd0e5-bb63-45ae-90eb-bdd2e14c0b7e\"]"
+      }
+    ],
+    "rawPreviewSettingFingerprint": "4c629727afdc7de5",
+    "revisions": [
+      {
+        "active": true,
+        "health": "Healthy",
+        "name": "rooted-api--cwschema-fix-1130",
+        "replicas": 1,
+        "running": "RunningAtMaxScale"
+      }
+    ]
+  },
+  "rooted-frontend-centralus": {
+    "image": "rootedtogethercr-dudpd0aebzeqewa2.azurecr.io/rooted-frontend@sha256:3fdd3c0c2928e4cadcc1baea9cd2dc275d4b2115aba1a5b8b5727688dccffda8",
+    "latest": "rooted-frontend-centralus--g03-homepage-r2-1128",
+    "ready": "rooted-frontend-centralus--g03-homepage-r2-1128",
+    "traffic": [
+      {
+        "latestRevision": true,
+        "weight": 100
+      }
+    ],
+    "fqdn": "rooted-frontend-centralus.lemongrass-e1801138.centralus.azurecontainerapps.io",
+    "templateHash": "7b0a05fa33ea01446f89dfa93099d5875ffa01f41f9f3a927521205914379b74",
+    "envHash": "1b77f4036b92a518fe3bf2386fd380a2cb8f554639b53dc2dbcd1b9aa1f6f917",
+    "envWithoutRolloutHash": "1b77f4036b92a518fe3bf2386fd380a2cb8f554639b53dc2dbcd1b9aa1f6f917",
+    "flag": [],
+    "pilot": [],
+    "rawPreviewSettingFingerprint": "e3b0c44298fc1c14",
+    "revisions": [
+      {
+        "active": true,
+        "health": "Healthy",
+        "name": "rooted-frontend-centralus--g03-homepage-r2-1128",
+        "replicas": 1,
+        "running": "Running"
+      }
+    ]
+  },
+  "rooted-worker": {
+    "image": "rootedtogethercr-dudpd0aebzeqewa2.azurecr.io/rooted-backend@sha256:5b4a274bd52fa060539008ce2d9510972e162655d56c4003aa868757cd6477a5",
+    "latest": "rooted-worker--cwschema-fix-1130",
+    "ready": "rooted-worker--cwschema-fix-1130",
+    "traffic": null,
+    "fqdn": null,
+    "templateHash": "aa5fd45533c261eb0e14a3ec1b76848407217a4249ab9aae59493e6433130e84",
+    "envHash": "df460e786126319615104cc5387841e31b9432cdc437b8ca8aa2534ceaec5600",
+    "envWithoutRolloutHash": "df460e786126319615104cc5387841e31b9432cdc437b8ca8aa2534ceaec5600",
+    "flag": [],
+    "pilot": [],
+    "rawPreviewSettingFingerprint": "e3b0c44298fc1c14"
+  },
+  "job": {
+    "templateHash": "33789f84d90bd4b95329ef44b6842f1031ebf7543221fe32a6546e62c0e63e2a",
+    "image": "rootedtogethercr-dudpd0aebzeqewa2.azurecr.io/rooted-backend:ux-migration-20261122-1",
+    "command": [
+      "node"
+    ],
+    "args": [
+      "dist/src/infrastructure/migrate.js"
+    ],
+    "envHash": "786abca521659e90c701e7a169383ba76cef643afe2f3ad536759ea99b15ed67",
+    "envNames": [
+      "MIGRATION_DATABASE_URL",
+      "NODE_ENV",
+      "RUNTIME_DATABASE_PASSWORD"
+    ]
+  },
+  "backup": {
+    "backup": {
+      "backupRetentionDays": 7,
+      "earliestRestoreDate": "2026-11-24T00:50:07.898088+00:00",
+      "geoRedundantBackup": "Disabled"
+    },
+    "state": "Ready"
+  }
+}
