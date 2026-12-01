@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 
-import { kjvBooks } from '../../contracts/kjv-books.js';
+import { kjvBooks } from '../../contracts/published-study-references.js';
 
 const sourceUrl=new URL('../../scripture/kjv-1769-vpl.txt',import.meta.url);
 let verses:Map<string,string>|undefined;
