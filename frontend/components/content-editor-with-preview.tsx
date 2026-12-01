@@ -1,8 +1,9 @@
 "use client";
 
-import { useCallback, useState } from "react";
-import type { WorkspaceData } from "../lib/types";
-import type { ContentDraft } from "../lib/content";
+import { useCallback, useMemo, useState } from "react";
+import type { Aggregate, WorkspaceData } from "../lib/types";
+import { contentPayload, type ContentDraft } from "../lib/content";
+import { checkStudyEditorial } from "../lib/study-editorial";
 import { ContentEditor, type ContentEditorProps } from "./content-editor";
 import { MemberPhonePreview } from "./member-phone-preview";
 import { isInactive } from "../lib/study-dates";
@@ -10,9 +11,11 @@ import { CreatorIcon } from "./creator-icons";
 
 export function ContentEditorWithPreview({
   data,
+  onAggregateChange,
   ...props
 }: ContentEditorProps & { data?: WorkspaceData }) {
   const [previewPayload,setPreviewPayload]=useState(props.initial.head?.payload??{});
+  const [editorAggregate, setEditorAggregate] = useState(props.initial);
   const [draft, setDraft] = useState<ContentDraft>(() => {
     const payload = props.initial.head?.payload ?? {};
     return {
@@ -31,6 +34,21 @@ export function ContentEditorWithPreview({
     data?.church ??
     props.session.churches.find((item) => item.id === props.churchId);
   const updatePreview=useCallback((value:ContentDraft,payload?:Record<string,unknown>)=>{setDraft(value);if(payload)setPreviewPayload(payload);},[]);
+  const updateAggregate = useCallback((aggregate: Aggregate) => {
+    setEditorAggregate(aggregate);
+    onAggregateChange?.(aggregate);
+  }, [onAggregateChange]);
+  const stage = props.workflowStep ?? 0;
+  // A submitted study's head is the revision targeted by the approval workflow.
+  const reviewedRevision = props.workflow && stage > 0 &&
+    !["draft", "changes_requested"].includes(editorAggregate.status) &&
+    editorAggregate.head?.id === editorAggregate.headRevisionId
+    ? editorAggregate.head
+    : null;
+  const warnings = useMemo(
+    () => checkStudyEditorial(reviewedRevision?.payload ?? contentPayload(draft, previewPayload)),
+    [draft, previewPayload, reviewedRevision],
+  );
   const weekStart = new Date(props.slot.localDate + "T12:00:00Z");
   weekStart.setUTCDate(
     weekStart.getUTCDate() - ((weekStart.getUTCDay() + 6) % 7),
@@ -102,9 +120,32 @@ export function ContentEditorWithPreview({
           </div>
         ));
   return (
-    <div className={`content-editor-layout stage-${props.workflowStep??0}`}>
+    <div className={`content-editor-layout stage-${stage}`}>
       <div className="content-editor-main creator-main">
-        <ContentEditor {...props} studyContext={studyContext} onDraftChange={updatePreview} />
+        <details className="fine" style={{ flexShrink: 0, marginBlockEnd: 12 }}>
+          <summary style={{ cursor: "pointer" }}>
+            Editorial checks · {warnings.length === 1 ? "1 suggestion" : `${warnings.length} suggestions`}
+          </summary>
+          <p>
+            {reviewedRevision ? `Saved revision ${reviewedRevision.number}.` : "Current editor draft."}{" "}
+            Suggestions are optional and intended for human review.
+          </p>
+          {warnings.length > 0 && (
+            <ul aria-label="Editorial suggestions" tabIndex={0} style={{ maxHeight: "30vh", overflow: "auto" }}>
+              {warnings.map(warning => (
+                <li key={`${warning.code}:${warning.field}`}>
+                  <strong>{warning.location}</strong> · {warning.message}
+                </li>
+              ))}
+            </ul>
+          )}
+        </details>
+        <ContentEditor
+          {...props}
+          studyContext={studyContext}
+          onDraftChange={updatePreview}
+          onAggregateChange={updateAggregate}
+        />
       </div>
       <aside className="studio-context-rail"><MemberPhonePreview
         draft={draft}

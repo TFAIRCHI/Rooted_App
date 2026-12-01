@@ -1,10 +1,14 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import pg from 'pg';
 import Fastify from 'fastify';
 import { migrate } from '../../src/infrastructure/migrate.js';
 import { seed,graceId,riversideId } from '../../src/infrastructure/seed.js';
+import { buildApp } from '../../src/app.js';
+import { config } from '../../src/infrastructure/config.js';
+import { disabledMemberV2Configuration } from '../../src/modules/member-v2-configuration.js';
+import { installHomepageAuthority, publishHomepage, readHomepageDraft, reviewHomepage, saveHomepageDraft } from '../../src/modules/member-v2-homepage.js';
 import { Database } from '../../src/infrastructure/database.js';
 import { studyAudioRoutes } from '../../src/api/study-audio-routes.js';
 import { narrationSsml, AzureStudyNarrator } from '../../src/integrations/study-speech.js';
@@ -35,6 +39,7 @@ test('published audio is generated once, budgeted, range-readable, isolated and 
   const name=`audio_${randomUUID().replaceAll('-','')}`;await root.query(`CREATE DATABASE ${name}`);url.pathname='/'+name;
   const admin=new pg.Client({connectionString:url.href});let database:Database|undefined;
   const app=Fastify();let calls=0;
+  let experienceApp: Awaited<ReturnType<typeof buildApp>> | undefined;
   const previous={...process.env};Object.assign(process.env,{STUDY_SPEECH_ENABLED:'true',AZURE_SPEECH_ENDPOINT:'https://speech.cognitiveservices.azure.com',AZURE_SPEECH_RESOURCE_ID:'/subscriptions/test/resource'});
   try{
     await migrate(url.href);await seed(url.href);await admin.connect();
@@ -57,6 +62,39 @@ test('published audio is generated once, budgeted, range-readable, isolated and 
     await admin.query('INSERT INTO publications(church_id,id,content_id,revision_id,approval_id,schedule_id,published_at) VALUES($1,$2,$3,$4,$5,$6,now())',[graceId,publicationId,contentId,revisionId,approvalId,scheduleId]);
     await admin.query("UPDATE aggregates SET live_publication_id=$3,status='published',approval_id=$4 WHERE church_id=$1 AND id=$2",[graceId,contentId,publicationId,approvalId]);
     const runtime=new URL(url);runtime.username='gather_runtime';runtime.password=process.env.RUNTIME_DATABASE_PASSWORD!;database=new Database(runtime.href);
+    const settings = { ...config(), databaseUrl: runtime.href, memberV2Enabled: true, memberV2PilotChurchIds: [graceId] };
+    experienceApp = await buildApp({ database, settings });
+    const experiencePath = `/v1/public/churches/grace/studies/${publicationId}/experience`;
+    assert.equal((await experienceApp.inject({ url: experiencePath })).statusCode, 404);
+    await database.transaction(graceId, 'admin', async (client, member) => {
+      await installHomepageAuthority(client, graceId, member, settings);
+      const current = await readHomepageDraft(client, graceId, member);
+      const configuration = disabledMemberV2Configuration();
+      configuration.modules.homepage = true;
+      configuration.modules.studyReader = true;
+      const brand = current.appearance.desiredBrand;
+      const appearance = { ...current.appearance, desiredBrand: { ...brand, tokens: { ...brand.tokens, focusRing: '#865900' } } };
+      const draft = await saveHomepageDraft(client, graceId, member, settings, { schemaVersion: 1, configuration, appearance }, current.etag);
+      const exact = { schemaVersion: 1, bundleId: draft.bundleId!, bundleHash: draft.bundleHash! };
+      const review = await reviewHomepage(client, graceId, member, settings, exact, draft.etag);
+      await publishHomepage(client, graceId, member, settings, { ...exact, reviewId: review.reviewId! }, draft.publicationEtag);
+    });
+    const experience = await experienceApp.inject({ url: experiencePath });
+    assert.equal(experience.statusCode, 200, experience.body);
+    assert.equal(experience.headers['cache-control'], 'no-store');
+    assert.match(experience.json().references[0].verses[0].text, /words of eternal life/);
+    assert.equal((await experienceApp.inject({ url: experiencePath.replace('/grace/', '/riverside/') })).statusCode, 404);
+    assert.equal((await experienceApp.inject({ url: experiencePath.replace(publicationId, randomUUID()) })).statusCode, 404);
+    assert.equal(experience.json().shareAllowed, true);
+    const token = randomUUID();
+    await admin.query("INSERT INTO auth_sessions(token_hash,user_id,display_name,csrf_token,expires_at,mfa_verified_until) VALUES($1,'admin','Fixture admin','fixture-csrf',now()+interval '1 hour',now()+interval '1 hour')", [createHash('sha256').update(token).digest('hex')]);
+    const headers = { cookie: `gather_session=${token}` };
+    await admin.query("UPDATE churches SET public_read_enabled=false WHERE id=$1", [graceId]);
+    assert.equal((await experienceApp.inject({ url: experiencePath })).statusCode, 404);
+    const restricted = await experienceApp.inject({ url: experiencePath, headers });
+    assert.equal(restricted.statusCode, 200, restricted.body);
+    assert.equal(restricted.json().shareAllowed, false);
+    await admin.query("UPDATE churches SET public_read_enabled=true WHERE id=$1", [graceId]);
     const files=new Map<string,Buffer>();
     await studyAudioRoutes(app,database,{synthesize:async()=>{calls++;return Buffer.alloc(1000,1);}},{put:async(key,bytes)=>{files.set(key,bytes);},get:async key=>files.get(key)!});
     app.setErrorHandler((error,_request,reply)=>reply.code((error as {statusCode?:number}).statusCode??500).send({message:error instanceof Error?error.message:'Request failed'}));
@@ -69,5 +107,6 @@ test('published audio is generated once, budgeted, range-readable, isolated and 
     assert.notEqual(graceId,riversideId);
     await admin.query('UPDATE slots SET withdrawn_at=now(),withdrawn_by=$3 WHERE church_id=$1 AND id=$2',[graceId,slotId,'contributor']);
     assert.equal((await app.inject({url:path})).statusCode,404);assert.equal(calls,1);
-  }finally{process.env=previous;await app.close();await database?.close();await admin.end();await root.query(`DROP DATABASE ${name} WITH (FORCE)`);await root.end();}
+    assert.equal((await experienceApp.inject({url:experiencePath})).statusCode,404);
+  }finally{process.env=previous;await app.close();await experienceApp?.close();await database?.close();await admin.end();await root.query(`DROP DATABASE ${name} WITH (FORCE)`);await root.end();}
 });

@@ -14,6 +14,9 @@
 !backend/migrations/**
 !backend/scripts/
 !backend/scripts/copy-assets.mjs
+!backend/scripts/prepare-migrations.mjs
+!backend/scripture/
+!backend/scripture/**
 !frontend/
 !frontend/package.json
 !frontend/tsconfig.json

@@ -61,3 +61,10 @@
 @container member-home (max-width:1000px){.hero{gap:25px;padding-top:32px}.card{padding:22px}.latest h2{font-size:1.75rem}.churchHeader{gap:20px}.churchNav{gap:8px 18px}.wordmark{font-size:1.25rem}}
 @container member-home (max-width:760px){.hero{grid-template-columns:1fr;padding:32px 5% 26px;gap:25px}.hero h1{font-size:2.7rem;max-width:18ch}.featureArt{min-height:190px;border-radius:40px 8px 8px 8px}.artCaption{font-size:1.3rem}.homeGrid{grid-template-columns:1fr}.quietCard{gap:14px}.quietCard h2 br{display:none}.content{padding-right:5%;padding-left:5%}.churchHeader{padding:20px 5%;align-items:flex-start;flex-direction:column;gap:14px}.wordmark{flex:auto;width:100%;max-width:100%}.wordmark span{max-width:none}.churchNav{justify-content:flex-start;flex:auto;width:100%;gap:8px 22px}.footer{align-items:flex-start;flex-direction:column;gap:10px}}
 @container member-home (max-width:450px){.hero h1{font-size:2.3rem}.heroCopy>p:not(.eyebrow){font-size:.95rem}.hero{padding-top:28px}.card{padding:20px}.latest h2{font-size:1.6rem}.actions{gap:10px}.home .primary,.home .secondary{padding:11px 14px}.archiveGrid{grid-template-columns:1fr}.archiveCard{padding:20px}.featureArt{min-height:170px;padding:24px}.artCaption{font-size:1.15rem}.wordmark{align-items:flex-start;font-size:1.2rem}.logo{max-width:76px;max-height:52px}.churchNav{gap:6px 18px}.sectionHead h2{font-size:1.5rem}.state{padding:32px 6%}.state h1{font-size:2rem}.footer{padding:24px 5%}}
+
+.archiveSearch { display:flex; align-items:end; flex-wrap:wrap; gap:.75rem; margin-block:0 1rem; }
+.archiveSearch label { display:grid; gap:.35rem; min-width:0; }
+.archiveSearch input, .archiveSearch button, .archiveSearch a, .meta summary { min-height:44px; }
+.archiveSearch input, .archiveSearch button { max-width:100%; border:1px solid currentColor; border-radius:.5rem; padding:.5rem .75rem; color:inherit; background:transparent; }
+.archiveSearch a, .meta summary { display:flex; align-items:center; cursor:pointer; }
+.meta details { min-width:0; overflow-wrap:anywhere; }

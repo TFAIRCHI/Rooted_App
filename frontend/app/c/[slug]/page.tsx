@@ -26,14 +26,14 @@ function dateLabel(value: string, options: Intl.DateTimeFormatOptions) {
   return new Date(value).toLocaleDateString("en-US", { timeZone: "America/New_York", ...options });
 }
 
-export default async function MemberHome({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ all?: string; preview?: string }> }) {
+export default async function MemberHome({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ all?: string; preview?: string; q?: string }> }) {
   const { slug } = await params;
   const result = await publishedResource(slug);
   const studies = [...((result.data as { items: Publication[] } | null)?.items ?? [])].sort((a, b) => Date.parse(b.publishedAt) - Date.parse(a.publishedAt));
   const query = await searchParams;
   const home = await memberHomepageResource(slug);
   if (home?.homepage.published && home.homepage.availability.modules.homepage) {
-    return <main id="main"><MemberHomeV2 home={home} studies={studies} showAll={query.all === "1"} state={result.status === 503 || !result.data ? "error" : "ready"} retryHref={`/c/${encodeURIComponent(slug)}`} /></main>;
+    return <main id="main"><MemberHomeV2 home={home} studies={studies} showAll={query.all === "1"} archiveQuery={typeof query.q === "string" ? query.q.slice(0, 120) : ""} state={result.status === 503 || !result.data ? "error" : "ready"} retryHref={`/c/${encodeURIComponent(slug)}`} /></main>;
   }
   const preview = process.env.NODE_ENV === "development" && query.preview === "figma";
   const [featured, ...publishedPrevious] = studies;

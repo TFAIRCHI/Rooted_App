@@ -1,5 +1,5 @@
 import React from "react";
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ContentEditor } from "./content-editor";
 import { ContentEditorWithPreview } from "./content-editor-with-preview";
@@ -74,15 +74,16 @@ describe("independent content draft", () => {
     expect(calls.some(call => call.path.includes("/plans/"))).toBe(false);
   });
   it("updates the member phone preview from controlled editor state on every edit", () => {
-    const view = render(<ContentEditorWithPreview initial={initial} plan={plan} slot={slot} churchId="grace" session={session} refresh={refresh} />);
+    render(<ContentEditorWithPreview initial={initial} plan={plan} slot={slot} churchId="grace" session={session} refresh={refresh} />);
     fireEvent.click(screen.getByRole('button',{name:'Images & activities' }));
     expect(screen.getByRole('region',{name:'Study images'})).toBeVisible();
     fireEvent.click(screen.getByRole('button',{name:'Study settings' }));
     fireEvent.change(screen.getByTestId("content-title"), { target: { value: "Live changed title" } });
     fireEvent.change(screen.getByTestId("content-body"), { target: { value: "Live changed body" } });
-    const reader=view.container.querySelector('.compact-member-preview')!;
-    expect(reader.querySelector('h3')).toHaveTextContent('Live changed title');
-    expect(reader).toHaveTextContent('Live changed body');
+    const frame = screen.getByTitle("Draft preview using the published reader") as HTMLIFrameElement;
+    const reader = frame.contentDocument!.body;
+    expect(within(reader).getByRole("heading", { name: "Live changed title" })).toBeVisible();
+    expect(reader).toHaveTextContent("Live changed body");
   });
   it("drains in-flight edits, preserves source references, and submits only the latest exact revision", async () => {
     let resolveFirst: ((value: Response) => void) | undefined;

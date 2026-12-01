@@ -13,6 +13,9 @@ import { blankPlan, insertRevision } from '../modules/revisions.js';
 import { saveRevision } from '../modules/save-revision.js';
 import { requestStudyReview } from '../modules/study-review-request.js';
 import { publishApprovedStudy } from '../modules/study-publish.js';
+import { publishedStudyReferences } from '../../contracts/published-study-references.js';
+import { publicHomepage } from '../modules/member-v2-homepage.js';
+import { resolveKjv } from '../integrations/kjv.js';
 import { resolveCivilTime } from '../integrations/time.js';
 import { IANAZone } from 'luxon';
 import { publishOccurrence } from '../workers/publication.js';
@@ -335,6 +338,33 @@ export async function coreRoutes(app: FastifyInstance, database: Database, setti
   },'PUT','member');
   app.get('/v1/public/churches/:slug/studies',async(request)=>publicRead(request));
   app.get('/v1/public/churches/:slug/studies/:id',async(request)=>publicRead(request));
+  app.get('/v1/public/churches/:slug/studies/:id/experience', async (request, reply) => {
+    reply.header('Cache-Control', 'no-store');
+    const { slug, id } = z.object({ slug: z.string().min(1).max(100), id: uuid }).parse(request.params);
+    const reader = await studyReader(database, request, slug);
+    const client = await database.pool.connect();
+    try {
+      await client.query('BEGIN');
+      await client.query("SELECT set_config('app.church_id',$1,true),set_config('app.user_id',$2,true)", [reader.churchId, reader.actorId]);
+      const church = (await client.query('SELECT id,slug,name,time_zone,reading_policy,public_read_enabled FROM churches WHERE id=$1', [reader.churchId])).rows[0];
+      demand(church, 404, 'not_found', 'Study not found');
+      const publicReading = church.reading_policy === 'public' && church.public_read_enabled === true;
+      demand(reader.member || publicReading, 404, 'not_found', 'Study not found');
+      const home = await publicHomepage(client, church, settings);
+      demand(home.homepage.availability.modules.studyReader, 404, 'not_found', 'Study experience not found');
+      const study = (await publishedStudies(client, reader.churchId, id))[0];
+      demand(study, 404, 'not_found', 'Study not found');
+      const payload = study.payload as Parameters<typeof publishedStudyReferences>[0] & { distribution?: { mode?: string } };
+      const passages = publishedStudyReferences(payload).map(reference => ({ reference, verses: resolveKjv(reference)?.verses ?? null }));
+      await client.query('COMMIT');
+      return { churchName: home.church.churchName, timeZone: home.church.timeZone, references: passages, shareAllowed: publicReading && payload.distribution?.mode !== 'groups' };
+    } catch (error) {
+      await client.query('ROLLBACK');
+      throw error;
+    } finally {
+      client.release();
+    }
+  });
   async function publicRead(request:FastifyRequest) {
     const params=z.object({slug:z.string().max(100),id:uuid.optional()}).parse(request.params);const reader=await studyReader(database,request,params.slug);
     const client=await database.pool.connect();try{await client.query('BEGIN');await client.query("SELECT set_config('app.church_id',$1,true),set_config('app.user_id',$2,true)",[reader.churchId,reader.actorId]);const items=await publishedStudies(client,reader.churchId,params.id);await client.query('COMMIT');if(params.id){demand(items[0],404,'not_found','Study not found');return items[0];}return {items};}catch(error){await client.query('ROLLBACK');throw error;}finally{client.release();}

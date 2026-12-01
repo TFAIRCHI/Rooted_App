@@ -29,3 +29,15 @@ export const memberHomepageResource = cache(async (slug: string): Promise<Publis
     return response.ok ? await response.json() as PublishedHomeResponseV1 : null;
   } catch { return null; }
 });
+
+export const studyExperienceResource = cache(async (slug: string, id: string): Promise<{
+  churchName: string;
+  timeZone: string;
+  references: { reference: string; verses: { number: number; text: string }[] | null }[];
+  shareAllowed: boolean;
+} | null> => {
+  try {
+    const response = await memberFetch(`/public/churches/${encodeURIComponent(slug)}/studies/${encodeURIComponent(id)}/experience`);
+    return response.ok ? await response.json() : null;
+  } catch { return null; }
+});

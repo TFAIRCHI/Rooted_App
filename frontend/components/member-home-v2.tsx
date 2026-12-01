@@ -1,6 +1,7 @@
 import type { CSSProperties, ReactNode } from "react";
 import type { PublishedHomeResponseV1 } from "../lib/generated/contracts";
 import type { Publication } from "../lib/member-server";
+import { publishedStudyDate as publishedDate, publishedStudyListeningMinutes, publishedStudyReadingMinutes, publishedStudyReferences } from "../lib/published-study-metadata";
 import s from "./member-home-v2.module.css";
 
 export type MemberHomePreview = Pick<PublishedHomeResponseV1, "church" | "theme"> & {
@@ -14,6 +15,7 @@ export type MemberHomeV2Props = {
   studies: readonly MemberHomeStudy[];
   preview?: boolean;
   showAll?: boolean;
+  archiveQuery?: string;
   state?: "ready" | "loading" | "error";
   retryHref?: string;
 };
@@ -33,31 +35,31 @@ function ReadLink({ href, preview, secondary, children }: { href: string; previe
   return preview ? <span className={`${className} ${s.previewLink}`}>{children}<small>Preview</small></span> : <a className={className} href={href}>{children}<span aria-hidden="true">↗</span></a>;
 }
 
-function publishedDate(value: string, timeZone: string) {
-  const date = new Date(value);
-  if (!Number.isFinite(date.getTime())) return null;
-  try { return new Intl.DateTimeFormat("en-US", { timeZone, month: "long", day: "numeric", year: "numeric" }).format(date); }
-  catch { return null; }
-}
-
 function studySummary(study: MemberHomeStudy) {
   const text = (study.payload.reflection || study.payload.application || study.payload.body || "").replace(/\s+/g, " ").trim();
   return text.length > 240 ? `${text.slice(0, 237).trimEnd()}…` : text;
 }
 
-function readingMinutes(study: MemberHomeStudy) {
-  const payload = study.payload;
-  const words = (payload.blocks?.length ? payload.blocks.map(block => block.text) : [payload.body, payload.reflection, payload.discussionQuestion, payload.application]).filter(Boolean).join(" ").trim();
-  return words ? Math.max(1, Math.ceil(words.split(/\s+/).length / 200)) : null;
+function StudyPassages({ study, enhanced }: { study: MemberHomeStudy; enhanced: boolean }) {
+  const references = enhanced ? publishedStudyReferences(study.payload) : study.payload.references ?? [];
+  if (!references.length) return null;
+  const [primary, ...related] = references;
+  return enhanced ? <><span>{primary}</span>{related.length > 0 && <details><summary>Related passages</summary><span>{related.join(" · ")}</span></details>}</> : <span>{references.join(" · ")}</span>;
 }
 
 /** Content only: the parent shell owns the single church header, main landmark and footer. */
-export function MemberHomeV2({ home, studies, preview = false, showAll = false, state = "ready", retryHref }: MemberHomeV2Props) {
+export function MemberHomeV2({ home, studies, preview = false, showAll = false, archiveQuery = "", state = "ready", retryHref }: MemberHomeV2Props) {
   const isPreview = preview || "preview" in home;
   const appearance = "preview" in home ? home.appearance : home.homepage.appearance;
-  const ordered = [...studies].sort((a, b) => Date.parse(b.publishedAt) - Date.parse(a.publishedAt) || a.id.localeCompare(b.id));
+  const enhanced = !isPreview && "homepage" in home && home.homepage.availability.modules.studyReader;
+  const ordered = [...studies].sort((a, b) => Date.parse(b.publishedAt) - Date.parse(a.publishedAt) || (enhanced ? b.id.localeCompare(a.id) : a.id.localeCompare(b.id)));
   const [latest, ...previous] = ordered;
   const baseHref = `/c/${encodeURIComponent(home.church.slug)}`;
+  const query = enhanced ? archiveQuery.trim().toLowerCase() : "";
+  const filtered = query ? previous.filter(study => [study.payload.title, ...publishedStudyReferences(study.payload)].some(text => text.toLowerCase().includes(query))) : previous;
+  const archive = showAll || query ? filtered : filtered.slice(0, 2);
+  const latestMinutes = latest ? publishedStudyReadingMinutes(latest.payload) : null;
+  const latestListening = enhanced && latest ? publishedStudyListeningMinutes(latest.payload) : null;
   const studyHref = (study: MemberHomeStudy) => `${baseHref}/studies/${encodeURIComponent(study.id)}`;
   const rootClass = `${s.home} ${appearance?.typeface === "sansSerif" ? s.sans : ""} ${appearance?.template === "quiet" ? s.quiet : ""}`;
   return <div className={rootClass} style={memberHomeThemeStyle(home.theme)} data-preview={isPreview || undefined}>
@@ -75,11 +77,16 @@ export function MemberHomeV2({ home, studies, preview = false, showAll = false, 
         <div className={s.homeGrid}>
           <section className={`${s.card} ${s.latest}`} aria-label="The latest study">
             <div className={s.row}><span className={s.badge}>The latest study</span>{latest && publishedDate(latest.publishedAt, home.church.timeZone) && <time className={s.muted} dateTime={latest.publishedAt}>{publishedDate(latest.publishedAt, home.church.timeZone)}</time>}</div>
-            {latest ? <><h2>{latest.payload.title}</h2><p className={s.meta}>{latest.payload.references?.length ? <span>{latest.payload.references.join(" · ")}</span> : null}{readingMinutes(latest) && <span>{readingMinutes(latest)} min read · estimate</span>}</p>{studySummary(latest) && <p className={s.excerpt}>{studySummary(latest)}</p>}<div className={s.actions}><ReadLink href={studyHref(latest)} preview={isPreview}>Read this study</ReadLink><ReadLink href={studyHref(latest)} preview={isPreview} secondary>Read &amp; listen</ReadLink></div></> : <><h2>A quiet beginning.</h2><p>Published studies will appear here after your church’s review.</p></>}
+            {latest ? <><h2>{latest.payload.title}</h2><div className={s.meta}><StudyPassages study={latest} enhanced={enhanced} />{latestMinutes && <span>{latestMinutes} min read · estimate</span>}{latestListening && <span>{latestListening} min listen · estimate</span>}</div>{studySummary(latest) && <p className={s.excerpt}>{studySummary(latest)}</p>}<div className={s.actions}><ReadLink href={studyHref(latest)} preview={isPreview}>Read this study</ReadLink><ReadLink href={studyHref(latest)} preview={isPreview} secondary>Read &amp; listen</ReadLink></div></> : <><h2>A quiet beginning.</h2><p>Published studies will appear here after your church’s review.</p></>}
           </section>
           <aside className={`${s.card} ${s.quietCard}`}><p className={s.eyebrow}>At your own pace</p><h2>Make space.<br/> Stay awhile.</h2><p>Read the passage, pause with the reflection, and carry one thought into your day.</p>{latest && <p className={s.listenHelp}>Audio controls are in the study reader. Choose play when you’re ready to listen.</p>}</aside>
         </div>
-        <section id="previous-studies" className={s.archive} aria-label="Previous studies"><div className={s.sectionHead}><div><p className={s.eyebrow}>Keep exploring</p><h2>Previous studies</h2></div>{previous.length > 2 && (isPreview ? <span className={s.muted}>View all studies · Preview</span> : <a className={s.archiveLink} href={`${baseHref}?all=1#previous-studies`}>View all studies <span aria-hidden="true">↗</span></a>)}</div><div className={s.archiveGrid}>{(showAll ? previous : previous.slice(0, 2)).map(study => <article className={s.archiveCard} key={study.id}><p className={s.meta}>{publishedDate(study.publishedAt, home.church.timeZone) && <time dateTime={study.publishedAt}>{publishedDate(study.publishedAt, home.church.timeZone)}</time>}{study.payload.references?.length ? <span>{study.payload.references.join(" · ")}</span> : null}</p><h3>{study.payload.title}</h3><ReadLink href={studyHref(study)} preview={isPreview} secondary>Read study</ReadLink></article>)}</div>{!previous.length && <p className={s.muted}>Earlier studies will appear here as more are published.</p>}</section>
+        <section id="previous-studies" className={s.archive} aria-label="Previous studies"><div className={s.sectionHead}><div><p className={s.eyebrow}>Keep exploring</p><h2>Previous studies</h2></div>{previous.length > 2 && (isPreview ? <span className={s.muted}>View all studies · Preview</span> : <a className={s.archiveLink} href={`${baseHref}?all=1#previous-studies`}>View all studies <span aria-hidden="true">↗</span></a>)}</div>{enhanced && previous.length > 0 && <form action={`${baseHref}#previous-studies`} className={s.archiveSearch}><input type="hidden" name="all" value="1" /><label>Search previous studies<input type="search" name="q" defaultValue={archiveQuery} maxLength={120} placeholder="Title or Scripture passage" /></label><button type="submit">Search</button>{query && <a href={`${baseHref}?all=1#previous-studies`}>Clear search</a>}</form>}<div className={s.archiveGrid}>{archive.map(study => {
+          const minutes = enhanced ? publishedStudyReadingMinutes(study.payload) : null;
+          const listening = enhanced ? publishedStudyListeningMinutes(study.payload) : null;
+          const date = publishedDate(study.publishedAt, home.church.timeZone);
+          return <article className={s.archiveCard} key={study.id}><div className={s.meta}>{date && <time dateTime={study.publishedAt}>{date}</time>}<StudyPassages study={study} enhanced={enhanced} />{minutes && <span>{minutes} min read · estimate</span>}{listening && <span>{listening} min listen · estimate</span>}</div><h3>{study.payload.title}</h3><ReadLink href={studyHref(study)} preview={isPreview} secondary>Read study</ReadLink></article>;
+        })}</div>{!archive.length && <p className={s.muted}>{query ? "No previous studies match your search." : "Earlier studies will appear here as more are published."}</p>}</section>
       </div>
     </>}
   </div>;
