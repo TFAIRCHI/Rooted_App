@@ -1,7 +1,7 @@
 {
   "baselineVersion": "1.0",
   "currentGate": "G03",
-  "updatedAtUtc": "2026-11-30T12:15:47.946097+00:00",
+  "updatedAtUtc": "2026-12-01T01:52:33.895215+00:00",
   "branch": "fix/cowriter-upload-20261129",
   "baselineCommit": "bd4ec7b1d81b47cc6d295b6b3f5a4b9bb755d908",
   "verifiedImplementationPercent": 24.8,
@@ -435,6 +435,10 @@
             {
               "path": "incidents/cowriter-20261129/release/production-verification.json",
               "result": "PASS final API+worker sameacceptedbff54436 artifact; healthylatestReady/API100/workeronly1; exact env/grant/frontend/job/head/theme preserved. Sourcepackaging and oldworker nullable-response mismatch repaired and independentlyreviewed; actualPDF3private-draftfixtureflow verified. ProductiondirectNodeexec unavailableAzure404; actualimmutableartifactverified; ownerretry notobserved."
+            },
+            {
+              "path": "incidents/cowriter-20261129/provider-r3/release/production-verification.json",
+              "result": "PASS R3 exact API and worker deployment and preservation of the published homepage v2. The corrected schema was accepted by the provider and the strict fixture produced three private drafts. Owner retry outcome remains pending."
             }
           ]
         }
@@ -469,10 +473,21 @@
           "verification": "incidents/cowriter-20261129/RELEASE-HANDOFF.md",
           "status": "VERIFIED",
           "migrationRuns": 0
+        },
+        {
+          "environment": "production-maintenance",
+          "sourceCommit": "1f5fa13733bb7036a0e45c4076e9fefbcc0ed3a7",
+          "apiRevision": "rooted-api--cwschema-fix-1130",
+          "workerRevision": "rooted-worker--cwschema-fix-1130",
+          "backendDigest": "sha256:5b4a274bd52fa060539008ce2d9510972e162655d56c4003aa868757cd6477a5",
+          "frontendRevision": "rooted-frontend-centralus--g03-homepage-r2-1128",
+          "verification": "incidents/cowriter-20261129/provider-r3/release/production-verification.json",
+          "status": "VERIFIED",
+          "migrationRuns": 0
         }
       ],
       "blockers": [
-        "Priority existing CoWriter actual full-day providerHTTP400 must be resolved; public homepagev2 activation remains verified. No G04 implementation."
+        "Owner outcome from Retry failed draft step in the existing Co-Writer conversation after R3. R3 deployment and G03 pilot homepage v2 are verified."
       ],
       "pilotEnabled": true
     },
@@ -514,7 +529,10 @@
         }
       ],
       "deployments": [],
-      "blockers": [],
+      "blockers": [
+        "Implementation depends on G03.U01 and G03 completion.",
+        "D003: confirm the edition and redistribution rights before activating new reference text and share cards."
+      ],
       "pilotEnabled": false
     },
     {
@@ -1147,7 +1165,7 @@
       "pilotEnabled": false
     }
   ],
-  "nextAction": "Owner clicks Retry failed draft step once in the existing CoWriter conversation; no re-upload or new plan. R3 is deployed/verified after actual provider400-to200 acceptance and strict-fixture three-private-draft flow. Await owner run result before priority-incident/G03 universal closure or G04 implementation.",
+  "nextAction": "Run Retry failed draft step once in the existing Co-Writer conversation and report the result. Keep the existing PDF, plan and confirmed dates. G03.U01 and G04 implementation await that result. Separately confirm KJV 1769 and redistribution rights for the G04 reference pane and share cards (D003).",
   "sourceSnapshotCommit": "5a4a33f",
   "candidateVersion": "v2-g03-homepage-candidate-1",
   "tests": {
@@ -1263,6 +1281,6 @@
     "evidence": "incidents/cowriter-20261129/RELEASE-HANDOFF-r3.md",
     "additionalFinding": "Old worker nullable-response incompatibility was reproduced and resolved by separately reviewed same-artifact worker alignment; strict validation preserved.",
     "actualOwnerRetry": "After R3 rollout retry NOT OBSERVED; existing confirmed conversation and dates preserved.",
-    "resolution": "Canonical KJV asset packaging fixed and background worker aligned to the same tested strict-response-compatible artifact. No live content/sessions/roles created for verification."
+    "resolution": "Canonical KJV packaging, worker compatibility and the unsupported full-day response schema were repaired. Exact R3 deployment, provider schema acceptance and the isolated three-private-draft workflow are verified. The existing owner run awaits confirmation."
   }
 }

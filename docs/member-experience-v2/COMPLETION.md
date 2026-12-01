@@ -1,6 +1,6 @@
 # Completion report
 
-Updated UTC: 2026-11-30T12:15:47.946097+00:00
+Updated UTC: 2026-12-01T01:52:33.895215+00:00
 Current gate: G03 / DEPLOYED_PENDING_VERIFICATION
 Branch: fix/cowriter-upload-20261129; candidate source 1f5fa13733bb7036a0e45c4076e9fefbcc0ed3a7; preserved snapshot 5a4a33f.
 
@@ -10,7 +10,7 @@ Design: G01.1 with mobile repair / APPROVED. G01.2 remains rejected and archived
 
 [Open Development Preview Center](https://rooted-together.com/admin/design-preview).
 
-Next exact action: Owner clicks Retry failed draft step once in the existing CoWriter conversation; no re-upload or new plan. R3 is deployed/verified after actual provider400-to200 acceptance and strict-fixture three-private-draft flow. Await owner run result before priority-incident/G03 universal closure or G04 implementation.
+Next exact action: Run Retry failed draft step once in the existing Co-Writer conversation and report the result. Keep the existing PDF, plan and confirmed dates. G03.U01 and G04 implementation await that result. Separately confirm KJV 1769 and redistribution rights for the G04 reference pane and share cards (D003).
 
 | Gate | Weight | Status | Verified criteria | Owner |
 |---|---:|---|---|---|
@@ -33,7 +33,7 @@ Next exact action: Owner clicks Retry failed draft step once in the existing CoW
 | G16 | 5 | NOT_STARTED | 0/5 | DATA / QA / SECURITY. |
 | G17 | 6 | NOT_STARTED | 0/6 | MEMBER-AI / THEOLOGY / ORCH / QA / RELEASE. |
 
-G00 and G01 are protected preview releases. G02 foundation is deployed and verified. The real G03 pilot homepage publicationv2 is enabled and verified; gate closure is held for the current priority Co-Writer incident, not another homepage publication. Rejected-preview artifacts cannot be promoted.
+G00 and G01 are protected preview releases. G02 foundation is deployed and verified. G03 pilot homepage publication v2 is live and verified. Co-Writer R3 deployment is verified. G03 universal acceptance awaits the owner retry outcome. Rejected-preview artifacts cannot be promoted.
 
 G01.1 mobile repair: DEPLOYED_VERIFIED; gates/G01/mobile-review/RELEASE.md.
 
@@ -83,6 +83,6 @@ Tests and verification:
 - CoWriter R3 preflight: PASS7unitcases,backendtypecheck/targetedlint,1comprehensivePGworkflow,independentSECURITYr3 afterobjectguardrepair1, finalimage944tag2 exact50canonicalmigrations/KJV/cachedschemaadapter,153frozenhashes matched, actualChrome strictfixturePDF/3privatedraft/reloadPASS. Productionpromotion inprogress, no success precredited.
 - CoWriter R3 production: PASS exact5b4a274b image on API+workercwschema-fix-1130 Healthy/latestReady/API100/workeronly1; fullsettings/headv2/theme/frontend/job/grant preserved. Liveprovider validation2calls vsdeploymentSmoke0. DirectNodeexec NOTRUN Azure404; immutableartifactproofPASS. Actual owner retry pending.
 
-Release evidence: gates/G00/RELEASE.md, gates/G01/RELEASE.md, gates/G01/rollback/RELEASE.md, gates/G01/mobile-review/RELEASE.md, gates/G02/r3/PRODUCTION-RELEASE.md, gates/G03 and incidents/cowriter-20261129/RELEASE-HANDOFF.md. Historical entries are retained; completion.json and START_HERE.md control restart.
+Release evidence: gates/G00/RELEASE.md, gates/G01/RELEASE.md, gates/G01/rollback/RELEASE.md, gates/G01/mobile-review/RELEASE.md, gates/G02/r3/PRODUCTION-RELEASE.md, gates/G03 and incidents/cowriter-20261129/RELEASE-HANDOFF-r3.md. Historical entries are retained; completion.json and START_HERE.md control restart.
 
 Remaining: G03-G17 acceptance and verified releases; D010 staging equivalent is approved; downstream brand/translation/privacy/permission decisions remain explicit. No scope waived or denominator changed.

@@ -14,7 +14,7 @@ source_summary=('Current verified maintenance source: C:/Users/tyler/Documents/R
 if incident:
     source_summary=f"Current maintenance context: {incident['worktree']} / {incident['branch']}; follow its exact current candidate/release evidence. Archived G03 context: C:/Users/tyler/Documents/Rooted_App_member_v2_g03. The next gate uses a fresh worktree from the final committed maintenance context."
 if not g03_complete and next(g for g in ledger['gates'] if g['id']=='G03').get('pilotEnabled'):
-    dependency_summary='G03 actual homepage publicationv2 is enabled and independently verified. Its universal acceptance is held for the current Co-Writer incident; no repeat homepage review/publication is required. G04 implementation remains held during this priority repair.'
+    dependency_summary='G03 pilot homepage publication v2 is live and independently verified. Co-Writer R3 deployment is verified. G03.U01 and G04 implementation await the owner retry outcome. Use gates/G04/RESUME-r4.md as the downstream handoff.'
 text=f"""# Resume initiative
 
 Current gate: {current['id']} {current['status']}. Progress {ledger['verifiedImplementationPercent']}% verified / {ledger['deployedCompletionPercent']}% deployed, {ledger['deploymentCount']}/18 gates. Fixed18-gate/109-criterion denominator unchanged.

@@ -1,5 +1,7 @@
 # G04 resume packet r3 — planning only
 
+**Archived checkpoint.** [RESUME-r4.md](RESUME-r4.md) supersedes this packet after the live Co-Writer failure reopened G03.U01.
+
 G03 is complete after actual enabled publicationv2 and independent production desktop/mobile verification. The owner interrupted phase work for Co-Writer use. The repair is deployed and verified; owner retry is not observed. No G04 application implementation occurred during that interruption.
 
 Create the next isolated G04 worktree from the final committed fix/cowriter-upload-20261129 context. Runtime sourcebf8380a includes the canonical Scripture packaging guard. APIcw-kjv-fix-1129 and workercw-compat-fix-1129 run the same registrybff5443679c4270dfa51848eaf75c35eae23978c9395328a0c6f7b42705b0ec2. Frontend remains G03. Do not revert the worker response validator or raw-copy CRLF Scripture. Canonical001–050 remain immutable; maintenance ran no migration.
