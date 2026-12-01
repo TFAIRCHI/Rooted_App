@@ -6,6 +6,10 @@ current=next(g for g in ledger['gates'] if g['id']==ledger['currentGate'])
 production=ledger.get('homepageProduction')
 production_summary=(f"G03 homepage builder {production['status']}; migration050 and exact API/frontend artifacts verified. Real pilot publication: {production['pilotPublication']}. Read gates/G03/PRODUCTION-RELEASE.md for deployment/recovery evidence." if production else "G02 foundation API/frontend g02-foundation-1128, migration049 verified, all new modules OFF, approved G01.1 mobile preview retained. Read gates/G02/r3/PRODUCTION-RELEASE.md for immutable digests/recovery.")
 production_summary=ledger.get('productionTransition',production_summary)
+if current['id']=='G04':
+    stage_production=next((release for release in reversed(current['deployments']) if release['environment']=='production'),None)
+    if stage_production:
+        production_summary=f"G04 images verified on {stage_production['apiRevision']} and {stage_production['frontendRevision']}. Victory Baptist homepage v2 was preserved. Current G04 gate status is {current['status']}. See gates/G04/PRODUCTION-ROLLOUT.md for release and recovery evidence."
 incident=ledger.get('activeIncident')
 incident_summary=(f"\nPriority maintenance record: {incident['id']} / {incident['status']}; {incident['worktree']} / {incident['branch']}; source {incident['sourceCommit']}. Evidence: {incident['evidence']}. See the current gate below.\n" if incident else '')
 g03_complete=next(g for g in ledger['gates'] if g['id']=='G03')['status']=='COMPLETE'

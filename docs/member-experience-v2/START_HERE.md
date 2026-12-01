@@ -5,7 +5,7 @@ Current gate: G04 DEPLOYED_PENDING_VERIFICATION. Progress 29.6% verified / 26% d
 Priority maintenance record: cowriter-20261129 / RESOLVED_OWNER_VERIFIED; C:/Users/tyler/Documents/Rooted_App_cowriter_fix_20261129 / fix/cowriter-upload-20261129; source 1f5fa13733bb7036a0e45c4076e9fefbcc0ed3a7. Evidence: incidents/cowriter-20261129/RELEASE-HANDOFF-r3.md. See the current gate below.
 
 
-Design decision: G01.1 with mobile repair / APPROVED; see design/APPROVAL-G01.1-MOBILE.md. Owner approved retained G01.1 plus mobile repair and requests remaining gates. G01.2 remains rejected/archived; do not reintroduce it. Current production: G03 homepage builder COMPLETE; migration050 and exact API/frontend artifacts verified. Real pilot publication: PASS actual integrity-verified enabled publication/configurationv2; desktop/mobile/canonicalreader checked anonymously after owner publication. Read gates/G03/PRODUCTION-RELEASE.md for deployment/recovery evidence.
+Design decision: G01.1 with mobile repair / APPROVED; see design/APPROVAL-G01.1-MOBILE.md. Owner approved retained G01.1 plus mobile repair and requests remaining gates. G01.2 remains rejected/archived; do not reintroduce it. Current production: G04 images verified on rooted-api--v2-g04-study-1201 and rooted-frontend-centralus--v2-g04-study-1201. Victory Baptist homepage v2 was preserved. Current G04 gate status is DEPLOYED_PENDING_VERIFICATION. See gates/G04/PRODUCTION-ROLLOUT.md for release and recovery evidence.
 
 Next: Victory Baptist administrator enables Enhanced study reading and listening in Homepage settings, saves, loads the saved preview, confirms review and publishes. Verify activated pilot once, close G04, then begin eligible G05 work.
 
