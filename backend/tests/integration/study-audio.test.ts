@@ -52,7 +52,7 @@ test('published audio is generated once, budgeted, range-readable, isolated and 
       contentId=randomUUID();revisionId=randomUUID();slotId=plan.slot_id;
       await admin.query("INSERT INTO aggregates(church_id,id,kind,slot_id,plan_id,status) VALUES($1,$2,'content',$3,$4,'draft')",[graceId,contentId,slotId,plan.id]);
       const { insertRevision }=await import('../../src/modules/revisions.js');
-      revisionId=await insertRevision(admin as unknown as pg.PoolClient,{churchId:graceId,aggregateId:contentId,kind:'content',number:1,authorId:'contributor',payload:{schemaVersion:1,title:'Trust God',body:'Walk in faith.',reflection:'Remember His care.',discussionQuestion:'What can you trust to God?',application:'Pray today.',outboundPreview:'Read today',references:['John 6:68']},calendar:{localDate:'2026-11-16',localTime:'08:00',timeZone:'America/New_York'}});
+      revisionId=await insertRevision(admin as unknown as pg.PoolClient,{churchId:graceId,aggregateId:contentId,kind:'content',number:1,authorId:'contributor',payload:{schemaVersion:1,title:'Trust God',body:'Walk in faith.',reflection:'Remember His care.',discussionQuestion:'What can you trust to God?',application:'Pray today.',outboundPreview:'Read today',references:['A teaching paragraph about Psalm 23 and the shepherd.','Memory verse: John 15:11']},calendar:{localDate:'2026-11-16',localTime:'08:00',timeZone:'America/New_York'}});
       await admin.query('UPDATE aggregates SET head_revision_id=$3 WHERE church_id=$1 AND id=$2',[graceId,contentId,revisionId]);
     }
     const revision=(await admin.query('SELECT hash FROM revisions WHERE church_id=$1 AND id=$2',[graceId,revisionId])).rows[0];
@@ -82,7 +82,8 @@ test('published audio is generated once, budgeted, range-readable, isolated and 
     const experience = await experienceApp.inject({ url: experiencePath });
     assert.equal(experience.statusCode, 200, experience.body);
     assert.equal(experience.headers['cache-control'], 'no-store');
-    assert.match(experience.json().references[0].verses[0].text, /words of eternal life/);
+    assert.deepEqual(experience.json().references.map((item: { reference: string; verses: unknown[] }) => [item.reference, item.verses.length]), [['Psalm 23', 6], ['John 15:11', 1]]);
+    assert.match(experience.json().references[1].verses[0].text, /that my joy might remain in you/);
     assert.equal((await experienceApp.inject({ url: experiencePath.replace('/grace/', '/riverside/') })).statusCode, 404);
     assert.equal((await experienceApp.inject({ url: experiencePath.replace(publicationId, randomUUID()) })).statusCode, 404);
     assert.equal(experience.json().shareAllowed, true);
