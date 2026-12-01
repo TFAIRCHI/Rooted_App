@@ -730,7 +730,28 @@
   grid-column: 2;
   grid-row: 1;
   min-width: 0;
-  align-self: stretch;
+  align-self: start;
+}
+
+@media (min-width: 761px) and (min-height: 641px) {
+  .study-reader-sidebar {
+    position: sticky;
+    top: 12px;
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr);
+    max-height: calc(100dvh - 24px);
+  }
+
+  .study-reader-sidebar .study-reader-toolbar {
+    position: static;
+  }
+
+  .study-reader-sidebar .study-reference-panel {
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+    scroll-padding-block: 6px;
+  }
 }
 
 .study-reader-toolbar {
