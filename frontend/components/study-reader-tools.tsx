@@ -21,7 +21,7 @@ function mobileToolbarBounds(element: HTMLElement | null) {
 }
 
 function readingLine(bottom = 0) {
-  return Math.max(window.innerHeight * 0.25, bottom + 8);
+  return Math.max(window.innerHeight * 0.25, bottom + 20);
 }
 
 export function StudyReadingPlace({ root, storageId }: { root: RefObject<HTMLElement | null>; storageId: string }) {
