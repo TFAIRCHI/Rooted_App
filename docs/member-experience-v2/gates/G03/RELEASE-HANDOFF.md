@@ -1,5 +1,7 @@
 # G03 production RELEASE handoff
 
+**Current disposition: COMPLETE.** The owner confirmed the actual Co-Writer retry succeeded after R3. The pending statements below are historical. See incidents/cowriter-20261129/OWNER-ACCEPTANCE.md.
+
 Current gate status: DEPLOYED_PENDING_VERIFICATION for the priority CoWriter R3 owner retry; see RELEASE.md, PILOT-ACTIVATION-VERIFICATION-r2.md and the maintenance incident handoff. Original deployment-stage handoff below is historical, with its then-pending publication state.
 
 **DEPLOYED_PENDING_VERIFICATION**. Actual production deployment and corrected mandatory smoke PASS; initial actual pilot-administrator review/publication remains NOT RUN. ORCH owns final publication verification, control ledger and commit.

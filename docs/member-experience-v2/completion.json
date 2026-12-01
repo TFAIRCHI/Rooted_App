@@ -1,12 +1,12 @@
 {
   "baselineVersion": "1.0",
-  "currentGate": "G03",
-  "updatedAtUtc": "2026-12-01T01:52:33.895215+00:00",
+  "currentGate": "G04",
+  "updatedAtUtc": "2026-12-01T01:55:13.109654+00:00",
   "branch": "fix/cowriter-upload-20261129",
   "baselineCommit": "bd4ec7b1d81b47cc6d295b6b3f5a4b9bb755d908",
-  "verifiedImplementationPercent": 24.8,
-  "deployedCompletionPercent": 20,
-  "deploymentCount": 3,
+  "verifiedImplementationPercent": 26,
+  "deployedCompletionPercent": 26,
+  "deploymentCount": 4,
   "gates": [
     {
       "id": "G00",
@@ -352,7 +352,7 @@
     {
       "id": "G03",
       "weight": 6,
-      "status": "DEPLOYED_PENDING_VERIFICATION",
+      "status": "COMPLETE",
       "owner": "HOME-UX / ADMIN-UX / DESIGN-SYSTEM.",
       "criteria": [
         {
@@ -418,7 +418,7 @@
         {
           "id": "G03.U01",
           "description": "Pass applicable fixed \u00a710.2 universal checks and \u00a711 deployment protocol; for discovery/design verify protection, redaction, version and release evidence.",
-          "status": "IN_PROGRESS",
+          "status": "VERIFIED",
           "evidence": [
             {
               "path": "gates/G03/PRODUCTION-RELEASE.md",
@@ -439,6 +439,10 @@
             {
               "path": "incidents/cowriter-20261129/provider-r3/release/production-verification.json",
               "result": "PASS R3 exact API and worker deployment and preservation of the published homepage v2. The corrected schema was accepted by the provider and the strict fixture produced three private drafts. Owner retry outcome remains pending."
+            },
+            {
+              "path": "incidents/cowriter-20261129/OWNER-ACCEPTANCE.md",
+              "result": "PASS owner confirms actual preserved Co-Writer retry succeeded after verified R3 deployment."
             }
           ]
         }
@@ -486,15 +490,13 @@
           "migrationRuns": 0
         }
       ],
-      "blockers": [
-        "Owner outcome from Retry failed draft step in the existing Co-Writer conversation after R3. R3 deployment and G03 pilot homepage v2 are verified."
-      ],
+      "blockers": [],
       "pilotEnabled": true
     },
     {
       "id": "G04",
       "weight": 6,
-      "status": "NOT_STARTED",
+      "status": "IN_PROGRESS",
       "owner": "STUDY-UX / CONTENT.",
       "criteria": [
         {
@@ -529,10 +531,7 @@
         }
       ],
       "deployments": [],
-      "blockers": [
-        "Implementation depends on G03.U01 and G03 completion.",
-        "D003: confirm the edition and redistribution rights before activating new reference text and share cards."
-      ],
+      "blockers": [],
       "pilotEnabled": false
     },
     {
@@ -1165,7 +1164,7 @@
       "pilotEnabled": false
     }
   ],
-  "nextAction": "Run Retry failed draft step once in the existing Co-Writer conversation and report the result. Keep the existing PDF, plan and confirmed dates. G03.U01 and G04 implementation await that result. Separately confirm KJV 1769 and redistribution rights for the G04 reference pane and share cards (D003).",
+  "nextAction": "Implement and verify G04 in the isolated gate worktree under scoped specialist packets. KJV 1769 redistribution is approved for reference panes and share cards across churches. Activation remains scoped to the approved pilot.",
   "sourceSnapshotCommit": "5a4a33f",
   "candidateVersion": "v2-g03-homepage-candidate-1",
   "tests": {
@@ -1258,7 +1257,7 @@
     "evidence": "gates/G02/r3/PRODUCTION-RELEASE.md"
   },
   "homepageProduction": {
-    "status": "DEPLOYED_PENDING_VERIFICATION",
+    "status": "COMPLETE",
     "sourceCommit": "61ec65e9059bc106cb257ab31db0b71968477846",
     "migrationCount": 50,
     "apiRevision": "rooted-api--cwschema-fix-1130",
@@ -1272,7 +1271,7 @@
   },
   "activeIncident": {
     "id": "cowriter-20261129",
-    "status": "R3_DEPLOYED_AWAITING_OWNER_RETRY",
+    "status": "RESOLVED_OWNER_VERIFIED",
     "priority": "Owner requested repair before phase gates",
     "branch": "fix/cowriter-upload-20261129",
     "worktree": "C:/Users/tyler/Documents/Rooted_App_cowriter_fix_20261129",
@@ -1280,7 +1279,7 @@
     "cause": "Earlier KJV packaging and worker compatibility repaired; actual full-dayHTTP400 specifically reproduced from unsupported nested oneOf response schema. Corrected request accepted by real provider.",
     "evidence": "incidents/cowriter-20261129/RELEASE-HANDOFF-r3.md",
     "additionalFinding": "Old worker nullable-response incompatibility was reproduced and resolved by separately reviewed same-artifact worker alignment; strict validation preserved.",
-    "actualOwnerRetry": "After R3 rollout retry NOT OBSERVED; existing confirmed conversation and dates preserved.",
+    "actualOwnerRetry": "PASS owner confirms existing Co-Writer retry succeeded after R3.",
     "resolution": "Canonical KJV packaging, worker compatibility and the unsupported full-day response schema were repaired. Exact R3 deployment, provider schema acceptance and the isolated three-private-draft workflow are verified. The existing owner run awaits confirmation."
   }
 }

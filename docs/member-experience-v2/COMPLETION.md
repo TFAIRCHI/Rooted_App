@@ -1,24 +1,24 @@
 # Completion report
 
-Updated UTC: 2026-12-01T01:52:33.895215+00:00
-Current gate: G03 / DEPLOYED_PENDING_VERIFICATION
+Updated UTC: 2026-12-01T01:55:13.109654+00:00
+Current gate: G04 / IN_PROGRESS
 Branch: fix/cowriter-upload-20261129; candidate source 1f5fa13733bb7036a0e45c4076e9fefbcc0ed3a7; preserved snapshot 5a4a33f.
 
-**Verified implementation: 24.8%; deployed completion: 20.0%; completed gates: 3/18.**
+**Verified implementation: 26.0%; deployed completion: 26.0%; completed gates: 4/18.**
 
 Design: G01.1 with mobile repair / APPROVED. G01.2 remains rejected and archived. See design/APPROVAL-G01.1-MOBILE.md.
 
 [Open Development Preview Center](https://rooted-together.com/admin/design-preview).
 
-Next exact action: Run Retry failed draft step once in the existing Co-Writer conversation and report the result. Keep the existing PDF, plan and confirmed dates. G03.U01 and G04 implementation await that result. Separately confirm KJV 1769 and redistribution rights for the G04 reference pane and share cards (D003).
+Next exact action: Implement and verify G04 in the isolated gate worktree under scoped specialist packets. KJV 1769 redistribution is approved for reference panes and share cards across churches. Activation remains scoped to the approved pilot.
 
 | Gate | Weight | Status | Verified criteria | Owner |
 |---|---:|---|---|---|
 | G00 | 4 | COMPLETE | 6/6 | DISCOVERY / ORCH / RELEASE. Read-only investigation before production changes. |
 | G01 | 10 | COMPLETE | 7/7 | HOME-UX / DESIGN-SYSTEM / ADMIN-UX / GAME-DIRECTOR, specialists + VISUAL-QA. |
 | G02 | 6 | COMPLETE | 5/5 | DATA / IDENTITY / SECURITY / RELEASE. Depends on G01 and resolved security/architecture decisions. |
-| G03 | 6 | DEPLOYED_PENDING_VERIFICATION | 4/5 | HOME-UX / ADMIN-UX / DESIGN-SYSTEM. |
-| G04 | 6 | NOT_STARTED | 0/5 | STUDY-UX / CONTENT. |
+| G03 | 6 | COMPLETE | 5/5 | HOME-UX / ADMIN-UX / DESIGN-SYSTEM. |
+| G04 | 6 | IN_PROGRESS | 0/5 | STUDY-UX / CONTENT. |
 | G05 | 8 | NOT_STARTED | 0/6 | IDENTITY / SCORING / GAME-DIRECTOR / ADMIN-UX / SECURITY. |
 | G06 | 5 | NOT_STARTED | 0/7 | VERSE |
 | G07 | 4 | NOT_STARTED | 0/7 | KNOWLEDGE |
@@ -33,7 +33,7 @@ Next exact action: Run Retry failed draft step once in the existing Co-Writer co
 | G16 | 5 | NOT_STARTED | 0/5 | DATA / QA / SECURITY. |
 | G17 | 6 | NOT_STARTED | 0/6 | MEMBER-AI / THEOLOGY / ORCH / QA / RELEASE. |
 
-G00 and G01 are protected preview releases. G02 foundation is deployed and verified. G03 pilot homepage publication v2 is live and verified. Co-Writer R3 deployment is verified. G03 universal acceptance awaits the owner retry outcome. Rejected-preview artifacts cannot be promoted.
+G00 and G01 are protected preview releases. G02 foundation is deployed and verified. G03 pilot activation is verified after actual administrator publication; maintenance restored Co-Writer packaging and aligned the generation worker. The owner confirmed the R3 retry succeeded and G03 is complete. Rejected-preview artifacts cannot be promoted.
 
 G01.1 mobile repair: DEPLOYED_VERIFIED; gates/G01/mobile-review/RELEASE.md.
 
@@ -85,4 +85,4 @@ Tests and verification:
 
 Release evidence: gates/G00/RELEASE.md, gates/G01/RELEASE.md, gates/G01/rollback/RELEASE.md, gates/G01/mobile-review/RELEASE.md, gates/G02/r3/PRODUCTION-RELEASE.md, gates/G03 and incidents/cowriter-20261129/RELEASE-HANDOFF-r3.md. Historical entries are retained; completion.json and START_HERE.md control restart.
 
-Remaining: G03-G17 acceptance and verified releases; D010 staging equivalent is approved; downstream brand/translation/privacy/permission decisions remain explicit. No scope waived or denominator changed.
+Remaining: G04-G17 acceptance and verified releases; D010 staging equivalent is approved; downstream brand/translation/privacy/permission decisions remain explicit. No scope waived or denominator changed.

@@ -27,3 +27,5 @@ G03 VERIFIED PRODUCTION BUILDER RELEASE, pilot publication pending — source61e
 
 
 2026-11-30 R3 schema repair DEPLOYMENT_VERIFIED — source1f5fa137, exactimage944b4c55 ->registry5b4a274bd52fa060539008ce2d9510972e162655d56c4003aa868757cd6477a5. API/worker cwschema-fix-1130 Healthy/latestReady, API100%, workeronly1active1. Realprovider original400 oneOfrejection/corrected200accepted (intentional32outputcap;1455measuredtokens),2syntheticcalls vs0deployment-smoke calls. Exact strict-fixturePDF/3private-draftflow,7units/PGworkflow,153sourcehashes/asset/migration guards andindependentSECURITYr3PASS. No migration/content/session/role/retry writes; fullsettings/frontend/job/grants/homepagev2 preserved. No directNodeexec creditAzure404; immutableartifact/no-mount proof recorded. OwnerR3retryunobserved, so prioritycase/G03U01 pending andG04held. See incident/RELEASE-HANDOFF-r3.md.
+
+G03 acceptance closed after the owner confirmed the actual R3 retry succeeded. Existing homepage v2 and R3 deployment evidence credited. G04 begins, with no new deployment attributed to this acceptance.

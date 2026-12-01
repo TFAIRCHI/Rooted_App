@@ -1,5 +1,7 @@
 # G03 release record
 
+**Current disposition: COMPLETE.** The owner confirmed the actual Co-Writer retry succeeded after R3. The pending statements below are historical. See incidents/cowriter-20261129/OWNER-ACCEPTANCE.md.
+
 Status: DEPLOYED_PENDING_VERIFICATION. Actual enabled publication/configuration version2 and desktop/mobile/reader verification passed. G03.U01 is reopened for the owner-prioritized CoWriter full-day provider400 follow-up. R3 repair is deployed/verified; actual owner Retry outcome remains unobserved. No repeat homepage publication is required; no G04 implementation is credited.
 
 Current backend source1f5fa137 runs as API and worker cwschema-fix-1130, same accepted registry5b4a274bd52fa060539008ce2d9510972e162655d56c4003aa868757cd6477a5. APIHealthy/latestReady/100%; workerHealthy/latestReady/oneactive replica. Frontend remains g03-homepage-r2-1128. Canonical050 and50checksums unchanged; maintenance invoked no production migration.

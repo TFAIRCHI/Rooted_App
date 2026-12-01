@@ -1,5 +1,7 @@
 # Co-Writer incident — R3 deployed, owner retry pending
 
+**Current disposition: COMPLETE.** The owner confirmed the actual Co-Writer retry succeeded after R3. The pending statements below are historical. See incidents/cowriter-20261129/OWNER-ACCEPTANCE.md.
+
 Current status: API and worker cwschema-fix-1130 run exact accepted registry5b4a274bd52fa060539008ce2d9510972e162655d56c4003aa868757cd6477a5/source1f5fa137. The original packaging and worker repairs below were partial: a subsequent owner run exposed a full-day schemaHTTP400. R3 reproduced that rejection with the actual provider, corrected it, verified HTTP200 acceptance, passed strict-fixture PDF/three-private-draft tests and deployed the same artifact. See RELEASE-HANDOFF-r3.md and provider-r3/release/production-verification.json.
 
 The accepted provider probe intentionally capped output at32tokens; it proves schema acceptance, not full live generation. Exactly2syntheticrequests, no real sermon data/store, measured accepted usage1423input+32output. Deployment/smoke provider calls0 is separate from those2validation calls. Direct production Node execution remains unverified due Azureconsole404; exact immutable image/no-overriding-mount proof passed.

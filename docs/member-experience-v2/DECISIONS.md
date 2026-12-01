@@ -55,3 +55,5 @@ D002 G03 pilot outcome: actual administrator publicationv2 and canonical brand/t
 
 
 D018 IMPLEMENTED/DEPLOYED — Full-day structured-output compatibility. Actual existing provider returned400 invalid_json_schema for oneOf under distribution. R3 converts only disjoint required object-tag unions to anyOf, clones cached schemas, preserves strict domain/source/date checks and rejects ambiguous cases. Actual corrected request accepted200 under32output-token diagnostic cap; exact-stage three-private-draft flow passed. Source1f5fa137/API+worker5b4a274b deployed and preserved settings/v2homepage. Owner retry in preserved failed run remains unobserved; priority case/G03U01 stays open, no G04 code. See incident/TASK-provider-r3, SECURITY-REVIEW-r3 and RELEASE-HANDOFF-r3.
+
+D003 G04 RESOLVED. The owner confirmed the existing KJV 1769 edition and permission to redistribute verse text in reference panes and share cards for all churches using the application. The verified pilot timezone is America/New_York. The existing pilot release scope controls feature activation.
