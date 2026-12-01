@@ -19,6 +19,7 @@ export function publishedStudyReferences(payload: PublishedReferences) {
     const text = source.replace(/https?:\/\/[^\s)]+/gi, "");
     for (const match of text.matchAll(citations)) {
       const [, displayBook, chapter, first, last] = match;
+      if (!displayBook || !chapter) continue;
       const book = displayBook.replace(/\s+/g, " ");
       const key = `${kjvBooks[book.toLowerCase()]} ${chapter}:${first ?? ""}-${last ?? ""}`;
       if (references.has(key)) continue;
