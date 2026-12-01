@@ -68,7 +68,7 @@ export function StudyReadingPlace({ root, storageId }: { root: RefObject<HTMLEle
     if (controls) observer?.observe(controls);
     const revealFocus: EventListener = event => {
       const target = event.target;
-      if (!(target instanceof HTMLElement) || !target.closest(".study-article")) return;
+      if (!(target instanceof HTMLElement) || !target.closest(".study-article, .study-reference-panel")) return;
       window.requestAnimationFrame(() => {
         const bounds = mobileToolbarBounds(toolbar.current);
         if (document.activeElement === target && bounds && target.getBoundingClientRect().top < bounds.bottom + 8) {
@@ -134,7 +134,7 @@ function Passage({ reference, primary }: { reference: StudyReference; primary?: 
     {reference.verses?.length ? <div className="study-passage-text">
       <p className="study-edition">KJV 1769</p>
       <blockquote>{reference.verses.map(verse => <p key={verse.number}><sup>{verse.number}</sup> {verse.text}</p>)}</blockquote>
-    </div> : <p className="study-passage-text">Passage text is unavailable here. You can look up this reference in your Bible.</p>}
+    </div> : <p className="study-passage-text">Verse text is unavailable for this reference.</p>}
   </details>;
 }
 

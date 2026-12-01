@@ -15,7 +15,7 @@ import { requestStudyReview } from '../modules/study-review-request.js';
 import { publishApprovedStudy } from '../modules/study-publish.js';
 import { publishedStudyReferences } from '../../contracts/published-study-references.js';
 import { publicHomepage } from '../modules/member-v2-homepage.js';
-import { resolveKjv } from '../integrations/kjv.js';
+import { resolvePublishedKjv } from '../integrations/kjv.js';
 import { resolveCivilTime } from '../integrations/time.js';
 import { IANAZone } from 'luxon';
 import { publishOccurrence } from '../workers/publication.js';
@@ -355,7 +355,7 @@ export async function coreRoutes(app: FastifyInstance, database: Database, setti
       const study = (await publishedStudies(client, reader.churchId, id))[0];
       demand(study, 404, 'not_found', 'Study not found');
       const payload = study.payload as Parameters<typeof publishedStudyReferences>[0] & { distribution?: { mode?: string } };
-      const passages = publishedStudyReferences(payload).map(reference => ({ reference, verses: resolveKjv(reference)?.verses ?? null }));
+      const passages = publishedStudyReferences(payload).map(reference => ({ reference, verses: resolvePublishedKjv(reference) }));
       await client.query('COMMIT');
       return { churchName: home.church.churchName, timeZone: home.church.timeZone, references: passages, shareAllowed: publicReading && payload.distribution?.mode !== 'groups' };
     } catch (error) {

@@ -95,7 +95,7 @@ export function MemberStudyReader({ study, slug, preview = false, draftPreview =
     : resolvedVerse;
   const cardVerse = primary && shareVerse ? {
     text: shareVerse.text,
-    reference: primary.reference.replace(/:\d+(?:\s*[-–—]\s*\d+)?$/, `:${shareVerse.number}`),
+    reference: `${primary.reference.split(":")[0]}:${shareVerse.number}`,
   } : undefined;
   const paragraphs = (text: string) => text.split(/\n\s*\n/).filter(Boolean).map((paragraph, index) => <p className="reading-copy" key={index}>{paragraph}</p>);
   const sections = payload.blocks?.length ? payload.blocks.map(block=>[`block-${block.id}`,block.title]) : [["begin", "Begin"], ["scripture", "Scripture"], ["reflection", "Reflection"], ["questions", "Consider"], ...(enhanced ? [["application", "Application"]] : []), ["prayer", "Prayer"]];
@@ -109,17 +109,19 @@ export function MemberStudyReader({ study, slug, preview = false, draftPreview =
       </div>{payload.image && <figure className="study-illustration"><img src={imageUrl??`/api/v1/public/churches/${encodeURIComponent(slug)}/studies/${encodeURIComponent(study.id)}/image`} alt={payload.image.altText} loading="lazy" /><figcaption>{payload.image.altText}</figcaption></figure>}{!enhanced && <StudyAudio audioUrl={audioUrl} studyId={study.id} />}</div>{!enhanced && <div className="study-progress" />}
     </section>
     <div className="study-layout">
-      {enhanced ? <aside className="study-reader-toolbar" aria-label="Reading and listening controls">
-        <StudyAudio audioUrl={audioUrl} studyId={study.id} storageId={storageId} />
-        <StudyReadingPlace key={storageId} root={root} storageId={storageId} />
-      </aside> : navigation}
-      <article className="study-article">
-        {enhanced && <>
+      {enhanced ? <aside className="study-reader-sidebar" aria-label="Study tools">
+        <div className="study-reader-toolbar" role="group" aria-label="Reading and listening controls">
+          <StudyAudio audioUrl={audioUrl} studyId={study.id} storageId={storageId} />
+          <StudyReadingPlace key={storageId} root={root} storageId={storageId} />
+        </div>
           <div className="study-reference-panel">
             {cardVerse && <figure className="study-primary-verse"><blockquote>{cardVerse.text}</blockquote><figcaption>{cardVerse.reference} · KJV 1769</figcaption></figure>}
             <StudyScripture references={references} />
             {enhanced.shareAllowed && <StudySharing key={storageId} churchName={enhanced.churchName} title={payload.title} origin={enhanced.origin} path={studyPath} verse={cardVerse} />}
           </div>
+      </aside> : navigation}
+      <article className="study-article">
+        {enhanced && <>
           {navigation}
         </>}
         {payload.blocks?.length ? payload.blocks.map(block=><section key={block.id} id={`block-${block.id}`} data-study-section tabIndex={readingTabIndex} className={block.type==='scripture'?'scripture-card':block.type==='discussion'?'questions-card':''}><p className="chapter-label">{block.title}</p>{block.type==='scripture'&&reading&&block.text.split('\n').some(reference=>reference.trim()===reading.reference)?<>{paragraphs(block.text)}<blockquote>{scripture}</blockquote></>:<><StudyText text={block.text}/>{block.quiz&&<StudyQuiz quiz={block.quiz}/ >}{block.matching&&<StudyMatching matching={block.matching}/>}</>}</section>) : <><section id="begin" tabIndex={readingTabIndex} data-study-section><p className="chapter-label">Begin in stillness</p><p className="opening-copy">Before you read, take a breath. Set down the unfinished work of the day. Ask God to make you attentive to the words you need.</p></section>

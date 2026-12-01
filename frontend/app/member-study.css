@@ -726,9 +726,14 @@
   grid-row: 1;
 }
 
-.study-reader-toolbar {
+.study-reader-sidebar {
   grid-column: 2;
   grid-row: 1;
+  min-width: 0;
+  align-self: stretch;
+}
+
+.study-reader-toolbar {
   min-width: 0;
   position: sticky;
   top: 12px;
@@ -871,7 +876,7 @@
 
 .study-reference-panel {
   padding: clamp(12px, 3vw, 23px);
-  margin-bottom: 25px;
+  margin-top: 16px;
   border: 1px solid #c1d1c4;
   border-radius: 12px;
   background: #f5f8f2;
@@ -983,17 +988,25 @@
     padding: 12px 0 40px;
   }
 
-  .study-page-enhanced .study-reader-toolbar,
+  .study-page-enhanced .study-reader-sidebar,
   .study-page-enhanced .study-article {
     grid-column: 1;
   }
 
+  .study-page-enhanced .study-reader-sidebar { display: contents; }
+
   .study-page-enhanced .study-reader-toolbar {
+    grid-row: 1;
     top: 0;
   }
 
-  .study-page-enhanced .study-article {
+  .study-page-enhanced .study-reference-panel {
     grid-row: 2;
+    margin-top: 0;
+  }
+
+  .study-page-enhanced .study-article {
+    grid-row: 3;
   }
 
   .member-study-root .study-page-enhanced .study-audio-persistent {
@@ -1005,7 +1018,7 @@
     padding-inline: 10px;
   }
 
-  .member-study-root .study-page-enhanced .study-article :is([data-study-section], button, summary, a, input, textarea, select) {
+  .member-study-root .study-page-enhanced :is(.study-article, .study-reference-panel) :is([data-study-section], button, summary, a, input, textarea, select) {
     scroll-margin-top: var(--study-focus-inset, 14rem);
   }
 }
@@ -1015,7 +1028,7 @@
     position: static;
   }
 
-  .member-study-root .study-page-enhanced .study-article :is([data-study-section], button, summary, a, input, textarea, select) {
+  .member-study-root .study-page-enhanced :is(.study-article, .study-reference-panel) :is([data-study-section], button, summary, a, input, textarea, select) {
     scroll-margin-top: 1rem;
   }
 }
