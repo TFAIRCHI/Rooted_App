@@ -733,6 +733,12 @@
   align-self: start;
 }
 
+@media (min-width: 761px) {
+  .study-reader-sidebar .study-reader-toolbar {
+    position: static;
+  }
+}
+
 @media (min-width: 761px) and (min-height: 641px) {
   .study-reader-sidebar {
     position: sticky;
@@ -740,10 +746,6 @@
     display: grid;
     grid-template-rows: auto minmax(0, 1fr);
     max-height: calc(100dvh - 24px);
-  }
-
-  .study-reader-sidebar .study-reader-toolbar {
-    position: static;
   }
 
   .study-reader-sidebar .study-reference-panel {
