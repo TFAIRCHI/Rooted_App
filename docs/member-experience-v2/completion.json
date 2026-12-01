@@ -1,10 +1,10 @@
 {
   "baselineVersion": "1.0",
   "currentGate": "G04",
-  "updatedAtUtc": "2026-12-01T01:55:13.109654+00:00",
-  "branch": "fix/cowriter-upload-20261129",
+  "updatedAtUtc": "2026-12-01T13:04:31.497893+00:00",
+  "branch": "initiative/member-v2-g04",
   "baselineCommit": "bd4ec7b1d81b47cc6d295b6b3f5a4b9bb755d908",
-  "verifiedImplementationPercent": 26,
+  "verifiedImplementationPercent": 29.6,
   "deployedCompletionPercent": 26,
   "deploymentCount": 4,
   "gates": [
@@ -496,42 +496,97 @@
     {
       "id": "G04",
       "weight": 6,
-      "status": "IN_PROGRESS",
+      "status": "DEPLOYED_PENDING_VERIFICATION",
       "owner": "STUDY-UX / CONTENT.",
       "criteria": [
         {
           "id": "G04.A01",
           "description": "Latest study/archives consistent time, metadata, primary passage and related references; existing URLs and content intact.",
-          "status": "NOT_STARTED",
-          "evidence": []
+          "status": "VERIFIED",
+          "evidence": [
+            {
+              "path": "gates/G04/VISUAL-REVIEW-r1.md",
+              "result": "Exact staged archive and study metadata, primary and related Scripture, canonical links, search and empty archive passed."
+            }
+          ]
         },
         {
           "id": "G04.A02",
           "description": "Reference pane, accessible persistent player and speed/seek/rewind/resume; honest platform limits; reading progress and share cards preserve church attribution.",
-          "status": "NOT_STARTED",
-          "evidence": []
+          "status": "VERIFIED",
+          "evidence": [
+            {
+              "path": "gates/G04/VISUAL-REVIEW-r1.md",
+              "result": "Exact staged Scripture, church-attributed share, real offline playback and bookmark resume passed. Final frontend resolves mobile focus and 200% text behavior."
+            }
+          ]
         },
         {
           "id": "G04.A03",
           "description": "Editorial quality checks flag duplicates, malformed references and grammar without unapproved published edits; optional private reflection entry path if growth not yet released remains hidden.",
-          "status": "NOT_STARTED",
-          "evidence": []
+          "status": "VERIFIED",
+          "evidence": [
+            {
+              "path": "gates/G04/TEST-EVIDENCE.md",
+              "result": "Deterministic advisory warning coverage, actual editor advisory on saved content, preserved exact review and no publication writes."
+            }
+          ]
         },
         {
           "id": "G04.A04",
           "description": "Verify guest reading/listening, keyboard/mobile/browser behavior and actual audio asset flow; deploy and pilot verify.",
-          "status": "NOT_STARTED",
-          "evidence": []
+          "status": "IN_PROGRESS",
+          "evidence": [
+            {
+              "path": "gates/G04/VISUAL-REVIEW-r1.md",
+              "result": "Exact staging guest reading, actual playable synthetic audio, keyboard and responsive evidence passed. Production deployment and pilot activation are pending."
+            },
+            {
+              "path": "gates/G04/PRODUCTION-ROLLOUT.md",
+              "result": "PASS exact artifact rollout, readiness, 100 percent traffic, runtime preservation and signed-out compatibility. Pilot activation and post-activation verification pending."
+            }
+          ]
         },
         {
           "id": "G04.U01",
           "description": "Pass applicable fixed \u00a710.2 universal checks and \u00a711 deployment protocol; for discovery/design verify protection, redaction, version and release evidence.",
-          "status": "NOT_STARTED",
-          "evidence": []
+          "status": "IN_PROGRESS",
+          "evidence": [
+            {
+              "path": "gates/G04/SECURITY-r1.md",
+              "result": "Independent review, focused PostgreSQL isolation, contracts, lint, exact builds and staged checks passed. Production verification pending."
+            },
+            {
+              "path": "gates/G04/PRODUCTION-ROLLOUT.md",
+              "result": "PASS exact artifact rollout, readiness, 100 percent traffic, runtime preservation and signed-out compatibility. Pilot activation and post-activation verification pending."
+            }
+          ]
         }
       ],
-      "deployments": [],
-      "blockers": [],
+      "deployments": [
+        {
+          "environment": "owner-approved-local-staging-equivalent",
+          "sourceCommit": "b6b007dd34fcf0607e6d6e586e7cc3948a2216ad",
+          "backendImageId": "sha256:7aa316eeb52a65c5d69e7dbd8f67ce148cac865e7d4d7bd40d564d4cabc474ba",
+          "frontendImageId": "sha256:7e6b2dffd06638f627b3d4ac34f14318cd15ee32b2b74074a2380bfe7900d4fb",
+          "verification": "gates/G04/stage/frontend-replacement-v3.json and gates/G04/VISUAL-REVIEW-r1.md",
+          "status": "VERIFIED"
+        },
+        {
+          "environment": "production",
+          "sourceCommit": "b6b007dd34fcf0607e6d6e586e7cc3948a2216ad",
+          "apiRevision": "rooted-api--v2-g04-study-1201",
+          "frontendRevision": "rooted-frontend-centralus--v2-g04-study-1201",
+          "backendDigest": "sha256:4c43d8c211d12f9d551ea7b8661eeff9ba33d8eb433616aee8f249a7f59ad053",
+          "frontendDigest": "sha256:6dc2578dd72b8d1149e94f83e2ecd443dbe719cb025bba6ea59f8ced08dd2f49",
+          "verification": "gates/G04/production/final-cloud.json and gates/G04/production/production-postdeploy-smoke.json",
+          "status": "VERIFIED_PILOT_ACTIVATION_PENDING",
+          "migrationRuns": 0
+        }
+      ],
+      "blockers": [
+        "Victory Baptist church administrator must enable the enhanced study reader in a saved, reviewed and published homepage configuration. Then verify activated pilot routes and module settings."
+      ],
       "pilotEnabled": false
     },
     {
@@ -1164,9 +1219,9 @@
       "pilotEnabled": false
     }
   ],
-  "nextAction": "Implement and verify G04 in the isolated gate worktree under scoped specialist packets. KJV 1769 redistribution is approved for reference panes and share cards across churches. Activation remains scoped to the approved pilot.",
+  "nextAction": "Victory Baptist administrator enables Enhanced study reading and listening in Homepage settings, saves, loads the saved preview, confirms review and publishes. Verify activated pilot once, close G04, then begin eligible G05 work.",
   "sourceSnapshotCommit": "5a4a33f",
-  "candidateVersion": "v2-g03-homepage-candidate-1",
+  "candidateVersion": "G04 v2-g04-study-1201 deployed, pilot activation pending",
   "tests": {
     "focused": "3 passed",
     "contracts": "passed",
@@ -1207,7 +1262,7 @@
     "G03 owner sign-in followup": "PASS owner confirms fresh sign-in succeeded. Existing identity mismatch diagnosis preserved; no auth changes or role changes.",
     "G03 owner publication": "Owner reports actual save/review/publication. Read-only runtime at23:52:27Z verifies head1 + matching snapshot1, pure snapshot integrityPASS, strict pilot/globaltrue, but published configuration homepage=false. No private sessions/actors queried; actual publication succeeded with visibility off.",
     "G03 pilot activation": "PASS actual publicenabledv2/config2, canonicaltheme94e99470..., title/name/logo/footer,1440/390/320 nooverflow andcanonicalreader200/audioSSRonly; independentG03PILOT-ACTIVATION-VERIFICATION-r2.md. EarlierOffpublication evidence preserved, notoverwritten.",
-    "G04 translation confirmation": "Pending owner confirmation of Bible edition for reference pane/share cards; existingKJV1769 proposed. No G04 implementation or new Scripture activation.",
+    "G04 translation confirmation": "Owner approved KJV 1769 verse redistribution in reference panes and share cards for all churches using the application. Feature activation remains pilot-scoped.",
     "CoWriter incident source": "PASS exact production error and newline-only asset mismatch established;3 actualcopierregressions+2 resolver/source tests+1 comprehensive PGworkflow case; backendbuild/50packagedhashes/toolinglint+independentsourceSECURITY. Exactimagestage/production pending.",
     "CoWriter incident stage": "PASS exactbackend2a428 onfreshloopbackDB canonical001-050;152sourcehashes independentlymatched; purepackagedresolver/workflowpreparePASS. ActualChromePDFextract/POST200/three-dayfixtureplan/reload/3privateunapprovedunpublisheddrafts andfreshsame-runreopenPASS;QA-HANDOFF.md. Twoharnessfixturecorrections preserved; no appsourcechanges.",
     "CoWriter API production": "PASS exactacceptedregistrybff54436/APIrevisioncw-kjv-fix-1129 Healthy/latestReady/100; immutableartifactKJVhash/purepreparePASSoffline, productionpublicDTO/theme/auth/protection/readersunchanged. DirectproductionNodeexecNOTRUN dueAzureWebSocket404beforecode; no falseactual-runtimeclaim.",
@@ -1216,9 +1271,12 @@
     "CoWriter actual owner retry": "Owner reportsplanningPASS withcorrect3dates butcomplete-dayHTTP400; incident reopened. Fixture results are not live-provider proof. R3 bounded actual provider schema validation planned, no owner notes or production records used.",
     "CoWriter R3 provider": "Actualexistingprovider probe1HTTP400 invalid_json_schema/oneOf notpermitted atcontent.distribution.anyOf[0]; probe2correctedrequestHTTP200 intentionallyincomplete at32outputtoken cap,1423input+32output usage. Exactly2syntheticcalls,storefalse,no churchdata/DBwrites. Final source emits same accepted schema/input/instructions; no extra provider calls.",
     "CoWriter R3 preflight": "PASS7unitcases,backendtypecheck/targetedlint,1comprehensivePGworkflow,independentSECURITYr3 afterobjectguardrepair1, finalimage944tag2 exact50canonicalmigrations/KJV/cachedschemaadapter,153frozenhashes matched, actualChrome strictfixturePDF/3privatedraft/reloadPASS. Productionpromotion inprogress, no success precredited.",
-    "CoWriter R3 production": "PASS exact5b4a274b image on API+workercwschema-fix-1130 Healthy/latestReady/API100/workeronly1; fullsettings/headv2/theme/frontend/job/grant preserved. Liveprovider validation2calls vsdeploymentSmoke0. DirectNodeexec NOTRUN Azure404; immutableartifactproofPASS. Actual owner retry pending."
+    "CoWriter R3 production": "PASS exact5b4a274b image on API+workercwschema-fix-1130 Healthy/latestReady/API100/workeronly1; fullsettings/headv2/theme/frontend/job/grant preserved. Liveprovider validation2calls vsdeploymentSmoke0. DirectNodeexec NOTRUN Azure404; immutableartifactproofPASS. Actual owner retry pending.",
+    "CoWriter R3 actual owner retry": "PASS owner confirmed successful retry in the preserved conversation. G03.U01 is verified.",
+    "G04 staged implementation": "PASS 18 targeted front-end checks, focused PostgreSQL experience and audio handler, root contracts/typecheck/lint, exact Linux artifacts and final mobile/accessibility focused browser corrections. Offline PCM fixture replay verified. No live synthesis, migrations or provider config changes.",
+    "G04 production deployment": "PASS exact Azure API and frontend revisions Healthy/latestReady with 100 percent traffic. Worker, migration job and configuration preserved. Homepage v2 and auth/protected preview unchanged, canonical reader 200, enhanced reader 404 before activation. Zero production media requests."
   },
-  "candidateSourceCommit": "1f5fa13733bb7036a0e45c4076e9fefbcc0ed3a7",
+  "candidateSourceCommit": "b6b007dd34fcf0607e6d6e586e7cc3948a2216ad",
   "latestDesignDecision": {
     "version": "G01.1 with mobile repair",
     "status": "APPROVED",

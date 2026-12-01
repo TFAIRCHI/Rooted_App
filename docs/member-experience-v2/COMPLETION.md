@@ -1,16 +1,16 @@
 # Completion report
 
-Updated UTC: 2026-12-01T01:55:13.109654+00:00
-Current gate: G04 / IN_PROGRESS
-Branch: fix/cowriter-upload-20261129; candidate source 1f5fa13733bb7036a0e45c4076e9fefbcc0ed3a7; preserved snapshot 5a4a33f.
+Updated UTC: 2026-12-01T13:04:31.497893+00:00
+Current gate: G04 / DEPLOYED_PENDING_VERIFICATION
+Branch: initiative/member-v2-g04; candidate source b6b007dd34fcf0607e6d6e586e7cc3948a2216ad; preserved snapshot 5a4a33f.
 
-**Verified implementation: 26.0%; deployed completion: 26.0%; completed gates: 4/18.**
+**Verified implementation: 29.6%; deployed completion: 26.0%; completed gates: 4/18.**
 
 Design: G01.1 with mobile repair / APPROVED. G01.2 remains rejected and archived. See design/APPROVAL-G01.1-MOBILE.md.
 
 [Open Development Preview Center](https://rooted-together.com/admin/design-preview).
 
-Next exact action: Implement and verify G04 in the isolated gate worktree under scoped specialist packets. KJV 1769 redistribution is approved for reference panes and share cards across churches. Activation remains scoped to the approved pilot.
+Next exact action: Victory Baptist administrator enables Enhanced study reading and listening in Homepage settings, saves, loads the saved preview, confirms review and publishes. Verify activated pilot once, close G04, then begin eligible G05 work.
 
 | Gate | Weight | Status | Verified criteria | Owner |
 |---|---:|---|---|---|
@@ -18,7 +18,7 @@ Next exact action: Implement and verify G04 in the isolated gate worktree under 
 | G01 | 10 | COMPLETE | 7/7 | HOME-UX / DESIGN-SYSTEM / ADMIN-UX / GAME-DIRECTOR, specialists + VISUAL-QA. |
 | G02 | 6 | COMPLETE | 5/5 | DATA / IDENTITY / SECURITY / RELEASE. Depends on G01 and resolved security/architecture decisions. |
 | G03 | 6 | COMPLETE | 5/5 | HOME-UX / ADMIN-UX / DESIGN-SYSTEM. |
-| G04 | 6 | IN_PROGRESS | 0/5 | STUDY-UX / CONTENT. |
+| G04 | 6 | DEPLOYED_PENDING_VERIFICATION | 3/5 | STUDY-UX / CONTENT. |
 | G05 | 8 | NOT_STARTED | 0/6 | IDENTITY / SCORING / GAME-DIRECTOR / ADMIN-UX / SECURITY. |
 | G06 | 5 | NOT_STARTED | 0/7 | VERSE |
 | G07 | 4 | NOT_STARTED | 0/7 | KNOWLEDGE |
@@ -72,7 +72,7 @@ Tests and verification:
 - G03 owner sign-in followup: PASS owner confirms fresh sign-in succeeded. Existing identity mismatch diagnosis preserved; no auth changes or role changes.
 - G03 owner publication: Owner reports actual save/review/publication. Read-only runtime at23:52:27Z verifies head1 + matching snapshot1, pure snapshot integrityPASS, strict pilot/globaltrue, but published configuration homepage=false. No private sessions/actors queried; actual publication succeeded with visibility off.
 - G03 pilot activation: PASS actual publicenabledv2/config2, canonicaltheme94e99470..., title/name/logo/footer,1440/390/320 nooverflow andcanonicalreader200/audioSSRonly; independentG03PILOT-ACTIVATION-VERIFICATION-r2.md. EarlierOffpublication evidence preserved, notoverwritten.
-- G04 translation confirmation: Pending owner confirmation of Bible edition for reference pane/share cards; existingKJV1769 proposed. No G04 implementation or new Scripture activation.
+- G04 translation confirmation: Owner approved KJV 1769 verse redistribution in reference panes and share cards for all churches using the application. Feature activation remains pilot-scoped.
 - CoWriter incident source: PASS exact production error and newline-only asset mismatch established;3 actualcopierregressions+2 resolver/source tests+1 comprehensive PGworkflow case; backendbuild/50packagedhashes/toolinglint+independentsourceSECURITY. Exactimagestage/production pending.
 - CoWriter incident stage: PASS exactbackend2a428 onfreshloopbackDB canonical001-050;152sourcehashes independentlymatched; purepackagedresolver/workflowpreparePASS. ActualChromePDFextract/POST200/three-dayfixtureplan/reload/3privateunapprovedunpublisheddrafts andfreshsame-runreopenPASS;QA-HANDOFF.md. Twoharnessfixturecorrections preserved; no appsourcechanges.
 - CoWriter API production: PASS exactacceptedregistrybff54436/APIrevisioncw-kjv-fix-1129 Healthy/latestReady/100; immutableartifactKJVhash/purepreparePASSoffline, productionpublicDTO/theme/auth/protection/readersunchanged. DirectproductionNodeexecNOTRUN dueAzureWebSocket404beforecode; no falseactual-runtimeclaim.
@@ -82,6 +82,9 @@ Tests and verification:
 - CoWriter R3 provider: Actualexistingprovider probe1HTTP400 invalid_json_schema/oneOf notpermitted atcontent.distribution.anyOf[0]; probe2correctedrequestHTTP200 intentionallyincomplete at32outputtoken cap,1423input+32output usage. Exactly2syntheticcalls,storefalse,no churchdata/DBwrites. Final source emits same accepted schema/input/instructions; no extra provider calls.
 - CoWriter R3 preflight: PASS7unitcases,backendtypecheck/targetedlint,1comprehensivePGworkflow,independentSECURITYr3 afterobjectguardrepair1, finalimage944tag2 exact50canonicalmigrations/KJV/cachedschemaadapter,153frozenhashes matched, actualChrome strictfixturePDF/3privatedraft/reloadPASS. Productionpromotion inprogress, no success precredited.
 - CoWriter R3 production: PASS exact5b4a274b image on API+workercwschema-fix-1130 Healthy/latestReady/API100/workeronly1; fullsettings/headv2/theme/frontend/job/grant preserved. Liveprovider validation2calls vsdeploymentSmoke0. DirectNodeexec NOTRUN Azure404; immutableartifactproofPASS. Actual owner retry pending.
+- CoWriter R3 actual owner retry: PASS owner confirmed successful retry in the preserved conversation. G03.U01 is verified.
+- G04 staged implementation: PASS 18 targeted front-end checks, focused PostgreSQL experience and audio handler, root contracts/typecheck/lint, exact Linux artifacts and final mobile/accessibility focused browser corrections. Offline PCM fixture replay verified. No live synthesis, migrations or provider config changes.
+- G04 production deployment: PASS exact Azure API and frontend revisions Healthy/latestReady with 100 percent traffic. Worker, migration job and configuration preserved. Homepage v2 and auth/protected preview unchanged, canonical reader 200, enhanced reader 404 before activation. Zero production media requests.
 
 Release evidence: gates/G00/RELEASE.md, gates/G01/RELEASE.md, gates/G01/rollback/RELEASE.md, gates/G01/mobile-review/RELEASE.md, gates/G02/r3/PRODUCTION-RELEASE.md, gates/G03 and incidents/cowriter-20261129/RELEASE-HANDOFF-r3.md. Historical entries are retained; completion.json and START_HERE.md control restart.
 

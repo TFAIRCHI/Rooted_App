@@ -1,0 +1,29 @@
+{
+  "replacedAtUtc": "2026-12-01T02:13:24.9646981Z",
+  "sourceCommit": "2313b7d87281bd12af2b348a4caabd173fdfcdd2",
+  "backendImage": "sha256:7aa316eeb52a65c5d69e7dbd8f67ce148cac865e7d4d7bd40d564d4cabc474ba",
+  "backendContainerUnchanged": true,
+  "backendReady": 200,
+  "database": "gather_g04_stage_ee902daaecaa46a8a72a2bb8c2566941",
+  "reviewedGraceHomepageVersion": 2,
+  "reviewedHomepageAndArchiveResponsesUnchanged": true,
+  "frontendPreviousImage": "sha256:3b8821979d78ce5efe11c8f2429248b0bbb388e866c19c20af96b662cd130dc1",
+  "frontendPreviousContainer": "rooted-v2-g04-stage-frontend-previous",
+  "frontendImage": "sha256:37ecb562d2a966756b5597a1ab420b5560a332328f244a1a9b9b868d706bd67d",
+  "frontendContainer": "rooted-v2-g04-stage-frontend",
+  "frontendBinding": "127.0.0.1:3335->3000/tcp",
+  "homepageStatus": 200,
+  "origin": "http://127.0.0.1:3335",
+  "studies": [
+    {
+      "id": "567b3ce7-ddd7-4728-af26-48283ec5d362",
+      "reader": 200,
+      "experience": 200
+    },
+    {
+      "id": "69adb123-5bb6-4b01-b8a7-a5a4a197484b",
+      "reader": 200,
+      "experience": 200
+    }
+  ]
+}

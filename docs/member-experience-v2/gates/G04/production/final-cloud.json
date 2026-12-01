@@ -1,0 +1,40 @@
+{
+  "apps": {
+    "rooted-api": {
+      "image": "rootedtogethercr-dudpd0aebzeqewa2.azurecr.io/rooted-backend@sha256:4c43d8c211d12f9d551ea7b8661eeff9ba33d8eb433616aee8f249a7f59ad053",
+      "latest": "rooted-api--v2-g04-study-1201",
+      "ready": "rooted-api--v2-g04-study-1201",
+      "health": "Healthy",
+      "traffic": [
+        {
+          "latestRevision": true,
+          "weight": 100
+        }
+      ],
+      "preservation": "1496b9eda5a27c6d3fe3bf0510a872574a3b3878bb0da0b468de351ee3e6e6fb"
+    },
+    "rooted-frontend-centralus": {
+      "image": "rootedtogethercr-dudpd0aebzeqewa2.azurecr.io/rooted-frontend@sha256:6dc2578dd72b8d1149e94f83e2ecd443dbe719cb025bba6ea59f8ced08dd2f49",
+      "latest": "rooted-frontend-centralus--v2-g04-study-1201",
+      "ready": "rooted-frontend-centralus--v2-g04-study-1201",
+      "health": "Healthy",
+      "traffic": [
+        {
+          "latestRevision": true,
+          "weight": 100
+        }
+      ],
+      "preservation": "4e1ab89e1b0f1866fe9fb2b69ce07d9a64567a62e9a626daf2be519aafea7c65"
+    },
+    "rooted-worker": {
+      "image": "rootedtogethercr-dudpd0aebzeqewa2.azurecr.io/rooted-backend@sha256:5b4a274bd52fa060539008ce2d9510972e162655d56c4003aa868757cd6477a5",
+      "latest": "rooted-worker--cwschema-fix-1130",
+      "ready": "rooted-worker--cwschema-fix-1130",
+      "health": "Healthy",
+      "traffic": null,
+      "preservation": "1de3624721f38adc95a4dc01bdf6ed507bf57f3bb09e3e5c59b9dedfbce9594f"
+    }
+  },
+  "migrationJobHash": "33789f84d90bd4b95329ef44b6842f1031ebf7543221fe32a6546e62c0e63e2a",
+  "checkedAtUtc": "2026-12-01T02:20:36.865657+00:00"
+}

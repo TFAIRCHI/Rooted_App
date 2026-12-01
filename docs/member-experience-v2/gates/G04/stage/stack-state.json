@@ -1,0 +1,29 @@
+{
+  "launchedAtUtc": "2026-12-01T02:06:46.3699512Z",
+  "label": "member-v2-g04",
+  "database": "gather_g04_stage_ee902daaecaa46a8a72a2bb8c2566941",
+  "containers": [
+    {
+      "name": "rooted-v2-g04-stage-api",
+      "image": "sha256:7aa316eeb52a65c5d69e7dbd8f67ce148cac865e7d4d7bd40d564d4cabc474ba",
+      "binding": "127.0.0.1:4506->80/tcp",
+      "network": "rooted-v2-g04-stage-network"
+    },
+    {
+      "name": "rooted-v2-g04-stage-frontend",
+      "image": "sha256:3b8821979d78ce5efe11c8f2429248b0bbb388e866c19c20af96b662cd130dc1",
+      "binding": "127.0.0.1:3335->3000/tcp",
+      "network": "rooted-v2-g04-stage-network"
+    }
+  ],
+  "providerSettings": [
+    "EXTERNAL_SERVICES_ENABLED=false",
+    "STUDY_SPEECH_ENABLED=false",
+    "STUDY_IMAGE_ENABLED=false",
+    "STUDY_COWRITER_ENABLED=false"
+  ],
+  "allowlist": [
+    "10000000-0000-4000-8000-000000000001"
+  ],
+  "worker": false
+}

@@ -1,0 +1,35 @@
+{
+  "verifiedAtUtc": "2026-12-01T02:07:19.366Z",
+  "frontend": "http://127.0.0.1:3335",
+  "backend": "http://127.0.0.1:4506",
+  "health": {
+    "status": "ok",
+    "database": "connected",
+    "schema": "current",
+    "tenantIsolation": "enforced"
+  },
+  "originalStudy": "69adb123-5bb6-4b01-b8a7-a5a4a197484b",
+  "legacyReader": 200,
+  "studyReaderFlagBeforeQa": false,
+  "experienceBeforeQa": 404,
+  "unauthorizedTenant": 404,
+  "morganCanConfigureAndPublish": true,
+  "providers": {
+    "externalServicesEnabled": false,
+    "openai": {
+      "configured": false,
+      "liveVerified": false
+    },
+    "transcription": {
+      "configured": false,
+      "liveVerified": false
+    },
+    "twilio": {
+      "configured": false,
+      "liveVerified": false
+    },
+    "connections": [],
+    "externalProof": "blocked_until_authorized_evidence"
+  },
+  "unconfiguredAudioStatus": 503
+}

@@ -1,0 +1,48 @@
+{
+  "baseURL": "http://127.0.0.1:3335",
+  "chromium": "158.0.8127.37",
+  "imagePair": "{\"backend\":{\"tag\":\"rooted-backend:v2-g04-study-20261130-1\",\"imageId\":\"sha256:7aa316eeb52a65c5d69e7dbd8f67ce148cac865e7d4d7bd40d564d4cabc474ba\"},\"frontend\":{\"tag\":\"rooted-frontend:v2-g04-study-20261130-1\",\"imageId\":\"sha256:3b8821979d78ce5efe11c8f2429248b0bbb388e866c19c20af96b662cd130dc1\"}}",
+  "checks": [
+    {
+      "name": "archive-title-reference-empty-and-latest",
+      "status": "PASS",
+      "detail": {
+        "newerPath": "/c/grace/studies/567b3ce7-ddd7-4728-af26-48283ec5d362",
+        "originalPath": "/c/grace/studies/69adb123-5bb6-4b01-b8a7-a5a4a197484b"
+      }
+    },
+    {
+      "name": "verified-reference-card-keyboard",
+      "status": "PASS",
+      "detail": {
+        "reference": "John 6:68",
+        "kjvText": "Then Simon Peter answered him, Lord, to whom shall we go? thou hast the words of eternal life.",
+        "originalPath": "/c/grace/studies/69adb123-5bb6-4b01-b8a7-a5a4a197484b",
+        "churchName": "Grace Community Church",
+        "clipboard": true
+      }
+    },
+    {
+      "name": "denied-guest-and-foreign",
+      "status": "FAIL",
+      "detail": "Expected values to be strictly equal:\n\n200 !== 404\n"
+    },
+    {
+      "name": "enlarged-keyboard-focus",
+      "status": "FAIL",
+      "detail": "{\"top\":482.140625,\"bottom\":585.328125,\"toolbarBottom\":584.296875}"
+    }
+  ],
+  "measurements": [
+    {
+      "name": "keyboard-focus-text200-320",
+      "top": 482.140625,
+      "bottom": 585.328125,
+      "toolbarBottom": 584.296875
+    }
+  ],
+  "audio": [],
+  "blocked": [],
+  "chromeErrors": [],
+  "status": "FAIL"
+}

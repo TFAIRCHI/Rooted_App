@@ -1,0 +1,54 @@
+{
+  "preparedAtUtc": "2026-12-01T02:02:16.153096+00:00",
+  "clusterContainer": "rooted-v2-g03-postgres",
+  "sourceDatabase": "gather_g03_stage_29e502b4491d41d195652b97e5199ff7",
+  "stageDatabase": "gather_g04_stage_ee902daaecaa46a8a72a2bb8c2566941",
+  "sourceBytes": 13153971,
+  "archiveBytes": 514834,
+  "archiveSha256": "125ff9718164bce13bb164612b8450fb9537f2aee07e2f19576164f6a201b287",
+  "archiveRetention": "in-memory only",
+  "excludedTableData": [
+    "auth_flows",
+    "auth_sessions"
+  ],
+  "canonicalMigrationsMatched": 50,
+  "baseline": {
+    "churches": [
+      [
+        "10000000-0000-4000-8000-000000000001",
+        "grace",
+        true
+      ],
+      [
+        "10000000-0000-4000-8000-000000000002",
+        "riverside",
+        false
+      ]
+    ],
+    "fixtureUsernames": [
+      "anna.contributor",
+      "james.contributor",
+      "morgan.admin",
+      "riley.member"
+    ],
+    "providerRows": 0,
+    "narrations": 0,
+    "publishedStudy": 1,
+    "morganCanAdministerGrace": 1,
+    "publicConfiguration": {
+      "games": false,
+      "groups": false,
+      "growth": false,
+      "coWriter": false,
+      "homepage": true,
+      "insights": false,
+      "journeys": false,
+      "memberAi": false,
+      "rankings": false,
+      "community": false,
+      "studyReader": false
+    }
+  },
+  "restoreFixtureMatches": true,
+  "runtimeRole": "gather_runtime, no superuser or RLS bypass; unscoped publication count 0"
+}

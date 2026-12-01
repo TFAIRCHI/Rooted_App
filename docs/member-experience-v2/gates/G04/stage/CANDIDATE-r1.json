@@ -1,0 +1,33 @@
+{
+  "sourceCommit": "823287fd93e4770c6502d5c48de07b7d07e819b8",
+  "platform": "linux/amd64",
+  "images": {
+    "backend": {
+      "tag": "rooted-backend:v2-g04-study-20261130-1",
+      "imageId": "sha256:7aa316eeb52a65c5d69e7dbd8f67ce148cac865e7d4d7bd40d564d4cabc474ba"
+    },
+    "frontend": {
+      "tag": "rooted-frontend:v2-g04-study-20261130-1",
+      "imageId": "sha256:3b8821979d78ce5efe11c8f2429248b0bbb388e866c19c20af96b662cd130dc1"
+    }
+  },
+  "changedInputSha256": {
+    ".dockerignore": "510c8c058f282743cee071181b484972d455b3a0e029fde8f07e811bc441d182",
+    "backend/contracts/published-study-references.ts": "edee36eb12bbb70c2b08e37dcbffdd14eb1530efc7cddbe194694ea3e70bd8c6",
+    "backend/src/api/core-routes.ts": "fac52c0d11031f9c5940750d7ee007ba3e5bb5a6bc1ccf78b231a7099c3158b1",
+    "backend/src/modules/member-v2-homepage.ts": "f2525a2285c687d8438a04d311ca5e28fd4cb9351d8bad0be137876a5ae2f022",
+    "frontend/app/c/[slug]/page.tsx": "7e922009c5f2ea5a6338a133fc7991a074d47cec8d04c063b148b0ecc8027fad",
+    "frontend/app/c/[slug]/studies/[id]/page.tsx": "10de8848cc3cadbaaca7a73a13f9a4aa770a76aa4ed747e5243bddc05014b807",
+    "frontend/app/member-study.css": "403bcb97fbf306e24f2479190be807851b704aa28c2a86e70a728dc36758f95f",
+    "frontend/components/content-editor-with-preview.tsx": "1d1a05bd0fe48d2fec48bf46e9348306abdc8cb3cdb4181824f9c143ed9086e3",
+    "frontend/components/member-home-v2.module.css": "3d303d3d14a9ee1975306d463e13c50510f8f1d25db59967acfe44e1cc88af4a",
+    "frontend/components/member-home-v2.tsx": "4ab7913048caa69d6880407eebdf7fc728aed4794e0df4d37c4073b5ccda3aff",
+    "frontend/components/member-homepage-builder.tsx": "6ec32b2e627c625599c0474dacb58470391cb5a09d1bcbc8aaf8d14c114521d8",
+    "frontend/components/member-study-reader.tsx": "66af76161159b394f789b346a2aaf1c03a0d7ab4ae3efdd2bc5be9d09a278fb4",
+    "frontend/components/study-audio.tsx": "b0244b91b7c9b2ca9dc699623a90a050d6b7d503b731eeb525f4668e32b0d466",
+    "frontend/components/study-reader-tools.tsx": "a7f18b94f86fdb4e941f720e3cb6e5eb16b9c56c2e186778cbb802d443196877",
+    "frontend/lib/member-server.ts": "db5ac32f031dc0d823b943bac3bc7933da833e12d219ed9290cacd7e5c532c06",
+    "frontend/lib/published-study-metadata.ts": "836335b11396514c553456750fc145b0d7f421269f37dbf7000051ef9bd2ea00",
+    "frontend/lib/study-editorial.ts": "3df9e9717b8f8716cba1f5744bb79c1b1c0eb55efc40d7e6ffc53b7f3cd311d0"
+  }
+}
