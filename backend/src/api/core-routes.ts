@@ -355,7 +355,14 @@ export async function coreRoutes(app: FastifyInstance, database: Database, setti
       const study = (await publishedStudies(client, reader.churchId, id))[0];
       demand(study, 404, 'not_found', 'Study not found');
       const payload = study.payload as Parameters<typeof publishedStudyReferences>[0] & { distribution?: { mode?: string } };
-      const passages = publishedStudyReferences(payload).map(reference => ({ reference, verses: resolvePublishedKjv(reference) }));
+      const passages = [];
+      let remainingVerses = 256;
+      for (const reference of publishedStudyReferences(payload)) {
+        const verses = resolvePublishedKjv(reference);
+        if (!verses || verses.length > remainingVerses) continue;
+        passages.push({ reference, verses });
+        remainingVerses -= verses.length;
+      }
       await client.query('COMMIT');
       return { churchName: home.church.churchName, timeZone: home.church.timeZone, references: passages, shareAllowed: publicReading && payload.distribution?.mode !== 'groups' };
     } catch (error) {

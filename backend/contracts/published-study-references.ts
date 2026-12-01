@@ -25,6 +25,7 @@ export function publishedStudyReferences(payload: PublishedReferences) {
       if (references.has(key)) continue;
       const verses = first ? `:${first}${last ? `–${last}` : ""}` : "";
       references.set(key, `${book} ${chapter}${verses}`);
+      if (references.size === 12) return [...references.values()];
     }
   }
   return [...references.values()];
