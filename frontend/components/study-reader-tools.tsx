@@ -7,7 +7,7 @@ export type StudyReference = {
   verses: { number: number; text: string }[] | null;
 };
 
-type ReadingPlace = { section: string; fraction: number };
+type ReadingPlace = { section: string };
 
 function readingSections(root: HTMLElement | null) {
   return Array.from(root?.querySelectorAll<HTMLElement>("[data-study-section]") ?? []);
@@ -34,10 +34,8 @@ export function StudyReadingPlace({ root, storageId }: { root: RefObject<HTMLEle
     try {
       const value: Partial<ReadingPlace> | null = JSON.parse(localStorage.getItem(key) ?? "null");
       const section = value?.section;
-      const fraction = value?.fraction;
-      if (typeof section === "string" && typeof fraction === "number" && Number.isFinite(fraction)
-        && fraction >= 0 && fraction <= 1 && readingSections(root.current).some(item => item.id === section)) {
-        setSaved({ section, fraction });
+      if (typeof section === "string" && readingSections(root.current).some(item => item.id === section)) {
+        setSaved({ section });
       }
     } catch { /* Reading is available without storage. */ }
 
@@ -55,13 +53,39 @@ export function StudyReadingPlace({ root, storageId }: { root: RefObject<HTMLEle
         }
       });
     };
-    update();
+    const page = root.current;
+    const controls = toolbar.current?.closest<HTMLElement>(".study-reader-toolbar");
+    const measure = () => {
+      if (!controls || !page) return;
+      const compact = window.matchMedia("(max-width: 760px)").matches;
+      // Keep sufficient reading space in landscape and with enlarged text.
+      controls.toggleAttribute("data-unpinned", compact && controls.offsetHeight > window.innerHeight / 2);
+      const inset = compact && getComputedStyle(controls).position === "sticky" ? controls.offsetHeight + 12 : 16;
+      page.style.setProperty("--study-focus-inset", `${inset}px`);
+      update();
+    };
+    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(measure);
+    if (controls) observer?.observe(controls);
+    const revealFocus: EventListener = event => {
+      const target = event.target;
+      if (!(target instanceof HTMLElement) || !target.closest(".study-article")) return;
+      window.requestAnimationFrame(() => {
+        const bounds = mobileToolbarBounds(toolbar.current);
+        if (document.activeElement === target && bounds && target.getBoundingClientRect().top < bounds.bottom + 8) {
+          target.scrollIntoView({ block: "start", behavior: "instant" });
+        }
+      });
+    };
+    page?.addEventListener("focusin", revealFocus);
+    measure();
     window.addEventListener("scroll", update, { passive: true });
-    window.addEventListener("resize", update);
+    window.addEventListener("resize", measure);
     return () => {
       window.cancelAnimationFrame(frame);
       window.removeEventListener("scroll", update);
-      window.removeEventListener("resize", update);
+      window.removeEventListener("resize", measure);
+      page?.removeEventListener("focusin", revealFocus);
+      observer?.disconnect();
     };
   }, [key, root]);
 
@@ -70,9 +94,7 @@ export function StudyReadingPlace({ root, storageId }: { root: RefObject<HTMLEle
     const sections = readingSections(root.current);
     const section = sections.findLast(item => item.getBoundingClientRect().top <= line) ?? sections[0];
     if (!section) return;
-    const bounds = section.getBoundingClientRect();
-    const fraction = bounds.height ? Math.max(0, Math.min(1, (line - bounds.top) / bounds.height)) : 0;
-    const value = { section: section.id, fraction };
+    const value = { section: section.id };
     setSaved(value);
     try {
       localStorage.setItem(key, JSON.stringify(value));
@@ -85,11 +107,15 @@ export function StudyReadingPlace({ root, storageId }: { root: RefObject<HTMLEle
   function resume() {
     const section = readingSections(root.current).find(item => item.id === saved?.section);
     if (!section || !saved) return;
-    const bounds = section.getBoundingClientRect();
-    section.focus({ preventScroll: true });
-    const line = readingLine(mobileToolbarBounds(toolbar.current)?.height);
-    window.scrollTo({ top: window.scrollY + bounds.top + saved.fraction * bounds.height - line, behavior: "instant" });
     setStatus("Returned to your saved reading place.");
+    window.requestAnimationFrame(() => {
+      const viewportInset = mobileToolbarBounds(toolbar.current)?.height ?? 0;
+      section.focus({ preventScroll: true });
+      section.ownerDocument.defaultView?.scrollTo({
+        top: window.scrollY + section.getBoundingClientRect().top - viewportInset - 16,
+        behavior: "instant",
+      });
+    });
   }
 
   return <div className="study-reading-place" ref={toolbar}>

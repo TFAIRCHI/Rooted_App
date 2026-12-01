@@ -1006,7 +1006,7 @@
   }
 
   .member-study-root .study-page-enhanced .study-article :is([data-study-section], button, summary, a, input, textarea, select) {
-    scroll-margin-top: 14rem;
+    scroll-margin-top: var(--study-focus-inset, 14rem);
   }
 }
 
@@ -1019,3 +1019,5 @@
     scroll-margin-top: 1rem;
   }
 }
+
+.study-page-enhanced .study-reader-toolbar[data-unpinned] { position: static; }
