@@ -5,6 +5,7 @@ import { lockAggregate } from '../modules/editorial.js';
 import { evaluateCatchup } from '../integrations/time.js';
 import { retireEngagementIdentifiers, snapshotPublicationAudience } from '../modules/engagement.js';
 import { ApiError } from '../api/errors.js';
+import { videoPublicationIssue } from '../modules/study-video-segments.js';
 
 export async function publishOccurrence(client:PoolClient,churchId:string,scheduleId:string,now:Date) {
   const locator=(await client.query('SELECT content_id FROM schedules WHERE church_id=$1 AND id=$2',[churchId,scheduleId])).rows[0];
@@ -16,7 +17,7 @@ export async function publishOccurrence(client:PoolClient,churchId:string,schedu
   catch(error) {if(error instanceof ApiError&&error.statusCode===404)return;throw error;}
   const schedule=(await client.query('SELECT * FROM schedules WHERE church_id=$1 AND id=$2 FOR UPDATE',[churchId,scheduleId])).rows[0];
   if(schedule.status!=='pending') return;
-  const approval=(await client.query('SELECT * FROM approvals WHERE church_id=$1 AND id=$2',[churchId,schedule.approval_id])).rows[0];
+  const approval=(await client.query('SELECT a.*, r.payload FROM approvals a JOIN revisions r ON r.church_id=a.church_id AND r.id=a.revision_id WHERE a.church_id=$1 AND a.id=$2',[churchId,schedule.approval_id])).rows[0];
   let unchanged=aggregate.head_revision_id===schedule.revision_id&&aggregate.approval_id===schedule.approval_id&&['approved','scheduled'].includes(aggregate.status);
   const requiredSubjects=[approval?.approver_id,schedule.created_by].filter((subject):subject is string=>typeof subject==='string');
   const authorities=(await client.query('SELECT user_id,capabilities,active FROM memberships WHERE church_id=$1 AND user_id=ANY($2::text[]) ORDER BY user_id FOR SHARE',[churchId,requiredSubjects])).rows as {user_id:string;capabilities:string[];active:boolean}[];
@@ -24,12 +25,14 @@ export async function publishOccurrence(client:PoolClient,churchId:string,schedu
   const approver=permitted(approval?.approver_id,'content:approve');
   const publisher=permitted(schedule.created_by,'publication:schedule');
   unchanged=Boolean(unchanged&&approver&&publisher);
+  const videoIssue=unchanged?await videoPublicationIssue(client,churchId,aggregate.id,approval?.payload):null;
+  unchanged=unchanged&&!videoIssue;
   const eligibility=schedule.publication_mode==='manual_once' ? (unchanged ? 'eligible' : 'blocked_approval') : evaluateCatchup({scheduledAt:schedule.due_at.toISOString(),now:now.toISOString(),approvedAt:approval?.created_at.toISOString()??null,unchanged});
   if(eligibility==='not_due') return;
   if(!unchanged || eligibility!=='eligible') {
     const state=eligibility==='staff_review'?'needs_staff_review':'blocked_approval';
     await client.query('UPDATE schedules SET status=$3 WHERE church_id=$1 AND id=$2',[churchId,scheduleId,state]);
-    await client.query("INSERT INTO outbox(church_id,id,type,resource_id,payload) VALUES($1,$2,'schedule.blocked',$3,$4) ON CONFLICT DO NOTHING",[churchId,randomUUID(),scheduleId,{reason:state}]);
+    await client.query("INSERT INTO outbox(church_id,id,type,resource_id,payload) VALUES($1,$2,'schedule.blocked',$3,$4) ON CONFLICT DO NOTHING",[churchId,randomUUID(),scheduleId,{reason:videoIssue?'video_review_required':state}]);
     await client.query("UPDATE aggregates SET status='approved',version=version+1 WHERE church_id=$1 AND id=$2 AND status='scheduled'",[churchId,aggregate.id]);
     return;
   }

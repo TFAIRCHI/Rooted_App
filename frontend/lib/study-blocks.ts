@@ -6,7 +6,7 @@ export const blockTypes: {type:StudyBlock['type'];title:string}[]=[
   {type:'key_truth',title:'Key truth / Big idea'},{type:'discussion',title:'Discussion question'},
   {type:'reflection',title:'Reflection prompt'},{type:'application',title:'Application'},
   {type:'quiz',title:'Review quiz'},{type:'activity',title:'Activity / Game'},
-  {type:'media',title:'Image / media'},{type:'prayer',title:'Closing prayer'},{type:'resource',title:'Additional resource'},
+  {type:'media',title:'Image / media'},{type:'video_segment',title:'Video segment'},{type:'prayer',title:'Closing prayer'},{type:'resource',title:'Additional resource'},
 ];
 export function legacyBlocks(draft:ContentDraft):StudyBlock[]{
   return ([['scripture',draft.referencesText??''],['introduction',draft.body],['discussion',draft.discussionQuestion],['reflection',draft.reflection],['application',draft.application]] as const)

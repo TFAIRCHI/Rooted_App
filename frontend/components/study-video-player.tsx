@@ -1,0 +1,113 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import styles from "./study-video-player.module.css";
+
+type PlayerApi = { Player: new (frame: HTMLIFrameElement, options: {
+  events: { onError: () => void };
+}) => { destroy(): void } };
+type YouTubeWindow = Window & {
+  YT?: PlayerApi;
+  onYouTubeIframeAPIReady?: () => void;
+};
+const playerLoads = new WeakMap<Window, Promise<PlayerApi>>();
+
+function loadPlayerApi(document: Document) {
+  const browser = document.defaultView as YouTubeWindow;
+  if (browser.YT?.Player) return Promise.resolve(browser.YT);
+  const loading = playerLoads.get(browser);
+  if (loading) return loading;
+  const request = new Promise<PlayerApi>((resolve, reject) => {
+    const previous = browser.onYouTubeIframeAPIReady;
+    browser.onYouTubeIframeAPIReady = () => {
+      if (browser.YT?.Player) resolve(browser.YT);
+      previous?.();
+    };
+    const script = document.createElement("script");
+    script.src = "https://www.youtube.com/iframe_api";
+    script.addEventListener("error", () => {
+      script.remove();
+      reject(new Error("YouTube player API unavailable"));
+    }, { once: true });
+    document.head.appendChild(script);
+  });
+  playerLoads.set(browser, request);
+  request.catch(() => { playerLoads.delete(browser); });
+  return request;
+}
+
+export type StudyVideoPlayerProps = {
+  videoId: string;
+  title: string;
+  startSeconds?: number;
+  endSeconds?: number;
+};
+
+export function videoTime(seconds: number) {
+  const minutes = Math.floor(seconds / 60);
+  return `${minutes}:${String(seconds % 60).padStart(2, "0")}`;
+}
+
+export function StudyVideoPlayer(props: StudyVideoPlayerProps) {
+  const {videoId, startSeconds = 0, endSeconds} = props;
+  if (!/^[A-Za-z0-9_-]{11}$/.test(videoId) || !Number.isSafeInteger(startSeconds) || startSeconds < 0 ||
+    (endSeconds !== undefined && (!Number.isSafeInteger(endSeconds) || endSeconds <= startSeconds))) {
+    return <p role="status">This playback range is unavailable.</p>;
+  }
+  return <YouTubeRange key={`${videoId}:${startSeconds}:${endSeconds}`} {...props} startSeconds={startSeconds} />;
+}
+
+function YouTubeRange({videoId, title, startSeconds, endSeconds}: StudyVideoPlayerProps & {startSeconds: number}) {
+  const boundary = useRef<HTMLDivElement>(null);
+  const host = useRef<HTMLDivElement>(null);
+  const [canEmbed, setCanEmbed] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const watchUrl = `https://www.youtube.com/watch?v=${videoId}&t=${startSeconds}s`;
+  useEffect(() => {
+    const element = boundary.current;
+    if (!element) return;
+    const resize = () => setCanEmbed(element.clientWidth >= 200);
+    resize();
+    if (typeof ResizeObserver !== "undefined") {
+      const observer = new ResizeObserver(resize);
+      observer.observe(element);
+      return () => observer.disconnect();
+    }
+  }, []);
+  useEffect(() => {
+    const container = host.current;
+    if (!container || !canEmbed) return;
+    const document = container.ownerDocument;
+    let active = true;
+    const unavailable = () => { if (active) setFailed(true); };
+    const params = new URLSearchParams({ enablejsapi: "1", playsinline: "1", origin: window.location.origin });
+    if (startSeconds) params.set("start", String(startSeconds));
+    if (endSeconds) params.set("end", String(endSeconds));
+    const frame = document.createElement("iframe");
+    frame.src = `https://www.youtube-nocookie.com/embed/${videoId}?${params}`;
+    frame.title = `YouTube video: ${title}`;
+    frame.loading = "lazy";
+    frame.allow = "encrypted-media; picture-in-picture; fullscreen";
+    frame.allowFullscreen = true;
+    frame.referrerPolicy = "strict-origin-when-cross-origin";
+    frame.addEventListener("error", unavailable);
+    container.replaceChildren(frame);
+    let player: InstanceType<PlayerApi["Player"]> | undefined;
+    void loadPlayerApi(document).then(api => {
+      if (active) player = new api.Player(frame, { events: { onError: unavailable } });
+    }).catch(() => { /* Native iframe controls and the source link remain available. */ });
+    return () => {
+      active = false;
+      player?.destroy();
+      container.replaceChildren();
+    };
+  }, [canEmbed, videoId, startSeconds, endSeconds, title]);
+  return <div className={styles.video} ref={boundary}>
+    <div className={styles.viewport} ref={host} hidden={!canEmbed || failed} />
+    {failed && <p role="status" className={styles.failure}>This video can’t play here. You can open it on YouTube and continue reading the study.</p>}
+    <div className={styles.details}>
+      {endSeconds !== undefined && <span>{videoTime(endSeconds - startSeconds)} selected playback</span>}
+      <a href={watchUrl} target="_blank" rel="noopener noreferrer">Watch on YouTube</a>
+    </div>
+  </div>;
+}

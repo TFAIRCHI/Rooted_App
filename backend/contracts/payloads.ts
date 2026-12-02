@@ -20,7 +20,23 @@ export const planPayloadSchema = z.object({
   discussionQuestion: z.string().max(10000), notes: z.string().max(50000), extensions: z.array(z.unknown()).max(50),
 }).strict();
 
-export const studyBlockSchema = z.object({
+export const studyVideoSegmentSchema = z.object({
+  sourceId: z.string().uuid(),
+  videoId: z.string().regex(/^[A-Za-z0-9_-]{11}$/),
+  startSeconds: z.number().int().min(0),
+  endSeconds: z.number().int().positive(),
+  durationSeconds: z.number().int().positive().optional(),
+  candidateId: z.string().uuid().optional(),
+  summary: z.string().trim().max(1200).optional(),
+  rationale: z.string().trim().max(1200).optional(),
+  scriptureReferences: z.array(z.string().trim().min(1).max(100)).max(15).optional(),
+  contextFlags: z.array(z.string().trim().min(1).max(500)).max(8).optional(),
+  reviewStatus: z.enum(['pending','approved','rejected']),
+}).strict().refine(video=>video.startSeconds<video.endSeconds&&(video.durationSeconds===undefined||video.endSeconds<=video.durationSeconds),{
+  message:'Choose a playback range within the video duration',
+});
+
+export const studyTextBlockSchema = z.object({
   id:z.string().uuid(),
   type:z.enum(['scripture','introduction','key_truth','discussion','reflection','application','quiz','activity','media','prayer','resource']),
   title:z.string().trim().min(1).max(200),
@@ -28,6 +44,13 @@ export const studyBlockSchema = z.object({
   quiz:studyQuizSchema.optional(),
   matching:studyMatchingSchema.optional(),
 }).strict();
+
+export const studyBlockSchema = studyTextBlockSchema.extend({
+  type:z.enum([...studyTextBlockSchema.shape.type.options,'video_segment']),
+  video:studyVideoSegmentSchema.optional(),
+}).strict().refine(block=>block.type==='video_segment'?!!block.video&&!block.quiz&&!block.matching:!block.video,{
+  message:'Video playback ranges belong to Video Segment blocks',
+});
 
 export const contentPayloadSchema = z.object({
   schemaVersion: z.literal(1), title: z.string().max(500), body: z.string().max(100000),

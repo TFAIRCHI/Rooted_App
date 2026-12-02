@@ -23,8 +23,11 @@ import { cowriterRoutes } from './api/cowriter-routes.js';
 import { studyWorkflowRoutes } from './api/study-workflow-routes.js';
 import { studyImageRoutes } from './api/study-image-routes.js';
 import { studyAudioRoutes } from './api/study-audio-routes.js';
+import { videoSourceRoutes, type VideoSourceRuntime } from './api/video-source-routes.js';
+import { videoUsePolicyRoutes } from './api/video-use-policy-routes.js';
+import type { WorkflowRuntime } from './modules/study-workflows.js';
 
-export interface AppOptions { database?: Database; settings?: ReturnType<typeof config>; clock?: () => Date }
+export interface AppOptions { database?: Database; settings?: ReturnType<typeof config>; clock?: () => Date; videoSourcesRuntime?: VideoSourceRuntime; workflowRuntime?: WorkflowRuntime }
 
 export async function buildApp(options: AppOptions = {}) {
   const settings = options.settings ?? config();
@@ -48,9 +51,11 @@ export async function buildApp(options: AppOptions = {}) {
   await coreRoutes(app,database,settings,options.clock ?? (()=>new Date()));
   await registerProviderRoutes(app,database,settings);
   await cowriterRoutes(app,database,settings);
-  await studyWorkflowRoutes(app,database,settings,options.clock ?? (()=>new Date()));
+  await studyWorkflowRoutes(app,database,settings,options.clock ?? (()=>new Date()),options.workflowRuntime);
   await studyImageRoutes(app,database,settings);
   await studyAudioRoutes(app,database);
+  await videoSourceRoutes(app,database,settings,options.videoSourcesRuntime);
+  videoUsePolicyRoutes(app,database,settings);
   await communityRoutes(app,database,settings);
   await publicCommunityRoutes(app,database,settings);
   await publicSmsRoutes(app,database,settings);

@@ -16,6 +16,7 @@ import { publishApprovedStudy } from '../modules/study-publish.js';
 import { publishedStudyReferences } from '../../contracts/published-study-references.js';
 import { publicHomepage } from '../modules/member-v2-homepage.js';
 import { resolvePublishedKjv } from '../integrations/kjv.js';
+import { memberPlaybackSources, memberVideoPayload, videoPublicationIssue } from '../modules/study-video-segments.js';
 import { resolveCivilTime } from '../integrations/time.js';
 import { IANAZone } from 'luxon';
 import { publishOccurrence } from '../workers/publication.js';
@@ -187,7 +188,7 @@ export async function coreRoutes(app: FastifyInstance, database: Database, setti
     });
     post(`/${collection}/:id/revisions`,async(client,member,churchId,request,id)=>{
       const aggregate=await lockAggregate(client,churchId,id!,kind);matchVersion(aggregate,request.headers['if-match']);
-      const input=z.object({baseRevisionId:uuid,payload:z.unknown(),planApprovalId:uuid.nullable().optional()}).strict().parse(request.body);
+      const input=z.object({baseRevisionId:uuid,payload:z.unknown(),planApprovalId:uuid.nullable().optional(),videoReviewBlockIds:z.array(uuid).max(100).optional()}).strict().parse(request.body);
       const body=await saveRevision(client,aggregate,member,input);return {status:201,body,etag:body.etag};
     });
     if(kind==='content') {
@@ -216,6 +217,8 @@ export async function coreRoutes(app: FastifyInstance, database: Database, setti
       if(kind==='plan') demand(String((payload.primaryScripture as {reference:string}).reference).trim() && (payload.outline as string[]).some(point=>point.trim()),422,'incomplete_draft','Add primary Scripture and an outline');
       if(kind==='plan') await client.query("UPDATE aggregates SET status='approved',version=version+1 WHERE church_id=$1 AND id=$2",[churchId,id]);
       else {
+        const issue=await videoPublicationIssue(client,churchId,id!,row.payload);
+        demand(!issue,422,'video_review_required',issue??'');
         let reviewRequest=(await client.query("SELECT id,approver_id FROM study_review_requests WHERE church_id=$1 AND content_id=$2 AND revision_id=$3 AND status='pending'",[churchId,id,body.revisionId])).rows[0];
         if(body.approverId) {
           demand(body.approverId!==member.userId,422,'self_approval_forbidden','Choose another contributor as approver');
@@ -242,6 +245,10 @@ export async function coreRoutes(app: FastifyInstance, database: Database, setti
       const policy=(await client.query('SELECT self_approval FROM churches WHERE id=$1',[churchId])).rows[0];
       demand(row.author_id!==member.userId || policy.self_approval,403,'self_approval_forbidden','A different person must review this revision');
       let approvalId=null;
+      if(kind==='content'&&body.decision==='approve'){
+        const issue=await videoPublicationIssue(client,churchId,id!,row.payload);
+        demand(!issue,422,'video_review_required',issue??'');
+      }
       if(body.decision==='approve') {approvalId=randomUUID();await client.query('INSERT INTO approvals(church_id,id,aggregate_id,revision_id,hash,approver_id,plan_approval_id,plan_hash) VALUES($1,$2,$3,$4,$5,$6,$7,$8)',[churchId,approvalId,id,row.id,row.hash,member.userId,row.plan_approval_id,row.plan_hash]);}
       else demand(body.reason.trim(),422,'reason_required','Explain the requested changes');
       await client.query('INSERT INTO reviews(church_id,id,aggregate_id,revision_id,actor_id,decision,reason) VALUES($1,$2,$3,$4,$5,$6,$7)',[churchId,randomUUID(),id,row.id,member.userId,body.decision,body.reason]);
@@ -284,6 +291,8 @@ export async function coreRoutes(app: FastifyInstance, database: Database, setti
     if(action==='publish' && aggregate.status==='published' && aggregate.live_publication_id) return aggregateResponse(client,aggregate,201);
     demand(aggregate.status==='approved' && aggregate.head_revision_id===base.revisionId && aggregate.approval_id===base.approvalId,409,'approval_required','Schedule the current approved content revision');
     const row=(await client.query('SELECT * FROM revisions WHERE church_id=$1 AND id=$2',[churchId,base.revisionId])).rows[0];
+    const issue=await videoPublicationIssue(client,churchId,id!,row.payload);
+    demand(!issue,422,'video_review_required',issue??'');
     const calendar=row.calendar as {localDate:string;localTime:string;timeZone:string};
     if(action==='schedules') demand(base.localDate===calendar.localDate&&base.localTime===calendar.localTime&&base.timeZone===calendar.timeZone,409,'calendar_changed','Schedule must match the approved calendar intent');
     const due=resolveCivilTime({localDate:calendar.localDate,localTime:calendar.localTime,zone:calendar.timeZone,offsetMinutes:base.offsetChoice}).utc;
@@ -380,5 +389,6 @@ export async function coreRoutes(app: FastifyInstance, database: Database, setti
 
 export async function publishedStudies(client:PoolClient,churchId:string,id?:string) {
   const result=await client.query(`SELECT publications.id,publications.content_id,publications.published_at,revisions.payload FROM publications JOIN aggregates ON aggregates.church_id=publications.church_id AND aggregates.id=publications.content_id AND aggregates.live_publication_id=publications.id JOIN slots ON slots.church_id=aggregates.church_id AND slots.id=aggregates.slot_id JOIN revisions ON revisions.church_id=publications.church_id AND revisions.id=publications.revision_id WHERE publications.church_id=$1 AND slots.deleted_at IS NULL AND slots.withdrawn_at IS NULL ${id?'AND publications.id=$2':''} ORDER BY published_at DESC,publications.id DESC`,[churchId,...(id?[id]:[])]);
-  return result.rows.map(row=>({id:row.id,contentId:row.content_id,payload:row.payload,publishedAt:row.published_at,churchId}));
+  const videoSources=await memberPlaybackSources(client,churchId,result.rows.map(row=>row.payload));
+  return result.rows.map(row=>({id:row.id,contentId:row.content_id,payload:memberVideoPayload(row.payload,row.content_id,videoSources),publishedAt:row.published_at,churchId}));
 }

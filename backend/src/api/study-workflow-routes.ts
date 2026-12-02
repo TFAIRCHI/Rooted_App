@@ -14,6 +14,7 @@ import { transcriptText } from '../integrations/cowriter.js';
 import { sourceReferences } from '../integrations/study-workflow.js';
 import { executeManagerImage, executeManagerPublish, executeManagerRevision, executeManagerReviewRequest } from '../modules/cowriter-manager-tools.js';
 import { managerLedgerSchema } from '../modules/cowriter-manager-plan.js';
+import { videoSourceIdsSchema } from '../modules/cowriter-video-evidence.js';
 
 const uuid=z.string().uuid();
 const versioned=z.object({version:z.number().int().positive()});
@@ -49,14 +50,14 @@ export async function studyWorkflowRoutes(app:FastifyInstance,database:Database,
     });
   }
   command('',async(client,member,ctx,request)=>{
-    const input=z.object({seriesId:uuid.optional(),createNewSeries:z.boolean().optional(),assigneeId:z.string().min(1).max(200),localTime:z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/),task:z.string().trim().min(1).max(2000),sourceText:z.string().max(6*1024*1024).optional(),librarySourceId:uuid.optional(),reviewed:z.literal(true),rightsConfirmed:z.literal(true),batch:z.boolean().optional(),filename:z.string().max(200).optional()}).strict().parse(request.body);
-    demand(Boolean(input.sourceText)!==Boolean(input.librarySourceId),422,'one_source_required','Choose either reviewed pasted text or one reviewed library source');
+    const input=z.object({seriesId:uuid.optional(),createNewSeries:z.boolean().optional(),assigneeId:z.string().min(1).max(200),localTime:z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/),task:z.string().trim().min(1).max(2000),sourceText:z.string().max(6*1024*1024).optional(),librarySourceId:uuid.optional(),videoSourceIds:videoSourceIdsSchema.optional(),reviewed:z.literal(true),rightsConfirmed:z.literal(true),batch:z.boolean().optional(),filename:z.string().max(200).optional()}).strict().parse(request.body);
+    demand(!(input.sourceText&&input.librarySourceId)&&(input.sourceText||input.librarySourceId||input.videoSourceIds?.length),422,'one_source_required','Choose reviewed text, a reviewed library source, or a primary video.');
     demand(!input.filename||/\.(?:txt|docx|pdf)$/i.test(input.filename),422,'text_only','Choose a Word document or PDF');
     return newWorkflow(client,member,ctx.churchId,input,clock());
   });
   command('/:id/discuss',async(client,member,ctx,request)=>{
-    const input=versioned.extend({task:z.string().trim().min(1).max(2000)}).strict().parse(request.body);const run=await workflowRun(client,ctx.churchId,ctx.id!);
-    demand(run.version===input.version,409,'workflow_version','A newer workflow version exists. Reload before changing direction.');await queuePlan(client,member,run,input.task);return run.id;
+    const input=versioned.extend({task:z.string().trim().min(1).max(2000),videoSourceIds:videoSourceIdsSchema.optional()}).strict().parse(request.body);const run=await workflowRun(client,ctx.churchId,ctx.id!);
+    demand(run.version===input.version,409,'workflow_version','A newer workflow version exists. Reload before changing direction.');await queuePlan(client,member,run,input.task,false,input.videoSourceIds);return run.id;
   });
   command('/:id/source',async(client,member,ctx,request)=>{
     const input=versioned.extend({sourceText:z.string().min(1).max(6*1024*1024),filename:z.string().max(200),reviewed:z.literal(true),rightsConfirmed:z.literal(true)}).strict().parse(request.body);
@@ -70,18 +71,18 @@ export async function studyWorkflowRoutes(app:FastifyInstance,database:Database,
     return run.id;
   });
   command('/chat',async(client,member,ctx,request)=>{
-    const input=z.object({task:z.string().trim().min(1).max(2000),batch:z.boolean().optional(),selectedStudyId:uuid.optional()}).strict().parse(request.body);
-    return newWorkflow(client,member,ctx.churchId,{task:input.task,assigneeId:member.userId,localTime:'08:00',clarificationOnly:true,createNewSeries:true,batch:input.batch,selectedStudyId:input.selectedStudyId},clock());
+    const input=z.object({task:z.string().trim().min(1).max(2000),batch:z.boolean().optional(),selectedStudyId:uuid.optional(),videoSourceIds:videoSourceIdsSchema.optional()}).strict().parse(request.body);
+    return newWorkflow(client,member,ctx.churchId,{task:input.task,assigneeId:member.userId,localTime:'08:00',clarificationOnly:true,createNewSeries:true,batch:input.batch,selectedStudyId:input.selectedStudyId,videoSourceIds:input.videoSourceIds},clock());
   });
   command('/:id/setup',async(client,member,ctx,request)=>{
-    const input=versioned.extend({seriesId:uuid.optional(),createNewSeries:z.boolean().optional(),localTime:z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/),task:z.string().trim().max(2000).optional(),sourceText:z.string().max(6*1024*1024).optional(),librarySourceId:uuid.optional(),reviewed:z.literal(true),rightsConfirmed:z.literal(true)}).strict().parse(request.body);
-    demand(Boolean(input.sourceText)!==Boolean(input.librarySourceId),422,'one_source_required','Choose one reviewed source');
+    const input=versioned.extend({seriesId:uuid.optional(),createNewSeries:z.boolean().optional(),localTime:z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/),task:z.string().trim().max(2000).optional(),sourceText:z.string().max(6*1024*1024).optional(),librarySourceId:uuid.optional(),videoSourceIds:videoSourceIdsSchema.optional(),reviewed:z.literal(true),rightsConfirmed:z.literal(true)}).strict().parse(request.body);
     const run=await workflowRun(client,ctx.churchId,ctx.id!);demand(run.version===input.version,409,'workflow_version','A newer conversation version exists. Review the latest reply.');
+    demand(!(input.sourceText&&input.librarySourceId)&&(input.sourceText||input.librarySourceId||input.videoSourceIds?.length||run.video_source_ids?.length),422,'one_source_required','Choose reviewed text, a reviewed library source, or a primary video.');
     await configureWorkflow(client,member,run,input);return run.id;
   });
   command('/:id/prepare',async(client,member,ctx,request)=>{
-    const input=versioned.strict().parse(request.body);const run=await workflowRun(client,ctx.churchId,ctx.id!);demand(run.version===input.version,409,'workflow_version','Review the latest conversation before preparing its plan');
-    await prepareConversationPlan(client,member,run);return run.id;
+    const input=versioned.extend({videoSourceIds:videoSourceIdsSchema.optional()}).strict().parse(request.body);const run=await workflowRun(client,ctx.churchId,ctx.id!);demand(run.version===input.version,409,'workflow_version','Review the latest conversation before preparing its plan');
+    await prepareConversationPlan(client,member,run,input.videoSourceIds);return run.id;
   });
   command('/:id/plan',async(client,member,ctx,request)=>{
     const input=versioned.extend({plan:workflowPlanSchema}).strict().parse(request.body);const run=await workflowRun(client,ctx.churchId,ctx.id!);

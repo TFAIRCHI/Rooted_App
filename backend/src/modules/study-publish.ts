@@ -5,6 +5,7 @@ import { requireCapability } from '../infrastructure/database.js';
 import { demand } from '../api/errors.js';
 import { audit, aggregateDto, loadAggregate, lockAggregate, matchVersion, verifyCanonical } from './editorial.js';
 import { publishOccurrence } from '../workers/publication.js';
+import { videoPublicationIssue } from './study-video-segments.js';
 
 export async function publishApprovedStudy(client:PoolClient,member:Membership,churchId:string,contentId:string,expectedEtag:string|undefined,revisionId:string,approvalId:string,now=new Date()){
   requireCapability(member,'publication:schedule');
@@ -19,6 +20,8 @@ export async function publishApprovedStudy(client:PoolClient,member:Membership,c
   demand(approval,409,'approval_required','A current human approval is required');
   verifyCanonical(approval,aggregate);
   demand(approval.hash===approval.approval_hash,409,'approval_hash_changed','The reviewed revision changed');
+  const issue=await videoPublicationIssue(client,churchId,contentId,approval.payload);
+  demand(!issue,422,'video_review_required',issue??'');
   let schedule=(await client.query("SELECT * FROM schedules WHERE church_id=$1 AND content_id=$2 AND revision_id=$3 AND approval_id=$4 AND status IN ('pending','needs_staff_review','blocked_approval') ORDER BY created_at DESC LIMIT 1 FOR UPDATE",[churchId,contentId,revisionId,approvalId])).rows[0];
   if(!schedule){
     const calendar=approval.calendar as {localDate:string;localTime:string;timeZone:string};

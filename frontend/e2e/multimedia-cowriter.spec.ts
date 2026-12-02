@@ -1,0 +1,210 @@
+import { mkdir } from 'node:fs/promises';
+import { randomUUID } from 'node:crypto';
+import { expect, test, type Page } from '@playwright/test';
+
+const church = '10000000-0000-4000-8000-000000000001';
+const prefix = `/api/v1/churches/${church}`;
+const artifactDir = process.env.STUDY_VIDEO_EVIDENCE_DIR ?? 'frontend/test-results/multimedia';
+const transcript = `WEBVTT
+
+00:00:10.000 --> 00:00:31.000
+In John 6:68, Peter turns to Jesus and asks to whom they would go.
+
+00:00:31.000 --> 00:00:58.000
+Peter remembers that Jesus has the words of eternal life. When we face questions, we can bring them honestly to Christ.`;
+
+test.skip(process.env.STUDY_VIDEO_E2E_FIXTURES !== 'true', 'Run against the isolated video adapters');
+test.use({actionTimeout:8000});
+
+async function login(page: Page, persona: string) {
+  await page.goto(`/api/v1/auth/login?persona=${persona}`);
+  await page.waitForURL(url => !url.pathname.startsWith('/api/'));
+  const session = await page.request.get('/api/v1/auth/session');
+  expect(session.status()).toBe(200);
+  return (await session.json()).csrfToken as string;
+}
+
+async function command(page: Page, csrf: string, path: string, data: unknown, etag?: string, status = 201) {
+  const response = await page.request.post(prefix + path, {
+    data,
+    headers: {
+      'X-CSRF-Token': csrf,
+      'Idempotency-Key': randomUUID(),
+      ...(etag ? { 'If-Match': etag } : {}),
+    },
+  });
+  expect(response.status(), await response.text()).toBe(status);
+  return response.json();
+}
+
+async function playerFixture(page: Page, fails = false) {
+  await page.route('https://www.youtube.com/iframe_api', route => route.fulfill({
+    contentType: 'application/javascript',
+    body: `window.YT = { Player: function(frame, options) { this.destroy = () => {}; ${fails ? 'setTimeout(options.events.onError, 0);' : ''} } }; window.onYouTubeIframeAPIReady();`,
+  }));
+  await page.route('https://www.youtube-nocookie.com/embed/**', route => route.fulfill({
+    contentType: 'text/html',
+    body: '<body style="background:#29372e;color:#fff;font:16px system-ui;padding:1rem"><p>Local player fixture</p></body>',
+  }));
+}
+
+test('video sources, clip edits, separate human approval, and resilient member playback', async ({page, browser}) => {
+  test.setTimeout(150_000);
+  await mkdir(artifactDir, { recursive:true });
+  const evidence = (name: string) => `${artifactDir}/${name}.png`;
+  await page.setViewportSize({width:1440,height:1050});
+  const csrf = await login(page, 'anna.contributor');
+  await playerFixture(page);
+  const series = await command(page, csrf, '/series', {
+    title:'Multimedia validation', weekAnchor:'2034-09-03', timeZone:'America/New_York', sermonIds:[],
+  });
+  const slot = await command(page, csrf, `/series/${series.id}/slots`, {
+    localDate:'2034-09-05', localTime:'08:00', timeZone:'America/New_York', assigneeIds:['anna.contributor'],
+  });
+  const plan = await (await page.request.get(prefix + `/plans/${slot.planId}`)).json();
+  let study = await command(page, csrf, `/plans/${plan.id}/content`, {mode:'manual'}, plan.etag);
+  const contentPath = `/content/${study.id}`;
+  const head = () => page.request.get(prefix + contentPath).then(response => response.json());
+  study = await command(page, csrf, contentPath + '/revisions', {
+    baseRevisionId:study.headRevisionId,
+    payload:{
+      schemaVersion:1,title:'Words of eternal life',body:'Read the surrounding verses in John 6.',
+      discussionQuestion:'Why did Peter stay with Jesus?',reflection:'Where do you look for hope?',
+      application:'Bring one honest question to Christ in prayer.',outboundPreview:'Study John 6 together.',references:['John 6:68'],
+    },
+  }, study.etag);
+  await page.goto(`/studies?church=${church}&month=2034-09&slot=${slot.id}`);
+  const studio = page.getByRole('region',{name:'Modular Study Studio'});
+  await expect(studio).toBeVisible();
+  await studio.getByText('Video sources',{exact:true}).click();
+  for (const [id, role] of [['videoTest01','primary'],['videoTest02','supplemental']]) {
+    await studio.getByLabel('YouTube link').fill(`https://youtu.be/${id}`);
+    await studio.getByRole('combobox',{name:'Teaching role',exact:true}).selectOption(role);
+    const added = page.waitForResponse(response => response.url().endsWith('/video-sources') && response.request().method() === 'POST');
+    await studio.getByRole('button',{name:'Add video',exact:true}).click();
+    const response = await added;
+    expect(response.status(), await response.text()).toBe(202);
+    await expect(studio.getByLabel('YouTube link')).toBeEmpty();
+  }
+  await expect(studio.getByLabel('Teaching role for Teaching fixture')).toHaveValue('primary');
+  await expect(studio.getByLabel('Teaching role for Supplemental fixture')).toHaveValue('supplemental');
+  await studio.getByLabel('Teaching role for Supplemental fixture').scrollIntoViewIfNeeded();
+  await page.screenshot({path:evidence('studio-sources')});
+  await page.getByRole('button',{name:'Ask Study Co-Writer',exact:true}).click();
+  const assistant = page.getByRole('dialog',{name:'Study Co-Writer'});
+  await assistant.getByRole('button',{name:'Attach YouTube video'}).click();
+  await expect(assistant.getByLabel('YouTube link')).toBeVisible();
+  await page.screenshot({path:evidence('cowriter-attachment')});
+  await page.keyboard.press('Escape');
+  await expect(assistant).toBeHidden();
+  const primary = studio.locator('li').filter({has:page.getByText('Teaching fixture',{exact:true})});
+  await primary.getByText('Analyze an authorized transcript').click();
+  await primary.getByLabel('Or paste timestamped transcript').fill(transcript);
+  await primary.getByLabel('I have permission to submit this transcript for AI analysis.').check();
+  await primary.getByRole('button',{name:'Analyze transcript',exact:true}).click();
+  const processing = primary.getByText(/Waiting for analysis|Finding teaching segments/);
+  await expect(processing).toBeVisible();
+  await processing.evaluate(element => element.scrollIntoView({block:'center', behavior:'instant'}));
+  await page.screenshot({path:evidence('analysis-in-progress')});
+  await primary.getByText('Teaching segments (1)',{exact:true}).click();
+  await expect(primary.getByText('Peter turns to Jesus for words of life.',{exact:true})).toBeVisible();
+  await primary.getByRole('button',{name:'Add to study',exact:true}).scrollIntoViewIfNeeded();
+  await page.screenshot({path:evidence('analysis-complete')});
+  await primary.getByRole('button',{name:'Add to study',exact:true}).click();
+  await expect.poll(async () => (await head()).head.payload.blocks?.find((block: {type:string}) => block.type === 'video_segment')?.video.reviewStatus).toBe('pending');
+  study = await head();
+  await command(page, csrf, contentPath + '/submit', {revisionId:study.headRevisionId,approverId:'james.contributor'}, study.etag, 422);
+  const block = studio.locator('.study-block').filter({has:page.getByRole('button',{name:/Turning to Jesus/})});
+  await block.getByLabel('End time',{exact:true}).fill('0:50');
+  await block.getByLabel('Introduction',{exact:true}).fill('Listen for how Peter responds to Jesus.');
+  await block.getByRole('button',{name:'Preview selected range'}).click();
+  await expect(block.locator('iframe')).toHaveAttribute('src',/start=10&end=50/);
+  await block.locator('iframe').scrollIntoViewIfNeeded();
+  await expect(block.frameLocator('iframe').getByText('Local player fixture')).toBeVisible();
+  await page.screenshot({path:evidence('segment-preview')});
+  await block.getByLabel('Start time',{exact:true}).scrollIntoViewIfNeeded();
+  await page.screenshot({path:evidence('segment-editor')});
+  await block.getByRole('button',{name:'Save changes',exact:true}).click();
+  await expect.poll(async () => (await head()).head.payload.blocks?.find((item: {type:string}) => item.type === 'video_segment')?.video.endSeconds).toBe(50);
+  await block.getByLabel(/I previewed this range/).check();
+  await block.getByRole('button',{name:'Approve segment',exact:true}).click();
+  await expect.poll(async () => (await head()).head.payload.blocks?.find((item: {type:string}) => item.type === 'video_segment')?.video.reviewStatus).toBe('approved');
+  await block.getByText('Contributor review',{exact:true}).scrollIntoViewIfNeeded();
+  await page.screenshot({path:evidence('segment-approved')});
+  study = await head();
+  const blocked = await command(page, csrf, contentPath + '/submit', {revisionId:study.headRevisionId,approverId:'james.contributor'}, study.etag, 422);
+  expect(blocked.message).toMatch(/authorize commercial and privacy use/);
+  await page.goto(`/settings/integrations?church=${church}#study-video-policy`);
+  const videoPermissions = page.getByRole('region',{name:'YouTube study permissions'});
+  const publicationPermission = videoPermissions.locator('.settings-request').filter({hasText:'YouTube video in published studies'});
+  await publicationPermission.getByText('Review and authorize',{exact:true}).click();
+  await expect(publicationPermission.getByRole('button',{name:'Authorize video publication'})).toBeDisabled();
+  await publicationPermission.getByRole('checkbox',{name:/I have reviewed YouTube’s platform terms/}).check();
+  await publicationPermission.getByRole('checkbox',{name:/I have reviewed video use for our study audiences/}).check();
+  await publicationPermission.getByRole('button',{name:'Authorize video publication'}).click();
+  await expect(publicationPermission.getByText('Authorized',{exact:true})).toBeVisible();
+  await page.screenshot({path:evidence('publication-policy')});
+  study = await command(page, csrf, contentPath + '/submit', {revisionId:study.headRevisionId,approverId:'james.contributor'}, study.etag, 200);
+  const reviewContext = await browser.newContext({viewport:{width:1440,height:1050}});
+  const reviewer = await reviewContext.newPage();
+  await playerFixture(reviewer);
+  await login(reviewer, 'james.contributor');
+  await reviewer.goto(`/studies?church=${church}&slot=${slot.id}&stage=review`);
+  await expect(reviewer.getByTestId('content-approve')).toBeVisible();
+  const reviewerVideo = reviewer.getByRole('region',{name:'Video segments in this revision'});
+  await reviewerVideo.getByText('Turning to Jesus',{exact:true}).click();
+  await expect(reviewerVideo.getByTitle('YouTube video: Turning to Jesus')).toHaveAttribute('src',/start=10&end=50/);
+  await reviewerVideo.getByText('Turning to Jesus',{exact:true}).click();
+  await reviewer.getByTestId('content-approve').scrollIntoViewIfNeeded();
+  await reviewer.screenshot({path:evidence('study-review')});
+  const decision = reviewer.waitForResponse(response => response.url().endsWith('/decisions'));
+  await reviewer.getByTestId('content-approve').click();
+  const approved = await decision;
+  expect(approved.status(), await approved.text()).toBe(201);
+  study = await approved.json();
+  const published = await command(page, csrf, contentPath + '/publish-once', {
+    revisionId:study.headRevisionId,approvalId:study.approvalId,
+  }, study.etag);
+  const admin = await reviewContext.newPage();
+  const adminCsrf = await login(admin,'morgan.admin');
+  await command(admin, adminCsrf, '/public-access', {action:'enable_read',evidence:'Isolated browser video fixture.'}, undefined, 200);
+  const member = await browser.newPage();
+  await playerFixture(member);
+  const readerPath = `/c/grace/studies/${published.livePublicationId}`;
+  await member.goto(readerPath);
+  await expect(member.getByRole('heading',{name:'Turning to Jesus'})).toBeVisible();
+  const embed = member.getByTitle('YouTube video: Turning to Jesus');
+  await expect(embed).toHaveAttribute('src',/start=10&end=50/);
+  await expect(embed).not.toHaveAttribute('src',/autoplay=1/);
+  await embed.scrollIntoViewIfNeeded();
+  await expect(member.frameLocator('iframe[title="YouTube video: Turning to Jesus"]')
+    .getByText('Local player fixture')).toBeVisible();
+  const memberData = await (await member.request.get(`/api/v1/public/churches/grace/studies/${published.livePublicationId}`)).json();
+  expect(memberData.payload.blocks.find((item: {type:string}) => item.type === 'video_segment').video).toEqual({
+    videoId:'videoTest01',startSeconds:10,endSeconds:50,
+  });
+  await member.screenshot({path:evidence('member-desktop'),fullPage:true});
+  await member.setViewportSize({width:390,height:844});
+  const rangeBounds = await embed.boundingBox();
+  expect(rangeBounds!.width).toBeGreaterThanOrEqual(200);
+  expect(rangeBounds!.height).toBeGreaterThanOrEqual(200);
+  expect(rangeBounds!.x + rangeBounds!.width).toBeLessThanOrEqual(390);
+  await member.screenshot({path:evidence('member-mobile'),fullPage:true});
+  const failure = await browser.newPage({viewport:{width:390,height:844}});
+  await playerFixture(failure,true);
+  await failure.goto(readerPath);
+  await expect(failure.getByText(/This video can’t play here/)).toBeVisible();
+  await expect(failure.getByRole('link',{name:'Watch on YouTube'})).toHaveAttribute('href',/t=10s/);
+  await failure.getByRole('button',{name:'Mark as complete'}).click();
+  await expect(failure.getByRole('button',{name:'Completed'})).toBeVisible();
+  await failure.screenshot({path:evidence('member-playback-failure'),fullPage:true,style:'nextjs-portal { display: none }'});
+  await publicationPermission.getByRole('button',{name:'Revoke authorization'}).click();
+  await publicationPermission.getByRole('button',{name:'Confirm revocation'}).click();
+  await expect(publicationPermission.getByText('Revoked',{exact:true})).toBeVisible();
+  await member.reload();
+  await expect(member.getByRole('heading',{name:'Turning to Jesus'})).toBeVisible();
+  await expect(member.getByTitle('YouTube video: Turning to Jesus')).toHaveCount(0);
+  await reviewContext.close();
+  await member.close();
+  await failure.close();
+});

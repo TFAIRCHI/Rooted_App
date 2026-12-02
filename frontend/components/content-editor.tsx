@@ -10,10 +10,12 @@ import { contentPayload, type ContentDraft } from "../lib/content";
 
 import { canEditStudy } from "../lib/study-permissions";
 import { legacyRecoveryKey } from "../lib/drafts";
+import { videoPolicySettingsHref } from "../lib/video-sources";
 import { StudyComposer } from "./study-composer";
 import { StudyAdaptation } from "./study-adaptation";
 import { StudyDistribution } from "./study-distribution";
 import { ModularStudyBuilder } from "./modular-study-builder";
+import { isVideoBlock, VideoSegmentReview, type VideoBlock } from "./video-segment-editor";
 
 import { StudyImages } from "./study-images";
 import { DraftStudyPreview } from './draft-study-preview';
@@ -99,6 +101,11 @@ export function ContentEditor({
   const [draft, setDraft] = useState<ContentDraft>(() =>
     draftFromContent(initial),
   );
+  const unreviewedVideoCount = draft.blocks?.filter(block => block.video && block.video.reviewStatus !== "approved").length ?? 0;
+  const savedReviewVideos = workflowStep === 1 && Array.isArray(content.head?.payload.blocks)
+    ? (content.head.payload.blocks as NonNullable<ContentPayload["blocks"]>).filter(isVideoBlock) : [];
+  const pendingVideoEditors = useRef(new Set<string>());
+  const [videoEditorPending, setVideoEditorPending] = useState(false);
   const [dirty, setDirty] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -117,6 +124,7 @@ export function ContentEditor({
   const conflictRef = useRef(false);
   const mounted = useRef(true);
   const saveAttempt = useRef<{ fingerprint: string; key: string } | null>(null);
+  const videoReviewAttempts = useRef(new Map<string, VideoBlock>());
   const [review, setReview] = useState<ReviewData | null>(null);
   const [approverId, setApproverId] = useState("");
   const [reviewNote, setReviewNote] = useState("");
@@ -259,10 +267,15 @@ export function ContentEditor({
     if (!dirtyRef.current) return headRef.current;
     const candidate = draftRef.current;
     const base = headRef.current;
+    const reviews = (candidate.blocks ?? []).flatMap(block => {
+      const reviewed = videoReviewAttempts.current.get(block.id);
+      return reviewed === block ? [[block.id, reviewed] as const] : [];
+    });
     const body = {
       baseRevisionId: base.headRevisionId,
       planApprovalId: plan.approvalId,
       payload: contentPayload(candidate, base.head?.payload),
+      ...(reviews.length ? { videoReviewBlockIds: reviews.map(([id]) => id) } : {}),
     };
     const fingerprint = JSON.stringify({ etag: base.etag, body });
     if (saveAttempt.current?.fingerprint !== fingerprint)
@@ -278,6 +291,9 @@ export function ContentEditor({
           body,
         });
         headRef.current = result.data;
+        for (const [id, reviewed] of reviews) if (videoReviewAttempts.current.get(id) === reviewed) {
+          videoReviewAttempts.current.delete(id);
+        }
         saveAttempt.current = null;
         const savedLatest =
           JSON.stringify(candidate) === JSON.stringify(draftRef.current);
@@ -285,6 +301,11 @@ export function ContentEditor({
         if (mounted.current) {
           setContent(result.data);
           if (savedLatest) {
+            if (candidate.blocks?.some(block => block.type === "video_segment") && Array.isArray(result.data.head?.payload.blocks)) {
+              const savedDraft = { ...candidate, blocks: result.data.head.payload.blocks as ContentPayload["blocks"] };
+              draftRef.current = savedDraft;
+              setDraft(savedDraft);
+            }
             setDirty(false);
             localStorage.removeItem(key);
             if (legacyKey) localStorage.removeItem(legacyKey);
@@ -337,6 +358,8 @@ export function ContentEditor({
     setBusy(true);
     setError("");
     try {
+      if (action === "/submit" && pendingVideoEditors.current.size)
+        throw new Error("Save or discard the open video segment edits before submitting this study.");
       if (
         action === "/submit" &&
         workflow &&
@@ -403,7 +426,7 @@ export function ContentEditor({
       setBusy(false);
     }
   }
-  useEffect(()=>{function prepare(event:Event){const detail=(event as CustomEvent<{studyId?:string;promise:Promise<void>}>).detail;if(detail.studyId&&detail.studyId!==content.id)return;detail.promise=(async()=>{let saved=await save();while(mounted.current&&saved&&dirtyRef.current&&!conflictRef.current)saved=await save();if(!saved||conflictRef.current)throw new Error('Save or resolve the current study changes before sending a Co-Writer request.');})();}window.addEventListener('rooted:prepare-study',prepare);return()=>window.removeEventListener('rooted:prepare-study',prepare);});
+  useEffect(()=>{function prepare(event:Event){const detail=(event as CustomEvent<{studyId?:string;promise:Promise<void>}>).detail;if(detail.studyId&&detail.studyId!==content.id)return;detail.promise=(async()=>{if(detail.studyId&&pendingVideoEditors.current.size)throw new Error('Save or discard the open video segment edits before sending this Co-Writer request.');let saved=await save();while(mounted.current&&saved&&dirtyRef.current&&!conflictRef.current)saved=await save();if(!saved||conflictRef.current)throw new Error('Save or resolve the current study changes before sending a Co-Writer request.');})();}window.addEventListener('rooted:prepare-study',prepare);return()=>window.removeEventListener('rooted:prepare-study',prepare);});
   async function advanceWorkflow() {
     if(!await save())return;
     if (!onWorkflowStepChange) return;
@@ -527,7 +550,13 @@ export function ContentEditor({
             </Notice>
           )}
           <nav className="builder-tools" aria-label="Study builder tools">{['blocks','settings','media'].map(tab=><button type="button" key={tab} aria-pressed={toolTab===tab} onClick={()=>setToolTab(tab)}>{tab==='blocks'?'Study builder':tab==='settings'?'Study settings':'Images & activities'}</button>)}<button type="button" aria-pressed={history} onClick={()=>{setHistory(true);setToolTab("history");}}>Version history</button></nav>
-          <div hidden={toolTab!=="blocks"}><ModularStudyBuilder context={studyContext} studyId={content.id} draft={draft} disabled={!canEdit || busy} onChange={next=>{
+          <div hidden={toolTab!=="blocks"}><ModularStudyBuilder key={content.id} context={studyContext} studyId={content.id} churchId={canEdit ? churchId : undefined} csrf={session.csrfToken} canAnalyzeVideo={capabilities.includes("ai:use")} videoPolicyHref={videoPolicySettingsHref(churchId,capabilities)} videoActive={toolTab==="blocks" && workflowStep===0} draft={draft} disabled={!canEdit || busy} onPendingVideoEdit={(id,pending)=>{
+            if(pending)pendingVideoEditors.current.add(id);
+            else pendingVideoEditors.current.delete(id);
+            if(mounted.current)setVideoEditorPending(pendingVideoEditors.current.size>0);
+          }} onChange={(next,reviewedVideo)=>{
+            if(reviewedVideo)videoReviewAttempts.current.set(reviewedVideo.id,reviewedVideo);
+            for(const [id,reviewed] of videoReviewAttempts.current)if(!next.blocks?.includes(reviewed))videoReviewAttempts.current.delete(id);
             draftRef.current=next;dirtyRef.current=true;setDraft(next);setDirty(true);setStatus("Saved on this device; not synced");
             try{localStorage.setItem(key,JSON.stringify({draft:next,savedAt:Date.now(),baseRevisionId:headRef.current.headRevisionId,base:headRef.current.head?.payload}));}catch{setError("Local recovery is unavailable. Save your draft before leaving.");}
           }} />
@@ -571,6 +600,8 @@ export function ContentEditor({
                     !canEdit ||
                     busy ||
                     content.status === "in_review" ||
+                    videoEditorPending ||
+                    unreviewedVideoCount > 0 ||
                     !!conflict
                   }
                   onClick={() => void command("/submit")}
@@ -580,6 +611,7 @@ export function ContentEditor({
               )}
             </div>
           </div>
+          {!workflow && (videoEditorPending || unreviewedVideoCount > 0) && <p role="status">{videoEditorPending ? "Save or discard the open video segment edits before submitting this study." : "Review or remove every video segment that needs approval before submitting this study."}</p>}
           <div className="actions">
             <button
               className="text-button"
@@ -639,6 +671,10 @@ export function ContentEditor({
         >
           <p className="eyebrow">Step 2 · Gain Approval</p>
           <h2 id="study-approval-heading">One final study approval</h2>
+          {savedReviewVideos.length > 0 && <section aria-label="Video segments in this revision">
+            <h3>Video segments in this revision</h3>
+            {savedReviewVideos.map(block => <VideoSegmentReview key={block.id} block={block} />)}
+          </section>}
           {review?.request && (
             <p className="muted">
               {review.request.status === "pending"
@@ -652,6 +688,13 @@ export function ContentEditor({
                 Save your completed study and choose another active contributor
                 with approval permission.
               </p>
+              {(videoEditorPending || unreviewedVideoCount > 0) && <div role="status">
+                <p>{videoEditorPending ? "Save or discard the open video segment edits in Build before submitting this study." : "Review or remove every video segment that needs approval in Build before submitting this study."}</p>
+                <button type="button" disabled={busy} onClick={() => {
+                  setToolTab("blocks");
+                  onWorkflowStepChange?.(0);
+                }}>Review video segments in Build</button>
+              </div>}
               <fieldset disabled={!canEdit || busy}>
                 <label htmlFor="study-approver">Approver</label>
                 <select
@@ -689,6 +732,8 @@ export function ContentEditor({
                   !canEdit ||
                   busy ||
                   !!conflict ||
+                  videoEditorPending ||
+                  unreviewedVideoCount > 0 ||
                   !eligibleApprovers.some(
                     (member) => member.userId === approverId,
                   )
@@ -867,9 +912,9 @@ export function ContentEditor({
                 (workflowStep === 1 &&
                   (content.status === "in_review" ||
                     (["draft", "changes_requested"].includes(content.status) &&
-                      !eligibleApprovers.some(
+                      (videoEditorPending || unreviewedVideoCount > 0 || !eligibleApprovers.some(
                         (member) => member.userId === approverId,
-                      ))))
+                      )))))
               }
               onClick={advanceWorkflow}
             >

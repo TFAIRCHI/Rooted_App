@@ -252,6 +252,26 @@
       "name": "050_member_v2_homepage.sql",
       "sha256": "72a8826d54a38efa239bdad0fc9c20c2b63b8fbb1af1f560b59cfd7157d38db8",
       "status": "pending-candidate"
+    },
+    {
+      "name": "051_study_video_sources.sql",
+      "sha256": "9aec6c9b42f9fbaa8101ca5ba849958b6675b807d4fdbc00dd9dc16f50b31ae0",
+      "status": "pending-candidate"
+    },
+    {
+      "name": "052_workflow_video_sources.sql",
+      "sha256": "8923d150b48901e1e2a17b31010fb97f9b0a29af1044264bb2a659655626c0bd",
+      "status": "pending-candidate"
+    },
+    {
+      "name": "053_youtube_video_analysis_jobs.sql",
+      "sha256": "488c72789275f4e7ba09517ef089ef8592dc76f98e26861aa387e32f192181e8",
+      "status": "pending-candidate"
+    },
+    {
+      "name": "054_study_video_use_policy.sql",
+      "sha256": "59a11ab16c9f92d98d1320a879c193e4f5f92e5eded0f64dfb9fbc7e281e7905",
+      "status": "pending-candidate"
     }
   ]
 }

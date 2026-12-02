@@ -3,13 +3,24 @@ import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { CowriterMenu } from "./cowriter-menu";
 import { createPortal } from "react-dom";
 import { api, ApiError, type Session } from "../lib/api";
-import type { WorkspaceData } from "../lib/types";
+import type { Aggregate, WorkspaceData } from "../lib/types";
 import type { WorkflowPlan, WorkflowSummary } from "../../backend/contracts/study-workflow";
 import { CreatorIcon } from "./creator-icons";
 import { CowriterManagerStatus } from "./cowriter-manager-status";
+import { useVideoSources, videoPolicySettingsHref } from "../lib/video-sources";
+import { VideoSourcePanel } from "./video-source-panel";
 const activeStates = new Set(["plan_queued", "planning", "queued", "generating"]);
 type RunList = { items: { id: string; state: string; theme: string | null; created_at:string }[]; configured: boolean };
 type LibrarySource = { id: string; reviewed: boolean; payload: { spans?: { text: string }[] } };
+type VideoProposal = { description: string };
+type VideoTurn = { studyId: string; task: string; text: string; requestId: string; etag: string; proposal?: VideoProposal };
+const weekday = new Intl.DateTimeFormat("en-US", { weekday: "long", timeZone: "UTC" });
+
+function requestedVideoStudyDay(message: string) {
+  const iso = /\b(\d{4}-\d{2}-\d{2})\b/.exec(message)?.[1];
+  if (iso) return iso;
+  return /\b(Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)(?:['’]s)?\s+(?:Bible\s+)?study\b/i.exec(message)?.[1].toLowerCase();
+}
 export function GuidedStudyCowriter({ data, session }: { data: WorkspaceData; session: Session }) {
   const [previousStudyConversations,setPreviousStudyConversations]=useState<{id:string;title:string}[]>([]),[earlierConversation,setEarlierConversation]=useState<{id:string;messages:{role:string;content:string}[];sourceText?:string;sourceConfirmed?:boolean}|null>(null);
 
@@ -23,6 +34,10 @@ export function GuidedStudyCowriter({ data, session }: { data: WorkspaceData; se
   const [task, setTask] = useState("");
   const [selectedStudyId,setSelectedStudyId]=useState("");
   const [existingStudyId, setExistingStudyId] = useState("");
+  const [videoSourcesOpen, setVideoSourcesOpen] = useState(false);
+  const [videoSelections, setVideoSelections] = useState<Record<string, string[]>>({});
+  const [videoTurns, setVideoTurns] = useState<VideoTurn[]>([]);
+  const videoConversations = useRef(new Map<string, string>());
   const [sourceText, setSourceText] = useState(""), [filename, setFilename] = useState(""), [reviewed, setReviewed] = useState(false);
   const [sources, setSources] = useState<LibrarySource[]>([]), [libraryId, setLibraryId] = useState("");
   const [reply, setReply] = useState(""), [busy, setBusy] = useState(false), [error, setError] = useState("");
@@ -33,15 +48,23 @@ export function GuidedStudyCowriter({ data, session }: { data: WorkspaceData; se
   const [menuOpen, setMenuOpen] = useState(false), [showConversation, setShowConversation] = useState(false), [dragging, setDragging] = useState(false);
   const [attachment, setAttachment] = useState<{name:string;status:"ready"|"success"|"failure";detail:string}|null>(null);
   const chat = useRef<HTMLDivElement>(null), composer = useRef<HTMLTextAreaElement>(null), followLatest = useRef(true);
+  const videoPanel = useRef<HTMLDivElement>(null);
   const id = useId(), launcher = useRef<HTMLButtonElement>(null), closeButton = useRef<HTMLButtonElement>(null);
   const alive = useRef(true), sending = useRef(false), file = useRef<HTMLInputElement>(null), attempt = useRef<{ fingerprint: string; key: string } | null>(null);
   const scopeKey = `rooted:workflow:${session.user.id}:${data.church.id}`, prefix = `/churches/${data.church.id}/study-workflows`;
   const caps = session.churches.find(church => church.id === data.church.id)?.capabilities ?? [];
   const allowed = ["ai:use", "series:manage", "plans:edit", "content:edit"].every(cap => caps.includes(cap));
+  const videoScope = selectedStudyId || existingStudyId;
+  const videoSources = useVideoSources(data.church.id, videoScope || undefined, open && allowed);
+  const videoSelectionKey = videoScope || "workspace";
+  const selectedVideoIds = videoSelections[videoSelectionKey] ?? run?.videoSourceIds ?? (videoScope ? videoSources.items.slice(0, 5).map(source => source.id) : []);
+  const attachedVideoIds = videoSources.items.filter(source => selectedVideoIds.includes(source.id)).map(source => source.id).slice(0, 5);
+  const waitingPrimaryVideo = videoSources.items.some(source => source.role === "primary" && !source.analysis && attachedVideoIds.includes(source.id));
+  const displayedVideoTurns = videoTurns.filter(turn => turn.studyId === videoScope);
   const restoredScope=useRef("");
   const uiKey=`rooted:assistant-ui:${session.user.id}:${data.church.id}`;
-  useEffect(()=>{if(restoredScope.current===scopeKey)return;restoredScope.current=scopeKey;try{const saved=JSON.parse(sessionStorage.getItem(uiKey)??'null');if(saved){setTask(saved.task??'');setReply(saved.reply??'');setOpen(!!saved.open);setExistingStudyId(saved.existingStudyId??'');}const previous=localStorage.getItem(scopeKey);if(previous){setSelected(previous);setShowConversation(true);}}catch{/* Server conversations remain available. */}setRestored(true);},[scopeKey,uiKey]);
-  useEffect(()=>{if(!restored)return;try{sessionStorage.setItem(uiKey,JSON.stringify({task,reply,open,existingStudyId}));}catch{/* Conversation content remains on the server. */}},[restored,uiKey,task,reply,open,existingStudyId]);
+  useEffect(()=>{if(restoredScope.current===scopeKey)return;restoredScope.current=scopeKey;try{const saved=JSON.parse(sessionStorage.getItem(uiKey)??'null');if(saved){setTask(saved.task??'');setReply(saved.reply??'');setOpen(!!saved.open);setExistingStudyId(saved.existingStudyId??'');if(saved.videoSelections&&typeof saved.videoSelections==="object")setVideoSelections(Object.fromEntries(Object.entries(saved.videoSelections).filter(([,value])=>Array.isArray(value)&&value.every(id=>typeof id==="string"))) as Record<string,string[]>);}const previous=localStorage.getItem(scopeKey);if(previous){setSelected(previous);setShowConversation(true);}}catch{/* Server conversations remain available. */}setRestored(true);},[scopeKey,uiKey]);
+  useEffect(()=>{if(!restored)return;try{sessionStorage.setItem(uiKey,JSON.stringify({task,reply,open,existingStudyId,videoSelections}));}catch{/* Conversation content remains on the server. */}},[restored,uiKey,task,reply,open,existingStudyId,videoSelections]);
   useEffect(()=>{const params=new URLSearchParams(window.location.search);const current=data.content.find(item=>item.slotId===params.get('slot'));if(params.get('cowriter')==='1'&&current){setOpen(true);setSelectedStudyId(current.id);setExistingStudyId(current.id);try{const key=`rooted:cowriter-draft:${data.church.id}:${current.slotId}`;const text=sessionStorage.getItem(key);if(text){setTask(text);setRun(null);setSelected('');localStorage.removeItem(scopeKey);setShowConversation(false);sessionStorage.removeItem(key);}}catch{/* Optional handoff. */}}},[data.church.id,data.content]);
 
   useEffect(()=>{setEarlierConversation(null);setPreviousStudyConversations([]);if(!open||!existingStudyId)return;let current=true;api<{items:{id:string;title:string}[]}>(`/churches/${data.church.id}/content/${existingStudyId}/cowriter/conversations`).then(({data})=>{if(current)setPreviousStudyConversations(data.items??[]);}).catch(failure=>{if(current)setError(failure instanceof Error?failure.message:'Earlier study conversations could not be loaded.');});return()=>{current=false;};},[open,existingStudyId,data.church.id]);
@@ -87,6 +110,12 @@ export function GuidedStudyCowriter({ data, session }: { data: WorkspaceData; se
   useEffect(() => {
     if(open&&showConversation&&followLatest.current)chat.current?.scrollTo({top:chat.current.scrollHeight,behavior:"auto"});
   },[open,showConversation,run?.id,run?.version,run?.messages.length]);
+  useEffect(() => {
+    if (open && displayedVideoTurns.length && followLatest.current && chat.current) chat.current.scrollTop = chat.current.scrollHeight;
+  }, [open, displayedVideoTurns.length]);
+  useEffect(() => {
+    if (open && videoSourcesOpen) videoPanel.current?.scrollIntoView?.({ block: "nearest" });
+  }, [open, videoSourcesOpen]);
   useEffect(()=>{setReviewConversationSource(false);},[run?.sourceHash]);
   const reviewTarget=run?.managerPlan?.tasks.find(step=>step.action==="request_review"&&step.targetId&&!run.managerLedger?.completed.includes(step.id))?.targetId;
   useEffect(()=>{
@@ -95,25 +124,120 @@ export function GuidedStudyCowriter({ data, session }: { data: WorkspaceData; se
     api<{approvers:{userId:string;displayName:string}[]}>(`/churches/${data.church.id}/content/${reviewTarget}/review-request`).then(result=>{if(current)setReviewApprovers(result.data.approvers.filter(item=>item.userId!==session.user.id));}).catch(()=>{if(current)setReviewApprovers([]);});
     return()=>{current=false;};
   },[open,reviewTarget,data.church.id,session.user.id]);
-  async function command(path: string, body: unknown, erased = false) {
+  async function prepareStudy(studyId?: string) {
+    const gate: { promise: Promise<void>; studyId?: string } = { promise: Promise.resolve(), studyId };
+    window.dispatchEvent(new CustomEvent("rooted:prepare-study", { detail: gate }));
+    await gate.promise;
+  }
+  async function command(path: string, rawBody: object, erased = false) {
     if (sending.current) return;
+    const acceptsVideoSources = !path || path === "/chat" || /\/(?:discuss|prepare|setup)$/.test(path);
+    const videoSelectionSent = videoSources.enabled && (attachedVideoIds.length > 0 || videoSelectionKey in videoSelections);
+    const body = acceptsVideoSources && videoSelectionSent ? { ...rawBody, videoSourceIds: attachedVideoIds } : rawBody;
     sending.current = true; followLatest.current=true; setBusy(true); setError("");
     const fingerprint = JSON.stringify({ path, body });
     if (attempt.current?.fingerprint !== fingerprint) attempt.current = { fingerprint, key: crypto.randomUUID() };
     try {
-      const gate:{promise:Promise<void>;studyId?:string}={promise:Promise.resolve(),studyId:selectedStudyId||existingStudyId};window.dispatchEvent(new CustomEvent('rooted:prepare-study',{detail:gate}));await gate.promise;
+      await prepareStudy(selectedStudyId || existingStudyId);
       const result = await api<WorkflowSummary>(prefix + path, { method: "POST", csrf: session.csrfToken, key: attempt.current.key, body });
       attempt.current = null;
       if (!alive.current) return;
       if (erased) { setRun(null); setPlan(null); remember(""); setEraseConfirm(false); }
-      else { accept(result.data); setShowConversation(true); setMenuOpen(false); }
+      else {
+        accept(result.data);
+        if (acceptsVideoSources && result.data.videoSourceIds) {
+          const ids = result.data.videoSourceIds;
+          setVideoSelections(previous => ({ ...previous, [videoSelectionKey]: ids }));
+        }
+        setShowConversation(true);
+        setMenuOpen(false);
+      }
       if (path === "" || path === "/chat") { setTask(""); setSelectedStudyId(""); }
       if ((path === "" || path.endsWith("/setup")) && attachment && attachment.status !== "success") setAttachment({ ...attachment, status:"success", detail:"Added to conversation; replies use an opening excerpt" });
       setReply("");window.dispatchEvent(new Event("rooted:workspace-refresh"));
+      if (acceptsVideoSources && videoSources.enabled) videoSources.reload();
       requestAnimationFrame(()=>composer.current?.focus());
       const latest = await api<RunList>(prefix); if (alive.current) setList(latest.data);
     } catch (failure) { if (alive.current) { const detail=failure instanceof Error ? failure.message+(failure instanceof ApiError&&failure.requestId?` Reference: ${failure.requestId}`:"") : "The workflow command failed. Your entries were retained."; setError(detail); if (attachment && (path === "" || path.endsWith("/setup"))) setAttachment({ ...attachment, status:"failure", detail }); } }
     finally { sending.current = false; if (alive.current) setBusy(false); }
+  }
+  async function sendVideoEdit(studyId: string, message: string) {
+    if (sending.current) return;
+    const path = "/churches/" + data.church.id + "/content/" + studyId;
+    sending.current = true;
+    followLatest.current = true;
+    setBusy(true);
+    setError("");
+    setSectionNotice("");
+    try {
+      await prepareStudy(studyId);
+      const { data: current } = await api<Aggregate>(path);
+      if (!current.headRevisionId) throw new Error("Save a study revision before requesting a video edit.");
+      let conversationId = videoConversations.current.get(studyId);
+      if (!conversationId) {
+        const { data: conversation } = await api<{ id: string }>(path + "/cowriter/conversations", { method: "POST", csrf: session.csrfToken, body: {} });
+        conversationId = conversation.id;
+        videoConversations.current.set(studyId, conversationId);
+      }
+      const body = {
+        conversationId, kind: "chat", task: message, baseRevisionId: current.headRevisionId,
+        ...(blockContext?.studyId === studyId ? { selectedBlockId: blockContext.id } : {}),
+      };
+      const fingerprint = JSON.stringify({ path, body });
+      if (attempt.current?.fingerprint !== fingerprint) attempt.current = { fingerprint, key: crypto.randomUUID() };
+      const { data: request } = await api<{ id: string; status: string; error?: string; result?: { text: string; videoProposal?: VideoProposal } }>(
+        path + "/cowriter/messages", { method: "POST", csrf: session.csrfToken, key: attempt.current.key, body },
+      );
+      if (!alive.current) return;
+      if (request.status === "running") {
+        setSectionNotice("The original request is still running. Send it again to check its status.");
+        return;
+      }
+      attempt.current = null;
+      if (request.status !== "completed" || !request.result) throw new Error(request.error || "The video edit could not be prepared.");
+      const { text, videoProposal } = request.result;
+      setVideoTurns(previous => [...previous, { studyId, task: message, text, requestId: request.id, etag: current.etag, proposal: videoProposal }]);
+      setReply("");
+      setTask("");
+      requestAnimationFrame(() => composer.current?.focus());
+    } catch (failure) {
+      if (alive.current) setError(failure instanceof Error ? failure.message : "The video edit could not be prepared.");
+    } finally {
+      sending.current = false;
+      if (alive.current) setBusy(false);
+    }
+  }
+  function dismissVideoProposal(turn: VideoTurn) {
+    setVideoTurns(previous => previous.map(item => item.requestId === turn.requestId ? { ...item, proposal: undefined } : item));
+  }
+  async function adoptVideoEdit(turn: VideoTurn) {
+    if (sending.current) return;
+    sending.current = true;
+    setBusy(true);
+    setError("");
+    try {
+      await prepareStudy(turn.studyId);
+      const path = "/churches/" + data.church.id + "/content/" + turn.studyId + "/cowriter/requests/" + turn.requestId + "/adopt";
+      const fingerprint = JSON.stringify({ path, etag: turn.etag });
+      if (attempt.current?.fingerprint !== fingerprint) attempt.current = { fingerprint, key: crypto.randomUUID() };
+      const { data: saved } = await api<Aggregate>(path, {
+        method: "POST", csrf: session.csrfToken, etag: turn.etag, key: attempt.current.key, body: { confirmedReplacement: true },
+      });
+      attempt.current = null;
+      if (alive.current) {
+        dismissVideoProposal(turn);
+        setSectionNotice(saved.etag === turn.etag ? "The video source role has been updated." : "Video edit saved as a draft revision. Review the updated study in Build.");
+        videoSources.reload();
+        window.dispatchEvent(new Event("rooted:workspace-refresh"));
+      }
+    } catch (failure) {
+      if (alive.current) setError(failure instanceof ApiError && [409, 412].includes(failure.status)
+        ? "The study changed after this proposal. Ask for a new video edit against the latest draft."
+        : failure instanceof Error ? failure.message : "The video edit could not be saved.");
+    } finally {
+      sending.current = false;
+      if (alive.current) setBusy(false);
+    }
   }
   function submitSetup() {
     const source=libraryId?{librarySourceId:libraryId}:{sourceText};
@@ -162,7 +286,47 @@ export function GuidedStudyCowriter({ data, session }: { data: WorkspaceData; se
   useEffect(()=>{if(mappingVersion)window.dispatchEvent(new Event('rooted:workspace-refresh'));},[mappingVersion]);
   function openAssistant(){if(!run&&!selected){const slot=new URLSearchParams(window.location.search).get('slot');const study=data.content.find(item=>item.slotId===slot);if(study){setSelectedStudyId(study.id);setExistingStudyId(study.id);}}setMenuOpen(false);setOpen(true);}
   function messageWithContext(message:string){if(!blockContext)return message;const instruction=`Selected section: ${blockContext.title} (${blockContext.type}, ID ${blockContext.id}), audience ${blockContext.audience}. Apply changes only to this section; preserve other sections. Request: `;if((instruction+message).length>2000){setError('Shorten this message so the selected-section context fits within the 2,000-character request limit.');return null;}return instruction+message;}
-  function sendMessage(){const message=(showConversation?reply:task).trim();if(!message)return;const action=blockContext?(/\bduplicate\b/i.test(message)?'duplicate':/\b(?:move|put)\b/i.test(message)?(/\b(?:higher|up)\b/i.test(message)?'up':/\b(?:lower|down)\b/i.test(message)?'down':/\b(?:first|top)\b/i.test(message)?'first':/\b(?:last|bottom)\b/i.test(message)?'last':null):null):null;if(action){setBlockAction(action);return;}const contextual=messageWithContext(message);if(!contextual)return;if(showConversation&&run)void command(`/${run.id}/discuss`,{version:run.version,task:contextual});else sendInitialMessage(contextual);}
+  function sendMessage() {
+    const message = (showConversation ? reply : task).trim();
+    if (!message) return;
+    const namesVideo = /\b(?:videos?|clips?|excerpts?|timestamps?|YouTube)\b/i.test(message);
+    const targetsEdit = /\b(?:remove|delete|replace|swap|move|put|trim|shorten|lengthen|extend|adjust|find|another|add|review|reflect|reflection|alternatives?|primary|supplemental)\b/i.test(message);
+    const registersUrl = /https?:\/\//i.test(message);
+    if (videoSources.enabled && !registersUrl && (blockContext?.type === "video_segment" || namesVideo && targetsEdit)) {
+      let target = videoScope;
+      const statedDay = requestedVideoStudyDay(message);
+      if (statedDay) {
+        const candidates = run?.mapping.length ? run.mapping.map(day => ({ id: day.contentId, date: day.date })) :
+          data.content.flatMap(study => {
+            const slot = data.slots.find(slot => slot.id === study.slotId && !slot.deleted && !slot.withdrawn);
+            return slot ? [{ id: study.id, date: slot.localDate }] : [];
+          });
+        const matches = candidates.filter(candidate => candidate.date === statedDay ||
+          weekday.format(new Date(candidate.date + "T12:00:00Z")).toLowerCase() === statedDay);
+        if (matches.length !== 1) {
+          setError("Choose the exact study or name its full date before requesting this video edit.");
+          return;
+        }
+        target = matches[0].id;
+        if (target !== videoScope && /\b(?:move|copy|transfer)\b.*\b(?:to|into)\b/i.test(message)) {
+          setError("Open the study containing the clip and ask where it should appear within that study.");
+          return;
+        }
+      }
+      if (target) {
+        setSelectedStudyId(target);
+        setExistingStudyId(target);
+        void sendVideoEdit(target, message);
+        return;
+      }
+    }
+    const action=blockContext?(/\bduplicate\b/i.test(message)?'duplicate':/\b(?:move|put)\b/i.test(message)?(/\b(?:higher|up)\b/i.test(message)?'up':/\b(?:lower|down)\b/i.test(message)?'down':/\b(?:first|top)\b/i.test(message)?'first':/\b(?:last|bottom)\b/i.test(message)?'last':null):null):null;
+    if(action){setBlockAction(action);return;}
+    const contextual=messageWithContext(message);
+    if(!contextual)return;
+    if(showConversation&&run)void command(`/${run.id}/discuss`,{version:run.version,task:contextual});
+    else sendInitialMessage(contextual);
+  }
   const working = run && activeStates.has(run.state), editable = run && !working && !["drafts_saved","partially_completed","erased"].includes(run.state);
   const cancelableImage=run?.managerPlan?.tasks.some(step=>step.action==="generate_image"&&!run.managerLedger?.completed.includes(step.id)&&!run.managerLedger?.canceled?.includes(step.id)&&run.managerLedger?.artifacts?.some(item=>item.taskId===step.id));
   const dayIndex=run?.mapping.length??0;
@@ -170,6 +334,14 @@ export function GuidedStudyCowriter({ data, session }: { data: WorkspaceData; se
   const dirtyPlan = Boolean(run?.plan && plan && JSON.stringify(run.plan) !== JSON.stringify(plan));
   const existingStudies = data.content.map(content => ({ content, slot: data.slots.find(slot => slot.id === content.slotId) })).filter(item => item.slot && !item.slot.deleted && !item.slot.withdrawn).sort((a, b) => (b.slot?.localDate ?? "").localeCompare(a.slot?.localDate ?? ""));
   const chosenStudy = existingStudies.find(item => item.content.id === existingStudyId);
+  const readyPrimaryVideo = videoSources.items.some(source => source.role === "primary" && source.analysis && attachedVideoIds.includes(source.id));
+  function selectVideoSource(id: string, checked: boolean) {
+    setVideoSelections(previous => {
+      const ids = previous[videoSelectionKey] ?? selectedVideoIds;
+      if (checked && (ids.includes(id) || ids.length >= 5)) return previous;
+      return { ...previous, [videoSelectionKey]: checked ? [...ids, id] : ids.filter(value => value !== id) };
+    });
+  }
   const managerTargetHref = (targetId: string | null, taskId: string) => { const artifactIds = run?.managerLedger?.artifacts?.filter(item => item.taskId === taskId).map(item => item.artifactId) ?? []; const day = run?.mapping.find(item => item.contentId === targetId || artifactIds.includes(item.revisionId)); return day ? `/studies?church=${data.church.id}&month=${day.date.slice(0, 7)}&slot=${day.slotId}&cowriter=1` : undefined; };
   if (!mounted || !allowed) return null;
   return createPortal(<>
@@ -184,7 +356,7 @@ export function GuidedStudyCowriter({ data, session }: { data: WorkspaceData; se
           <label>Review sermon outline<textarea aria-label="Planning sermon outline" value={sourceText} maxLength={6*1024*1024} readOnly={!!libraryId} onChange={event => { setSourceText(event.target.value); setFilename(""); setReviewed(false); }} placeholder="Include the sermon passage, for example John 6:68." /></label>
           <button type="button" onClick={() => file.current?.click()}>Attach Word or PDF (up to 10 MB)</button>
           <label className="workflow-check"><input type="checkbox" checked={reviewed} onChange={event => setReviewed(event.target.checked)} /> I reviewed this source and have permission to use it.</label>
-          <p>The co-writer will propose a direction for review before creating drafts. A confirmed series can be saved together.</p><button className="primary" type="submit" disabled={busy || !reviewed || !sourceText.trim() || (!run && !task.trim()) || !list.configured}>{run?"Develop the study plan":"Discuss my request"}</button>{!list.configured && <p>The Azure co-writer is not configured or enabled.</p>}
+          <p>The co-writer will propose a direction for review before creating drafts. A confirmed series can be saved together.</p><button className="primary" type="submit" disabled={busy || waitingPrimaryVideo || (!sourceText.trim() && !readyPrimaryVideo) || (!!sourceText.trim() && !reviewed) || (!run && !task.trim()) || !list.configured}>{run?"Develop the study plan":"Discuss my request"}</button>{!list.configured && <p>The Azure co-writer is not configured or enabled.</p>}
         </form>}
 </section>{run&&plan&&run.plan&&<section className="workflow-content"><h3>Study direction and sources</h3>            <details><summary>Reviewed source and grounding</summary><p className="cowriter-proposed-text">{run.sourceText}</p><small>Source version {run.sourceId}; Scripture references require human verification.</small></details>
             <details open={!(["drafts_saved","partially_completed"] as string[]).includes(run.state)}><summary>{["drafts_saved","partially_completed"].includes(run.state)?"View agreed plan and direction":"Review the current day and direction"}</summary><fieldset disabled={busy || !editable} className="workflow-direction"><legend>Plan and direction</legend>
@@ -213,6 +385,19 @@ export function GuidedStudyCowriter({ data, session }: { data: WorkspaceData; se
         {sectionNotice&&<p role="status">{sectionNotice}</p>}
         {blockAction&&blockContext&&<section className="workflow-confirmation" aria-label="Review section change"><h3>Review section change</h3><p>{blockAction} · {blockContext.title}</p><button type="button" disabled={busy} onClick={()=>{const operation:{studyId:string;id:string;action:string;applied:boolean;reason?:string}={studyId:blockContext.studyId,id:blockContext.id,action:blockAction,applied:false};window.dispatchEvent(new CustomEvent('rooted:block-operation',{detail:operation}));if(operation.applied){setBlockAction(null);setTask('');setReply('');setSectionNotice('Section updated in the editor. Autosave will save a draft revision.');}else setError(operation.reason??'Open this study in Build before applying the section change.');}}>Apply section change</button><button type="button" onClick={()=>setBlockAction(null)}>Keep current order</button></section>}
         {dragging && <div className="cowriter-drop-overlay">Drop a Word document or PDF to add it as context</div>}
+        <div ref={videoPanel} hidden={!videoSourcesOpen}><VideoSourcePanel key={videoSelectionKey} controller={videoSources} csrf={session.csrfToken} studyId={videoScope || undefined} disabled={busy} selectedIds={attachedVideoIds} selectionLimitReached={attachedVideoIds.length >= 5} onSelect={selectVideoSource} policySettingsHref={videoPolicySettingsHref(data.church.id, caps)} open={videoSourcesOpen} onToggle={setVideoSourcesOpen} /></div>
+        {!videoSourcesOpen && attachedVideoIds.length > 0 && <p><button type="button" onClick={() => setVideoSourcesOpen(true)}>{attachedVideoIds.length} video {attachedVideoIds.length === 1 ? "source" : "sources"} attached</button></p>}
+        {waitingPrimaryVideo && <p role="status">The primary video needs completed analysis before it can ground a new study.</p>}
+        {displayedVideoTurns.map(turn => <div key={turn.requestId}>
+          <div className="cowriter-message user"><p>{turn.task}</p></div>
+          <div className="cowriter-message agent"><p>{turn.text}</p></div>
+          {turn.proposal && <section className="workflow-confirmation" aria-label="Review video edit">
+            <h3>Review video edit</h3>
+            <p>{turn.proposal.description}</p>
+            <button type="button" disabled={busy} onClick={() => void adoptVideoEdit(turn)}>Apply video edit</button>
+            <button type="button" disabled={busy} onClick={() => dismissVideoProposal(turn)}>Dismiss proposal</button>
+          </section>}
+        </div>)}
         {attachment && <div className={`cowriter-attachment ${attachment.status}`} role="status"><span aria-hidden="true">{attachment.status==="success"?"✓":attachment.status==="failure"?"×":"…"}</span><strong>{attachment.name}</strong><small>{attachment.detail}</small></div>}
         {showConversation && !run && selected && <p role="status">Loading your saved workflow…</p>}
         {showConversation && run && <>
@@ -236,10 +421,10 @@ export function GuidedStudyCowriter({ data, session }: { data: WorkspaceData; se
         </>}
         {(busy||(showConversation&&working)) && <p className="cowriter-thinking" role="status">Co-writer is working…</p>}{error && <p role="alert">{error}</p>}
       </div>
-      {selectedStudyId&&!showConversation&&<p role="status">This managed workflow will update the selected scheduled study after you review and confirm its specialist plan.</p>}
+      {selectedStudyId&&!showConversation&&!videoSourcesOpen&&blockContext?.type!=="video_segment"&&!displayedVideoTurns.length&&<p role="status">This managed workflow will update the selected scheduled study after you review and confirm its specialist plan.</p>}
       <form className="cowriter-composer" onSubmit={event=>{event.preventDefault();followLatest.current=true;sendMessage();}}>
         <textarea ref={composer} aria-label="Message the Study Co-Writer" placeholder="Message your co-writer…" value={showConversation?reply:task} maxLength={2000} disabled={busy||!!(showConversation&&working)} onChange={event=>{if(showConversation)setReply(event.target.value);else setTask(event.target.value);}} onKeyDown={event=>{if(event.key==="Enter"&&!event.shiftKey&&!event.nativeEvent.isComposing){event.preventDefault();event.currentTarget.form?.requestSubmit();}}} />
-        <div><span><button type="button" aria-label="Attach Word document or PDF" disabled={busy||!!working} onClick={() => file.current?.click()}><CreatorIcon name="paperclip" /></button></span><button className="cowriter-send" type="submit" aria-label="Send planning message" disabled={busy||!!(showConversation&&(working||!run))||!(showConversation?reply:task).trim()}><CreatorIcon name="send" /></button></div>
+        <div><span><button type="button" aria-label="Attach Word document or PDF" disabled={busy||!!working} onClick={() => file.current?.click()}><CreatorIcon name="paperclip" /></button>{videoSources.enabled && <button type="button" aria-label="Attach YouTube video" aria-expanded={videoSourcesOpen} disabled={busy} onClick={() => setVideoSourcesOpen(value => !value)}><CreatorIcon name="video" /></button>}</span><button className="cowriter-send" type="submit" aria-label="Send planning message" disabled={busy||!!(showConversation&&(working||!run))||!(showConversation?reply:task).trim()}><CreatorIcon name="send" /></button></div>
       </form>
       <input ref={file} className="sr-only" type="file" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document,.pdf,application/pdf" aria-label="Planning source file" onChange={event => { void attach(event.target.files?.[0]); event.target.value = ""; }} />
     </aside>

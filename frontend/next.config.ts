@@ -7,7 +7,10 @@ const nextConfig: NextConfig = {
     return [{ source: "/api/v1/:path*", destination: `${process.env.BACKEND_URL ?? "http://127.0.0.1:4000"}/v1/:path*` }];
   },
   async headers() {
-    return ["/admin/design-preview/:path*", "/c/:path*", "/onboarding/:path*", "/sign-in", "/invitation", "/user/:path*", "/dashboard", "/settings/:path*", "/studies", "/calendar"].map(source => ({ source, headers: [{ key: "Cache-Control", value: "private, no-store" }, { key: "X-Robots-Tag", value: "noindex, nofollow" }, { key: "Referrer-Policy", value: "no-referrer" }] }));
+    return [
+      { source: "/:path*", headers: [{ key: "Content-Security-Policy", value: "frame-src 'self' https://www.youtube-nocookie.com" }] },
+      ...["/admin/design-preview/:path*", "/c/:path*", "/onboarding/:path*", "/sign-in", "/invitation", "/user/:path*", "/dashboard", "/settings/:path*", "/studies", "/calendar"].map(source => ({ source, headers: [{ key: "Cache-Control", value: "private, no-store" }, { key: "X-Robots-Tag", value: "noindex, nofollow" }, { key: "Referrer-Policy", value: "no-referrer" }] })),
+    ];
   },
 };
 

@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { contentPayloadSchema } from './payloads.js';
+import { contentPayloadSchema, studyTextBlockSchema } from './payloads.js';
 
 export const directionSchema = z.object({
   audience: z.string().trim().min(1).max(500), takeaway: z.string().trim().min(1).max(1000),
@@ -22,7 +22,7 @@ export const completeDaySchema = z.object({
 }).strict();
 // Azure strict output requires every property, using null for optional values.
 // Keep the persisted/manual payload and completeDaySchema optional-field contract intact.
-const draftBlockSchema = contentPayloadSchema.shape.blocks.unwrap().element.extend({
+const draftBlockSchema = studyTextBlockSchema.extend({
   quiz:contentPayloadSchema.shape.quiz.unwrap().nullable(),
   matching:contentPayloadSchema.shape.matching.unwrap().nullable(),
 });
@@ -38,6 +38,7 @@ export type WorkflowPlan = z.infer<typeof workflowPlanSchema>;
 export type CompleteDay = z.infer<typeof completeDaySchema>;
 export type WorkflowState = 'plan_queued'|'planning'|'direction_review'|'awaiting_generation_confirmation'|'queued'|'generating'|'paused_conflict'|'failed'|'canceled'|'drafts_saved'|'partially_completed'|'erased';
 export interface WorkflowSummary {
+  videoSourceIds?:string[];
   conversationSource: boolean; sourceReviewed: boolean;
   sequential: boolean; intentConfirmed: boolean;
   id: string; state: WorkflowState; version: number; sourceHash: string; profileHash: string; planHash:string|null;

@@ -2,7 +2,7 @@ import { PublicFrame } from './frame';
 import { SampleReflection } from './interactions';
 
 export function SampleStudy() { return <PublicFrame><main className="study-content" id="main">
-<a className="back-link" href="/why-rooted#example-week">{"← Back to exploring Rooted"}</a>
+<a className="back-link" href="/how-it-works#product-tour">{"← Back to exploring Rooted"}</a>
 <span className="eyebrow">{"A LITTLE TIME IN THE WORD · MONDAY"}</span>
 <h1>{"Make room"}<br />{"to remain."}</h1>
 <p className="meta">{"This week: A life that grows · A sample member devotional"}</p>

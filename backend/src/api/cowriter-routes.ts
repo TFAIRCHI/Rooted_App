@@ -6,7 +6,7 @@ import { authenticate, csrf } from '../auth/routes.js';
 import { Database, requireCapability, type Membership } from '../infrastructure/database.js';
 import type { config } from '../infrastructure/config.js';
 import { demand } from './errors.js';
-import { audit, loadAggregate, lockAggregate, matchVersion, requireEditor } from '../modules/editorial.js';
+import { aggregateDto, audit, loadAggregate, lockAggregate, matchVersion, requireEditor } from '../modules/editorial.js';
 import { saveRevision } from '../modules/save-revision.js';
 import { canonical, hash } from '../modules/revisions.js';
 import { CowriterAdapter, cowriterConfig, demoProfile, transcriptText, type ChatInput } from '../integrations/cowriter.js';
@@ -16,6 +16,10 @@ import { actionInput, applyCowriterAction, previewCowriterAction } from './cowri
 import { CowriterManagerPlanner, managerLedgerSchema, type ManagerLedger, type ProposedManagerPlan } from '../modules/cowriter-manager-plan.js';
 import { resolveKjv } from '../integrations/kjv.js';
 import { sourceReferences } from '../integrations/study-workflow.js';
+import { contentPayloadSchema } from '../../contracts/payloads.js';
+import { collectVideoSources, requestedVideoRole, videoFeatureEnabled } from '../modules/cowriter-video-evidence.js';
+import { applyVideoEdit, mentionsVideo, planVideoEdit, type VideoProposal } from '../modules/cowriter-video-edits.js';
+import { extractYoutubeUrls, listVideoSources } from '../modules/video-sources.js';
 
 const uuid = z.string().uuid();
 const messageSchema = z.object({ conversationId: uuid, kind: z.enum(['chat', 'weekly', 'draft']), task: z.string().trim().min(1).max(2000), baseRevisionId: uuid, selectedBlockId:uuid.optional() }).strict();
@@ -208,6 +212,22 @@ export async function cowriterRoutes(app: FastifyInstance, database: Database, s
       const bodyText = String(currentRevision?.body ?? '');
       const selectedBlock=input.selectedBlockId&&Array.isArray(currentRevision?.blocks)?currentRevision.blocks.find((item:{id:string})=>item.id===input.selectedBlockId):null;
       demand(!input.selectedBlockId||selectedBlock,422,'block_unavailable','Select a saved study section before asking for a section edit');
+      const videoAllowed=videoFeatureEnabled()&&input.kind!=='weekly';
+      const unresolvedUrl=videoAllowed&&conv.messages.at(-1)?.content.startsWith('Should each YouTube video')&&requestedVideoRole(input.task)?conv.messages.at(-2)?.content:null;
+      const registrationTask=unresolvedUrl?`${input.task}\n${unresolvedUrl}`:input.task;
+      const hasVideoUrl=videoAllowed&&extractYoutubeUrls(registrationTask).length>0;
+      const videoRequest=videoAllowed&&(selectedBlock?.type==='video_segment'||mentionsVideo(input.task)||hasVideoUrl);
+      let videoReply:string|null=null;
+      let videoSources=videoRequest?await listVideoSources(client,ctx.churchId,member,ctx.studyId):[];
+      if(hasVideoUrl){
+        const registration=await collectVideoSources(client,member,ctx.churchId,{task:registrationTask,ids:videoSources.map(item=>item.id),studyId:ctx.studyId,maxSources:8});
+        if(registration.clarification)videoReply=registration.clarification;
+        else{
+          const prior=videoSources.length;
+          videoSources=await listVideoSources(client,ctx.churchId,member,ctx.studyId);
+          if(videoSources.length>prior)videoReply='Video source added. Open Sources to review availability and provide an authorized timestamped transcript for analysis.';
+        }
+      }
       const context = { selectedBlock:selectedBlock?{...selectedBlock,text:String(selectedBlock.text).slice(0,2000)}:null,audience:String(currentRevision?.audience??'Full Congregation'), profile, profileVersion, selectedDate: day, selectedStudy: { id: study.id, revisionId: study.head_revision_id, status: study.status, date: day, title: String(currentRevision?.title ?? '').slice(0,300), references: currentRevision?.references ?? [], bodyExcerpt: bodyText.slice(0,1800), bodyTruncated: bodyText.length > 1800, scriptureReading: reading ? { reference: reading.reference, verseCount: Array.isArray(reading.verses) ? reading.verses.length : 0 } : null }, selectedDates: dates, reviewedTranscript: reviewed?.text.slice(0,4000) ?? null, sourceId: reviewed?.id ?? null };
       const contextLimit=input.kind==='draft'?10_000:12_000;
       const contextBytes=()=>Buffer.byteLength(JSON.stringify({context,history,task:input.task}))+1800;
@@ -227,13 +247,21 @@ export async function cowriterRoutes(app: FastifyInstance, database: Database, s
       const id = randomUUID();
       await client.query("INSERT INTO cowriter_requests(church_id,id,conversation_id,actor_id,request_key,request_hash,kind,status,base_revision_id,source_id,source_hash,profile_version,budget_period,reservation) VALUES($1,$2,$3,$4,$5,$6,$7,'running',$8,$9,$10,$11,$12,$13)", [ctx.churchId, id, conv.id, ctx.userId, requestKey, requestHash, input.kind, input.baseRevisionId, reviewed?.id ?? null, reviewed?.sha256 ?? null, profileVersion, period,reservation]);
       if(input.selectedBlockId)await client.query('UPDATE cowriter_requests SET selected_block_id=$3 WHERE church_id=$1 AND id=$2',[ctx.churchId,id,input.selectedBlockId]);
-      return { id, period, context, history, reviewed, profile, profileVersion,reservation };
+      return { id, period, context, history, reviewed, profile, profileVersion,reservation,videoRequest,videoSources,videoReply,videoContent:videoRequest?contentPayloadSchema.parse(selectedPayload):undefined };
     });
     if (reserved.previous) return reply.send(view(reserved.previous));
     const adapter = new CowriterAdapter(config);
     let result: unknown; let charged = reserved.reservation; let error: string | null = null;let managerPlan:ProposedManagerPlan|null=null;let managerLedger:ManagerLedger={rounds:0,stalls:0,completed:[]};
     try {
-      if (input.kind === 'draft') {
+      if (reserved.videoRequest) {
+        if(reserved.videoReply||!reserved.videoSources?.length){
+          result={text:reserved.videoReply??'Add the video through Sources first. I can suggest clips once its analysis is ready.',usage:{inputTokens:0,outputTokens:0}};charged=0;
+        }else{
+          const response=await planVideoEdit(config,{task:input.task,content:reserved.videoContent!,selectedBlockId:reserved.context!.selectedBlock?.type==='video_segment'?input.selectedBlockId:undefined,sources:reserved.videoSources,profile:reserved.profile!,date:reserved.context!.selectedDate,history:reserved.history!});
+          result=response;charged=response.usage.inputTokens+response.usage.outputTokens;
+          demand(charged<=reserved.reservation,502,'usage_exceeded','Video proposal usage exceeded its conservative reservation.');
+        }
+      } else if (input.kind === 'draft') {
         if(managerEnabled){
           demand(reserved.reviewed,422,'source_required','A reviewed source is required for a managed rewrite');
           const planned=await new CowriterManagerPlanner(config).plan({request:input.task,history:reserved.history!.slice(-8).map(message=>({role:message.role==='assistant'?'assistant':'user',text:message.content.slice(0,1000)})),scope:{selectedStudyId:ctx.studyId,seriesId:null,allowedStudyIds:[ctx.studyId],allowedSourceIds:[reserved.reviewed.id],allowedDates:[reserved.context!.selectedDate],explicitPublishIntent:false},selectedStudies:[{id:ctx.studyId,date:reserved.context!.selectedDate,title:reserved.context!.selectedStudy.title}],teachingProfile:reserved.profile!.slice(0,4000)});
@@ -254,8 +282,8 @@ export async function cowriterRoutes(app: FastifyInstance, database: Database, s
         const conv = await conversation(client, ctx.churchId, input.conversationId, ctx.studyId);
         demand(conv.source_id === (reserved.reviewed?.id ?? null), 409, 'source_changed', 'Source changed during generation');
         await source(client, ctx.churchId, conv);
-        if (input.kind === 'draft') demand((await loadAggregate(client, ctx.churchId, ctx.studyId)).head_revision_id === input.baseRevisionId, 409, 'base_revision_changed', 'Draft changed during generation. Request a fresh proposal.');
-        const message = result as {text:string;proposal?:AIProposal};
+        const message = result as {text:string;proposal?:AIProposal;videoProposal?:VideoProposal};
+        if(input.kind==='draft'||message.videoProposal)demand((await loadAggregate(client,ctx.churchId,ctx.studyId)).head_revision_id===input.baseRevisionId,409,'base_revision_changed','Draft changed during generation. Request a fresh proposal.');
         const conversationReply=message.text+(message.proposal?'\nProposed changes (not yet applied):\n'+message.proposal.fields.map(field=>`${field.path}: ${field.suggestion.slice(0,500)}`).join('\n'):'');
         await client.query('UPDATE cowriter_conversations SET messages=$3 WHERE church_id=$1 AND id=$2', [ctx.churchId, conv.id, JSON.stringify([...conv.messages, { role: 'user', content: input.task }, { role: 'assistant', content: conversationReply }])]);
       });
@@ -290,9 +318,23 @@ export async function cowriterRoutes(app: FastifyInstance, database: Database, s
       const row = (await client.query('SELECT * FROM cowriter_requests WHERE church_id=$1 AND id=$2 FOR UPDATE', [ctx.churchId, id])).rows[0] as StoredRequest;
       demand(row?.status === 'completed', 409, 'proposal_unavailable', 'A completed, unadopted proposal is required');
       const conv = await conversation(client, ctx.churchId, (await client.query('SELECT conversation_id FROM cowriter_requests WHERE church_id=$1 AND id=$2', [ctx.churchId, id])).rows[0].conversation_id, ctx.studyId);
+      const result = row.result as { proposal?: AIProposal; videoProposal?:VideoProposal };
+      if(result?.videoProposal){
+        demand(videoFeatureEnabled(),503,'video_disabled','Video editing is currently unavailable.');
+        demand(!selection.fields,422,'video_proposal_scope','Confirm the proposed video change.');
+        const budget=(await client.query('SELECT * FROM provider_budgets WHERE church_id=$1 FOR SHARE',[ctx.churchId])).rows[0];
+        demand(`${budget.rights_confirmed?budget.profile_version:'demo-collaborator-v1'}:${hash(budget.rights_confirmed?budget.profile:demoProfile)}`===row.profile_version,409,'profile_changed','Teaching profile changed; request a fresh proposal.');
+        const aggregate=await lockAggregate(client,ctx.churchId,ctx.studyId,'content');matchVersion(aggregate,request.headers['if-match']);
+        demand(aggregate.head_revision_id===row.base_revision_id,409,'base_revision_changed','Draft changed; request a fresh proposal.');
+        const revision=(await client.query('SELECT payload,source_snapshot FROM revisions WHERE church_id=$1 AND id=$2',[ctx.churchId,row.base_revision_id])).rows[0];
+        const changed=await applyVideoEdit(client,member,ctx.churchId,ctx.studyId,contentPayloadSchema.parse(revision.payload),result.videoProposal);
+        const updated=changed.role?await aggregateDto(client,aggregate):await saveRevision(client,aggregate,member,{baseRevisionId:row.base_revision_id,payload:changed.content,sourceSnapshot:revision.source_snapshot});
+        await client.query("UPDATE cowriter_requests SET status='adopted' WHERE church_id=$1 AND id=$2",[ctx.churchId,id]);
+        await audit(client,ctx.churchId,ctx.userId,'cowriter.video_proposal_adopted',ctx.studyId,{requestId:id,revisionId:updated.headRevisionId,action:result.videoProposal.command.action});
+        reply.header('ETag',updated.etag);return updated;
+      }
       const reviewed = await source(client, ctx.churchId, conv);
       demand(reviewed && reviewed.id === row.source_id && reviewed.sha256 === row.source_hash, 409, 'source_changed', 'Reviewed source or saved study changed; generate a fresh proposal');
-      const result = row.result as { proposal?: AIProposal };
       demand(result?.proposal?.workflow === 'study_draft'||!!row.selected_block_id&&result?.proposal?.workflow==='block_edit', 422, 'proposal_required', 'Only a structured study proposal can be adopted');
       const budget = (await client.query('SELECT * FROM provider_budgets WHERE church_id=$1 FOR SHARE', [ctx.churchId])).rows[0];
       demand(`${budget.rights_confirmed ? budget.profile_version : 'demo-collaborator-v1'}:${hash(budget.rights_confirmed ? budget.profile : demoProfile)}` === row.profile_version, 409, 'profile_changed', 'Teaching profile changed; request a fresh proposal');
