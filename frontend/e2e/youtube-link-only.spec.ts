@@ -51,6 +51,7 @@ test('authorized YouTube URL reaches a real provider, grounded study, separate a
   const job=await submitted;
   expect(job.status(),await job.text()).toBe(202);
   expect(job.request().postDataJSON()).toEqual({mode:'youtube',rightsConfirmed:true});
+  await expect(assistant.getByRole('status').filter({hasText:'Video processing is underway'})).toBeVisible();
   const getSource=async()=>{
     const response=await page.request.get(prefix+'/video-sources');
     const data=await response.json();
@@ -128,7 +129,7 @@ test('authorized YouTube URL reaches a real provider, grounded study, separate a
   await admin.close();
   const reader=await browser.newPage({viewport:{width:390,height:844}});
   await reader.goto(`/c/grace/studies/${published.livePublicationId}`);
-  await expect(reader.getByRole('heading',{name:video.title,exact:true})).toBeVisible();
+  await expect(reader.getByRole('heading',{name:video.title,exact:true,level:2})).toBeVisible();
   const frame=reader.getByTitle(`YouTube video: ${video.title}`);
   await expect(frame).toHaveAttribute('src',new RegExp(`start=${video.video.startSeconds}&end=${video.video.endSeconds}`));
   await frame.scrollIntoViewIfNeeded();

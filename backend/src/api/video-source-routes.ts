@@ -47,13 +47,13 @@ export async function videoSourceRoutes(app:FastifyInstance,database:Database,se
   app.post(`${prefix}/:sourceId/analyze`,{bodyLimit:maxTranscriptBytes*6+1000},async(request,reply)=>{
     const {churchId,sourceId,session}=await context(request,true);
     const input=z.union([
-      z.object({mode:z.literal('youtube'),rightsConfirmed:z.literal(true)}).strict(),
+      z.object({mode:z.literal('youtube'),rightsConfirmed:z.literal(true),reanalyze:z.literal(true).optional()}).strict(),
       z.object({mode:z.literal('transcript').optional(),transcript:z.string().min(1).max(maxTranscriptBytes),rightsConfirmed:z.literal(true)}).strict(),
     ]).parse(request.body);
     const source=await database.transaction(churchId,session.userId,(client,member)=>{
       if(input.mode==='youtube'){
         demand(runtime.metadataConfigured??!!youtubeMetadataKey(),503,'youtube_metadata_disabled','YouTube availability checking is unavailable in this environment.');
-        return queueYoutubeAnalysis(client,churchId,member,sourceId!,input.rightsConfirmed,runtime.youtubeRuntime);
+        return queueYoutubeAnalysis(client,churchId,member,sourceId!,input.rightsConfirmed,runtime.youtubeRuntime,input.reanalyze);
       }
       return queueVideoAnalysis(client,churchId,member,sourceId!,input.transcript,runtime.transcriptRuntime);
     },session);

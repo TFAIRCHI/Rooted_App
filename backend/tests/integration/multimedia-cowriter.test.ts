@@ -127,6 +127,22 @@ test('multimedia workflow uses confirmed source evidence, inserts pending clips 
     otherChurch:await videoUseAuthorized(client,riversideId,'direct_analysis'),
   }));
   assert.deepEqual(purposes,{analysis:true,publication:false,otherChurch:false});
+  await admin.query("UPDATE study_video_sources SET status='ready',duration_seconds=240,playback_available=true,youtube_visibility='public',metadata_checked_at=now(),analysis=$3,analysis_expires_at=now()+interval '1 day' WHERE church_id=$1 AND id=$2",[graceId,supplementalId,JSON.stringify({...analysis,candidates:[]})]);
+  const registered:WorkflowSummary = await call(prefix+'/chat',{task:'Edit the study to include relevant clips from https://www.youtube.com/watch?v=zyxwvutsrqp'});
+  assert.equal(registered.state,'direction_review');
+  assert.deepEqual(registered.videoSourceIds,[supplementalId]);
+  assert.match(registered.messages.at(-1)!.text,/no playback range passed/);
+  assert.equal(registered.jobs.length,0);
+  assert.ok(registered.orchestration.every(step=>step.state!=='queued'));
+  let unregistered:WorkflowSummary = await call(prefix+'/chat',{task:'Include clips from https://youtu.be/I7Yx0DPqT1E'});
+  assert.match(unregistered.messages.at(-1)!.text,/primary teaching source or a supplemental source/);
+  unregistered=await call(prefix+`/${unregistered.id}/discuss`,{version:unregistered.version,task:'Supplemental'});
+  assert.equal(unregistered.state,'direction_review');
+  assert.equal(unregistered.videoSourceIds?.length,1);
+  assert.match(unregistered.messages.at(-1)!.text,/processing is still underway/);
+  assert.equal(unregistered.jobs.length,0);
+  assert.equal(providerCalls,0);
+  await admin.query("UPDATE study_video_sources SET status='validating',analysis=NULL,analysis_expires_at=NULL WHERE church_id=$1 AND id=$2",[graceId,supplementalId]);
   run = await call(prefix+`/${run.id}/discuss`,{version:run.version,task:'Continue. Include at most one short clip per study.'});
   assert.equal(run.state,'plan_queued');
   await runStudyWorkflows(db,runtime);

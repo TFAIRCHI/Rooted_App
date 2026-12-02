@@ -18,7 +18,7 @@ import { CowriterManagerPlanner, managerLedgerSchema, synthesizeManagerLedger, v
 import { executeManagerImage, executeManagerMove, executeManagerRead, executeManagerRevision, executeManagerScriptureCheck, executeManagerTheologyReview } from './cowriter-manager-tools.js';
 import { slotEtag } from './study-lifecycle.js';
 import { anchorStudyPlan, studyVisualPrompt } from './study-series.js';
-import { applyVideoSelections, collectVideoSources, primaryVideoReferences, rankedVideoCandidates, sourceEvidenceHash, videoFeatureEnabled, videoPreferences, videoTeachingContext, type EvidenceSource } from './cowriter-video-evidence.js';
+import { applyVideoSelections, collectVideoSources, primaryVideoReferences, rankedVideoCandidates, sourceEvidenceHash, videoClipAvailability, videoFeatureEnabled, videoPreferences, videoTeachingContext, type EvidenceSource } from './cowriter-video-evidence.js';
 import { extractYoutubeUrls, getVideoSource } from './video-sources.js';
 import { contentPayloadSchema } from '../../contracts/payloads.js';
 import { assertVideoUseAuthorized, videoUseAuthorized, videoUseSetupMessage } from './video-use-policy.js';
@@ -149,7 +149,7 @@ async function refreshWorkflowVideos(client:PoolClient,member:Membership,run:Wor
   const primaryPause=primaryPending.some(source=>source.analysisMode==='youtube')&&!directAllowed
     ? videoUseSetupMessage('direct_analysis')
     : primaryPending.length?'The primary video needs a completed analysis before I can build the plan. Check Sources for its status, then ask me to continue.':null;
-  return {sources:ready,pause:selection.clarification??primaryPause};
+  return {sources:ready,pause:selection.clarification??primaryPause??videoClipAvailability(task,sources)};
 }
 
 async function confirmedWorkflowVideos(client:PoolClient,member:Membership,run:WorkflowRow):Promise<EvidenceSource[]> {
@@ -297,6 +297,7 @@ export async function queuePlan(client:PoolClient,member:Membership,run:Workflow
   const videos=await refreshWorkflowVideos(client,member,run,registrationTask,videoSourceIds);
   if(videos.pause){
     await releasePending(client,run);
+    await saveGraph(client,run.church_id,run.id,markOpenTasks(run.orchestration??[],'canceled','video_input_needed'));
     await client.query("UPDATE study_workflows SET state='direction_review',version=version+1,confirmation=NULL,error=NULL,messages=messages||$3::jsonb,updated_at=now() WHERE church_id=$1 AND id=$2",[run.church_id,run.id,JSON.stringify([{role:'user',text:task},{role:'assistant',text:videos.pause}])]);
     return;
   }

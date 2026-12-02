@@ -188,7 +188,7 @@ export async function updateVideoSourceRole(client:PoolClient,churchId:string,me
   return getVideoSource(client,churchId,member,sourceId);
 }
 
-async function queueAnalysisJob(client:PoolClient,churchId:string,member:Membership,source:VideoSource,analysisKey:string,input:{mode:'youtube'}|{mode:'transcript';transcript:string;key:string}) {
+async function queueAnalysisJob(client:PoolClient,churchId:string,member:Membership,source:VideoSource,analysisKey:string,input:{mode:'youtube';reanalyze?:boolean}|{mode:'transcript';transcript:string;key:string}) {
   const sourceId=source.id;
   await lockTenant(client,churchId);
   const active=(await client.query("SELECT analysis_key FROM study_video_jobs WHERE church_id=$1 AND source_id=$2 AND state IN ('queued','running')",[churchId,sourceId])).rows[0];
@@ -196,7 +196,7 @@ async function queueAnalysisJob(client:PoolClient,churchId:string,member:Members
     demand(active.analysis_key===analysisKey,409,'video_job_running','Wait for processing to finish or cancel it before starting a different analysis.');
     return source;
   }
-  const cached=(await client.query('SELECT analysis,analysis_expires_at FROM study_video_sources WHERE church_id=$1 AND video_id=$2 AND actor_id=$3 AND (study_id IS NULL OR id=$4) AND analysis_key=$5 AND analysis_expires_at>now() AND analysis IS NOT NULL AND removed_at IS NULL ORDER BY analysis_expires_at DESC LIMIT 1',[churchId,source.videoId,member.userId,sourceId,analysisKey])).rows[0];
+  const cached=input.mode==='youtube'&&input.reanalyze ? undefined : (await client.query('SELECT analysis,analysis_expires_at FROM study_video_sources WHERE church_id=$1 AND video_id=$2 AND actor_id=$3 AND (study_id IS NULL OR id=$4) AND analysis_key=$5 AND analysis_expires_at>now() AND analysis IS NOT NULL AND removed_at IS NULL ORDER BY analysis_expires_at DESC LIMIT 1',[churchId,source.videoId,member.userId,sourceId,analysisKey])).rows[0];
   if(cached){
     await client.query("UPDATE study_video_sources SET analysis=$3,analysis_key=$4,analysis_expires_at=$5,status='ready',message=NULL,updated_at=now() WHERE church_id=$1 AND id=$2",[churchId,sourceId,JSON.stringify(cached.analysis),analysisKey,cached.analysis_expires_at]);
     await audit(client,churchId,member.userId,'video_source.analysis_reused',sourceId,{mode:input.mode});
@@ -232,7 +232,7 @@ export function youtubeJobAnalysisKey(provider:NonNullable<ReturnType<YouTubeAna
   return hash(JSON.stringify([youtubeAnalysisCacheSignature(provider),videoId,durationSeconds]));
 }
 
-export async function queueYoutubeAnalysis(client:PoolClient,churchId:string,member:Membership,sourceId:string,rightsConfirmed:true,runtime:YouTubeAnalysisRuntime=youtubeAnalysisConfig) {
+export async function queueYoutubeAnalysis(client:PoolClient,churchId:string,member:Membership,sourceId:string,rightsConfirmed:true,runtime:YouTubeAnalysisRuntime=youtubeAnalysisConfig,reanalyze=false) {
   requireCapability(member,'ai:use');
   demand(rightsConfirmed===true,422,'video_rights_required','Confirm that you have permission to process this recording.');
   demand(videoSourcesEnabled()&&process.env.STUDY_VIDEO_YOUTUBE_ANALYSIS_ENABLED==='true',503,'youtube_analysis_disabled','Direct YouTube analysis is unavailable in this environment.');
@@ -244,7 +244,7 @@ export async function queueYoutubeAnalysis(client:PoolClient,churchId:string,mem
   demand(source.playbackAvailable&&source.durationSeconds&&row.youtube_visibility==='public',409,'youtube_analysis_ineligible','Direct analysis requires a verified public recording that permits embedded playback.');
   const maximum=Math.min(videoProcessingLimits().durationSeconds,maxGeminiVideoSeconds);
   demand(source.durationSeconds<=maximum,422,'video_duration_limit',`Direct analysis supports recordings up to ${Math.floor(maximum/60)} minutes.`);
-  return queueAnalysisJob(client,churchId,member,source,youtubeJobAnalysisKey(provider,source.videoId,source.durationSeconds),{mode:'youtube'});
+  return queueAnalysisJob(client,churchId,member,source,youtubeJobAnalysisKey(provider,source.videoId,source.durationSeconds),{mode:'youtube',reanalyze:reanalyze&&source.status==='ready'&&!source.analysis?.candidates.some(candidate=>candidate.contextComplete!==false)});
 }
 
 export async function cancelVideoJob(client:PoolClient,churchId:string,member:Membership,sourceId:string) {

@@ -17,9 +17,9 @@ import { CowriterManagerPlanner, managerLedgerSchema, type ManagerLedger, type P
 import { resolveKjv } from '../integrations/kjv.js';
 import { sourceReferences } from '../integrations/study-workflow.js';
 import { contentPayloadSchema } from '../../contracts/payloads.js';
-import { collectVideoSources, requestedVideoRole, videoFeatureEnabled } from '../modules/cowriter-video-evidence.js';
+import { collectVideoSources, requestedVideoRole, videoClipAvailability, videoFeatureEnabled } from '../modules/cowriter-video-evidence.js';
 import { applyVideoEdit, mentionsVideo, planVideoEdit, type VideoProposal } from '../modules/cowriter-video-edits.js';
-import { extractYoutubeUrls, listVideoSources } from '../modules/video-sources.js';
+import { extractYoutubeUrls, listVideoSources, normalizeYoutubeUrl } from '../modules/video-sources.js';
 
 const uuid = z.string().uuid();
 const messageSchema = z.object({ conversationId: uuid, kind: z.enum(['chat', 'weekly', 'draft']), task: z.string().trim().min(1).max(2000), baseRevisionId: uuid, selectedBlockId:uuid.optional() }).strict();
@@ -223,11 +223,17 @@ export async function cowriterRoutes(app: FastifyInstance, database: Database, s
         const registration=await collectVideoSources(client,member,ctx.churchId,{task:registrationTask,ids:videoSources.map(item=>item.id),studyId:ctx.studyId,maxSources:8});
         if(registration.clarification)videoReply=registration.clarification;
         else{
-          const prior=videoSources.length;
           videoSources=await listVideoSources(client,ctx.churchId,member,ctx.studyId);
-          if(videoSources.length>prior)videoReply='Video source added. Open Sources to review availability and provide an authorized timestamped transcript for analysis.';
+          const linked = new Set(extractYoutubeUrls(registrationTask).map(normalizeYoutubeUrl));
+          videoSources = videoSources.filter(source => linked.has(source.videoId));
+          if (videoSources.some(source => !source.analysis && source.status === 'validating')) {
+            videoReply = 'I found the YouTube source. Open Sources to follow the playback check and start analysis when the video is ready.';
+          } else if (!videoSources.length) {
+            videoReply = 'Open Sources and attach the recording to this study before requesting clips.';
+          }
         }
       }
+      videoReply ??= videoClipAvailability(registrationTask, videoSources);
       const context = { selectedBlock:selectedBlock?{...selectedBlock,text:String(selectedBlock.text).slice(0,2000)}:null,audience:String(currentRevision?.audience??'Full Congregation'), profile, profileVersion, selectedDate: day, selectedStudy: { id: study.id, revisionId: study.head_revision_id, status: study.status, date: day, title: String(currentRevision?.title ?? '').slice(0,300), references: currentRevision?.references ?? [], bodyExcerpt: bodyText.slice(0,1800), bodyTruncated: bodyText.length > 1800, scriptureReading: reading ? { reference: reading.reference, verseCount: Array.isArray(reading.verses) ? reading.verses.length : 0 } : null }, selectedDates: dates, reviewedTranscript: reviewed?.text.slice(0,4000) ?? null, sourceId: reviewed?.id ?? null };
       const contextLimit=input.kind==='draft'?10_000:12_000;
       const contextBytes=()=>Buffer.byteLength(JSON.stringify({context,history,task:input.task}))+1800;
@@ -247,7 +253,7 @@ export async function cowriterRoutes(app: FastifyInstance, database: Database, s
       const id = randomUUID();
       await client.query("INSERT INTO cowriter_requests(church_id,id,conversation_id,actor_id,request_key,request_hash,kind,status,base_revision_id,source_id,source_hash,profile_version,budget_period,reservation) VALUES($1,$2,$3,$4,$5,$6,$7,'running',$8,$9,$10,$11,$12,$13)", [ctx.churchId, id, conv.id, ctx.userId, requestKey, requestHash, input.kind, input.baseRevisionId, reviewed?.id ?? null, reviewed?.sha256 ?? null, profileVersion, period,reservation]);
       if(input.selectedBlockId)await client.query('UPDATE cowriter_requests SET selected_block_id=$3 WHERE church_id=$1 AND id=$2',[ctx.churchId,id,input.selectedBlockId]);
-      return { id, period, context, history, reviewed, profile, profileVersion,reservation,videoRequest,videoSources,videoReply,videoContent:videoRequest?contentPayloadSchema.parse(selectedPayload):undefined };
+      return { id, period, context, history, reviewed, profile, profileVersion,reservation,videoRequest,videoSources,videoReply,videoTask:unresolvedUrl ? unresolvedUrl : input.task,videoContent:videoRequest?contentPayloadSchema.parse(selectedPayload):undefined };
     });
     if (reserved.previous) return reply.send(view(reserved.previous));
     const adapter = new CowriterAdapter(config);
@@ -257,7 +263,7 @@ export async function cowriterRoutes(app: FastifyInstance, database: Database, s
         if(reserved.videoReply||!reserved.videoSources?.length){
           result={text:reserved.videoReply??'Add the video through Sources first. I can suggest clips once its analysis is ready.',usage:{inputTokens:0,outputTokens:0}};charged=0;
         }else{
-          const response=await planVideoEdit(config,{task:input.task,content:reserved.videoContent!,selectedBlockId:reserved.context!.selectedBlock?.type==='video_segment'?input.selectedBlockId:undefined,sources:reserved.videoSources,profile:reserved.profile!,date:reserved.context!.selectedDate,history:reserved.history!});
+          const response=await planVideoEdit(config,{task:reserved.videoTask!,content:reserved.videoContent!,selectedBlockId:reserved.context!.selectedBlock?.type==='video_segment'?input.selectedBlockId:undefined,sources:reserved.videoSources,profile:reserved.profile!,date:reserved.context!.selectedDate,history:reserved.history!});
           result=response;charged=response.usage.inputTokens+response.usage.outputTokens;
           demand(charged<=reserved.reservation,502,'usage_exceeded','Video proposal usage exceeded its conservative reservation.');
         }

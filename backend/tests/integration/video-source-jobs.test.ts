@@ -177,4 +177,10 @@ test('durable video jobs preserve ownership, retry, cancellation, current status
   assert.equal(notCommitted.analysis,null);
   assert.match(notCommitted.message??'',/must authorize/);
   assert.equal((await admin.query('SELECT input_tokens FROM study_video_jobs WHERE church_id=$1 AND id=$2',[graceId,inFlightQueued.jobId])).rows[0].input_tokens,500);
+  await sign(4);
+  const reanalysis = await database.transaction(graceId,actor,(client,member)=>queueYoutubeAnalysis(client,graceId,member,direct.id,true,directRuntime,true));
+  assert.equal(reanalysis.status,'queued');
+  assert.notEqual(reanalysis.jobId,directQueued.jobId,'Explicitly rerunning empty analysis must create a fresh job');
+  await directWork();
+  assert.equal((await directSource()).status,'ready');
 });

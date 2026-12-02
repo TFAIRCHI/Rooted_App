@@ -6,7 +6,7 @@ import { studyBlockSchema, contentPayloadSchema } from '../../contracts/payloads
 import type { Membership } from '../infrastructure/database.js';
 import { canonical, hash } from './revisions.js';
 import { resolveKjv } from '../integrations/kjv.js';
-import { bindVideoSourceToStudy, extractYoutubeUrls, getVideoSource, normalizeYoutubeUrl, registerVideoSource } from './video-sources.js';
+import { bindVideoSourceToStudy, extractYoutubeUrls, getVideoSource, listVideoSources, normalizeYoutubeUrl, registerVideoSource } from './video-sources.js';
 
 export const videoSourceIdsSchema = z.array(z.string().uuid()).max(5);
 export const videoPlacement = z.enum(['after_scripture','before_reflection','before_discussion','before_application','conclusion']);
@@ -23,6 +23,8 @@ export type StudyBlock = z.infer<typeof studyBlockSchema>;
 export const videoFeatureEnabled = () => process.env.STUDY_VIDEO_ENABLED === 'true';
 
 export function requestedVideoRole(task: string) {
+  const answer = /^\s*(?:use\s+(?:it\s+)?(?:as\s+)?)?(primary|supplemental|secondary|supporting)(?:\s+please)?[.!]?\s*$/i.exec(task.split('\n', 1)[0] ?? '');
+  if (answer) return answer[1]!.toLowerCase() === 'primary' ? 'primary' : 'supplemental';
   const primary = /\b(?:primary|main|principal)\s+(?:teaching\s+)?(?:video\s+)?source\b/i.test(task);
   const supplemental = /\b(?:supplemental|secondary|supporting)\s+(?:teaching\s+)?(?:video\s+)?(?:source|resource|material)\b|\b(?:only\s+as\s+supplemental|for\s+additional\s+(?:illustrations|teaching))\b/i.test(task);
   if (primary && supplemental) {
@@ -41,9 +43,17 @@ export async function collectVideoSources(client: PoolClient, member: Membership
   const existing = await Promise.all(input.ids.map(id => getVideoSource(client, churchId, member, id)));
   const knownVideos = new Set(existing.map(source => source.videoId));
   const role = requestedVideoRole(input.task);
+  let registeredSources: EvidenceSource[] | undefined;
   for (const url of urls) {
     const videoId = normalizeYoutubeUrl(url);
     if (videoId && knownVideos.has(videoId)) continue;
+    registeredSources ??= await listVideoSources(client, churchId, member, input.studyId);
+    const registered = registeredSources.find(source => source.videoId === videoId);
+    if (registered) {
+      ids.add(registered.id);
+      knownVideos.add(registered.videoId);
+      continue;
+    }
     if (!role) return { ids: [...ids], clarification: 'Should each YouTube video be a primary teaching source or a supplemental source? Assign its role in Sources, or tell me which role to use.' };
     const source = await registerVideoSource(client, churchId, member, { url, role, studyId: input.studyId });
     ids.add(source.id);
@@ -64,6 +74,24 @@ export function usableCandidates(source: EvidenceSource) {
       && candidate.endSeconds > candidate.startSeconds && candidate.endSeconds <= source.durationSeconds!
       && candidate.contextComplete!==false)
     : [];
+}
+
+export function requestsVideoClips(task: string) {
+  return /\b(?:add|include|insert|find|select|suggest|embed|incorporate)\b[^.!?\n]{0,100}\b(?:clips?|excerpts?|segments?)\b/i.test(task);
+}
+
+export function videoClipAvailability(task: string, sources: EvidenceSource[]) {
+  if (!requestsVideoClips(task) || !sources.length) return null;
+  const ids = new Set(extractYoutubeUrls(task).map(normalizeYoutubeUrl));
+  const requested = ids.size ? sources.filter(source => ids.has(source.videoId)) : sources;
+  if (!requested.length || requested.some(source => usableCandidates(source).length)) return null;
+  if (requested.some(source => ['validating', 'queued', 'analyzing'].includes(source.status))) {
+    return 'Video processing is still underway. Your study is unchanged. Check Sources for progress and ask me to find clips once analysis is complete.';
+  }
+  if (requested.every(source => source.status === 'ready' && source.analysis)) {
+    return 'The analysis found teaching themes, but no playback range passed the clip checks. Your study is unchanged. In Sources, you can rerun the analysis, or use Study Studio to preview and add a range you know.';
+  }
+  return 'There is no analyzed playback range for that video yet. Your study is unchanged. Open Sources to check playback and start or retry analysis.';
 }
 
 export function primaryVideoReferences(sources: EvidenceSource[]) {

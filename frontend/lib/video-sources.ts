@@ -13,6 +13,7 @@ export type VideoCandidate = {
   spokenScriptureReferences: string[];
   inferredScriptureReferences: string[];
   contextFlags: string[];
+  contextComplete?: boolean;
 };
 export type VideoSource = {
   id: string;

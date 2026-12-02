@@ -59,6 +59,7 @@ export function GuidedStudyCowriter({ data, session }: { data: WorkspaceData; se
   const videoSelectionKey = videoScope || "workspace";
   const selectedVideoIds = videoSelections[videoSelectionKey] ?? run?.videoSourceIds ?? (videoScope ? videoSources.items.slice(0, 5).map(source => source.id) : []);
   const attachedVideoIds = videoSources.items.filter(source => selectedVideoIds.includes(source.id)).map(source => source.id).slice(0, 5);
+  const processingVideo = videoSources.items.some(source => ["validating", "queued", "analyzing"].includes(source.status));
   const waitingPrimaryVideo = videoSources.items.some(source => source.role === "primary" && !source.analysis && attachedVideoIds.includes(source.id));
   const displayedVideoTurns = videoTurns.filter(turn => turn.studyId === videoScope);
   const restoredScope=useRef("");
@@ -197,6 +198,7 @@ export function GuidedStudyCowriter({ data, session }: { data: WorkspaceData; se
       if (request.status !== "completed" || !request.result) throw new Error(request.error || "The video edit could not be prepared.");
       const { text, videoProposal } = request.result;
       setVideoTurns(previous => [...previous, { studyId, task: message, text, requestId: request.id, etag: current.etag, proposal: videoProposal }]);
+      videoSources.reload();
       setReply("");
       setTask("");
       requestAnimationFrame(() => composer.current?.focus());
@@ -292,7 +294,10 @@ export function GuidedStudyCowriter({ data, session }: { data: WorkspaceData; se
     const namesVideo = /\b(?:videos?|clips?|excerpts?|timestamps?|YouTube)\b/i.test(message);
     const targetsEdit = /\b(?:remove|delete|replace|swap|move|put|trim|shorten|lengthen|extend|adjust|find|another|add|review|reflect|reflection|alternatives?|primary|supplemental)\b/i.test(message);
     const registersUrl = /https?:\/\//i.test(message);
-    if (videoSources.enabled && !registersUrl && (blockContext?.type === "video_segment" || namesVideo && targetsEdit)) {
+    const linksYouTube = /https?:\/\/(?:[\w-]+\.)?(?:youtube\.com|youtu\.be)\//i.test(message);
+    const requestsClips = /\b(?:add|include|insert|find|select|suggest|embed|incorporate)\b[^.!?\n]{0,100}\b(?:clips?|excerpts?|segments?)\b/i.test(message);
+    const followsRoleQuestion = !!videoScope && videoConversations.current.has(videoScope) && /^(?:primary|supplemental)[.!]?$/i.test(message);
+    if (videoSources.enabled && (followsRoleQuestion || linksYouTube && requestsClips || !registersUrl && (blockContext?.type === "video_segment" || namesVideo && targetsEdit))) {
       let target = videoScope;
       const statedDay = requestedVideoStudyDay(message);
       if (statedDay) {
@@ -387,7 +392,7 @@ export function GuidedStudyCowriter({ data, session }: { data: WorkspaceData; se
         {dragging && <div className="cowriter-drop-overlay">Drop a Word document or PDF to add it as context</div>}
         <div ref={videoPanel} hidden={!videoSourcesOpen}><VideoSourcePanel key={videoSelectionKey} controller={videoSources} csrf={session.csrfToken} studyId={videoScope || undefined} disabled={busy} selectedIds={attachedVideoIds} selectionLimitReached={attachedVideoIds.length >= 5} onSelect={selectVideoSource} policySettingsHref={videoPolicySettingsHref(data.church.id, caps)} open={videoSourcesOpen} onToggle={setVideoSourcesOpen} /></div>
         {!videoSourcesOpen && attachedVideoIds.length > 0 && <p><button type="button" onClick={() => setVideoSourcesOpen(true)}>{attachedVideoIds.length} video {attachedVideoIds.length === 1 ? "source" : "sources"} attached</button></p>}
-        {waitingPrimaryVideo && <p role="status">The primary video needs completed analysis before it can ground a new study.</p>}
+        {processingVideo ? <p className="cowriter-thinking" role="status">Video processing is underway. Open Sources to see its current stage.</p> : waitingPrimaryVideo && <p role="status">The primary video needs completed analysis before it can ground a new study.</p>}
         {displayedVideoTurns.map(turn => <div key={turn.requestId}>
           <div className="cowriter-message user"><p>{turn.task}</p></div>
           <div className="cowriter-message agent"><p>{turn.text}</p></div>
@@ -419,7 +424,7 @@ export function GuidedStudyCowriter({ data, session }: { data: WorkspaceData; se
           </>}
 
         </>}
-        {(busy||(showConversation&&working)) && <p className="cowriter-thinking" role="status">Co-writer is working…</p>}{error && <p role="alert">{error}</p>}
+        {(busy||(showConversation&&working)) && <p className="cowriter-thinking" role="status">{run?.state === "plan_queued" || run?.state === "queued" ? "Co-Writer is waiting for the next step to start…" : "Co-Writer is preparing your response…"}</p>}{error && <p role="alert">{error}</p>}
       </div>
       {selectedStudyId&&!showConversation&&!videoSourcesOpen&&blockContext?.type!=="video_segment"&&!displayedVideoTurns.length&&<p role="status">This managed workflow will update the selected scheduled study after you review and confirm its specialist plan.</p>}
       <form className="cowriter-composer" onSubmit={event=>{event.preventDefault();followLatest.current=true;sendMessage();}}>

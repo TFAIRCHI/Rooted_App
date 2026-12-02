@@ -138,7 +138,8 @@ function VideoSourceEntry({ source, active, disabled, selected, onSelect, select
   const name = source.title || `YouTube video ${source.videoId}`;
   const analyzing = source.status === "queued" || source.status === "analyzing";
   const checking = source.status === "validating";
-  const canStartAnalysis = source.playbackAvailable && !analyzing && source.status !== "ready";
+  const noCompleteClips = !!source.analysis && !source.analysis.candidates.some(candidate => candidate.contextComplete !== false);
+  const canStartAnalysis = source.playbackAvailable && !analyzing && (source.status !== "ready" || noCompleteClips);
   const youtubeAnalysis = source.analysis?.provenance
     ? source.analysis.provenance === "youtube_gemini"
     : source.analysisMode === "youtube";
@@ -189,11 +190,11 @@ function VideoSourceEntry({ source, active, disabled, selected, onSelect, select
       {!inUse && !analyzing && !checking && <button type="button" disabled={disabled} onClick={() => void update("DELETE", "")}>Remove source</button>}
     </div>
     {canAnalyzeYoutube && canStartAnalysis && <details className={styles.findings}>
-      <summary>Analyze from YouTube</summary>
+      <summary>{noCompleteClips ? "Run YouTube analysis again" : "Analyze from YouTube"}</summary>
       <p>Use the linked recording to identify teaching themes and suggested playback ranges.</p>
       <label className={styles.check}><input type="checkbox" checked={videoRightsConfirmed} disabled={disabled} onChange={event => setVideoRightsConfirmed(event.target.checked)} /> I have permission to submit this video for AI analysis.</label>
       <button type="button" disabled={disabled || !videoRightsConfirmed} onClick={async () => {
-        if (await update("POST", "/analyze", { mode: "youtube", rightsConfirmed: true })) setVideoRightsConfirmed(false);
+        if (await update("POST", "/analyze", { mode: "youtube", rightsConfirmed: true, ...(noCompleteClips ? { reanalyze: true } : {}) })) setVideoRightsConfirmed(false);
       }}>Analyze video</button>
     </details>}
     {canAnalyzeTranscript && canStartAnalysis && <details className={styles.findings}>
@@ -216,7 +217,7 @@ function VideoSourceEntry({ source, active, disabled, selected, onSelect, select
       <small>{youtubeAnalysis ? "Analyzed from the YouTube recording" : "Analyzed from an authorized transcript"}</small>
       <p>{source.analysis.summary}</p>
       {source.analysis.themes.length > 0 && <p><strong>Themes</strong> · {source.analysis.themes.join(" · ")}</p>}
-      {source.analysis.candidates.length === 0 && <p>The analysis found no complete teaching segments.</p>}
+      {noCompleteClips && <p>Analysis finished without a usable clip. Run it again or preview the recording and add a range in Study Studio.</p>}
       <ul className={styles.candidates}>{source.analysis.candidates.map(candidate => <li key={candidate.id}>
         <strong>{candidate.title}</strong>
         <small>{formatVideoTime(candidate.startSeconds)}–{formatVideoTime(candidate.endSeconds)}</small>
