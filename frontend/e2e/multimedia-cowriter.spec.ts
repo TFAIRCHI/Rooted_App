@@ -136,6 +136,23 @@ test('video sources, clip edits, separate human approval, and resilient member p
   await expect.poll(async () => (await head()).head.payload.blocks?.find((block: {type:string}) => block.type === 'video_segment')?.video.reviewStatus).toBe('pending');
   study = await head();
   await command(page, csrf, contentPath + '/submit', {revisionId:study.headRevisionId,approverId:'james.contributor'}, study.etag, 422);
+  const draftVideoRequest = page.waitForRequest(request =>
+    request.url().startsWith('https://www.youtube-nocookie.com/embed/videoTest01?') &&
+    request.frame().parentFrame()?.url().endsWith('/study-reader-preview.html') === true);
+  await page.getByRole('button', { name: 'Preview reading', exact: true }).click();
+  const fullPreview = page.getByRole('region', { name: 'Published reader draft preview' })
+    .frameLocator('iframe[title="Draft preview using the published reader"]');
+  const draftEmbed = fullPreview.getByTitle('YouTube video: Turning to Jesus');
+  await expect(draftEmbed).toHaveAttribute('src', /start=10&end=58/);
+  await draftEmbed.scrollIntoViewIfNeeded();
+  const draftPlayer = fullPreview.frameLocator('iframe[title="YouTube video: Turning to Jesus"]');
+  await expect(draftPlayer.getByText('Local player fixture')).toBeVisible();
+  expect((await (await draftVideoRequest).allHeaders()).referer).toBe(new URL('/', page.url()).href);
+  const draftDocument = await fullPreview.locator('body').evaluate(body => body.ownerDocument.URL);
+  expect(new URL(draftDocument).pathname).toBe('/study-reader-preview.html');
+  const previewShell = await page.request.get(draftDocument);
+  expect(previewShell.headers()['referrer-policy']).toBe('strict-origin-when-cross-origin');
+  await page.getByRole('button', { name: 'Close reading preview', exact: true }).click();
   const block = studio.locator('.study-block').filter({has:page.getByRole('button',{name:/Turning to Jesus/})});
   await block.getByLabel('End time',{exact:true}).fill('0:50');
   await block.getByLabel('Introduction',{exact:true}).fill('Listen for how Peter responds to Jesus.');

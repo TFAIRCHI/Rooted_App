@@ -9,6 +9,11 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       { source: "/:path*", headers: [{ key: "Content-Security-Policy", value: "frame-src 'self' https://www.youtube-nocookie.com" }] },
+      { source: "/study-reader-preview.html", headers: [
+        { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+        { key: "X-Frame-Options", value: "SAMEORIGIN" },
+        { key: "X-Robots-Tag", value: "noindex, nofollow" },
+      ] },
       ...["/admin/design-preview/:path*", "/c/:path*", "/onboarding/:path*", "/sign-in", "/invitation", "/user/:path*", "/dashboard", "/settings/:path*", "/studies", "/calendar"].map(source => ({ source, headers: [{ key: "Cache-Control", value: "private, no-store" }, { key: "X-Robots-Tag", value: "noindex, nofollow" }, { key: "Referrer-Policy", value: "no-referrer" }] })),
     ];
   },

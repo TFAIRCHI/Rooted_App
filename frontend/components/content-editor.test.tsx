@@ -81,7 +81,12 @@ describe("independent content draft", () => {
     fireEvent.change(screen.getByTestId("content-title"), { target: { value: "Live changed title" } });
     fireEvent.change(screen.getByTestId("content-body"), { target: { value: "Live changed body" } });
     const frame = screen.getByTitle("Draft preview using the published reader") as HTMLIFrameElement;
-    const reader = frame.contentDocument!.body;
+    const document = frame.contentDocument!;
+    document.open();
+    document.write('<!doctype html><html><head></head><body></body></html>');
+    document.close();
+    fireEvent.load(frame);
+    const reader = document.body;
     expect(within(reader).getByRole("heading", { name: "Live changed title" })).toBeVisible();
     expect(reader).toHaveTextContent("Live changed body");
   });

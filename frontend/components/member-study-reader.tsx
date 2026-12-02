@@ -134,7 +134,7 @@ export function MemberStudyReader({ study, slug, preview = false, draftPreview =
           {block.type==='video_segment' ? <>
             <h2>{block.title}</h2>
             <StudyText text={block.text}/>
-            {block.video ? <StudyVideoPlayer {...block.video} title={block.title}/> : <p>This video is currently unavailable. You can continue reading the study.</p>}
+            {block.video ? <StudyVideoPlayer {...block.video} title={block.title} draftPreview={draftPreview}/> : <p>This video is currently unavailable. You can continue reading the study.</p>}
           </> : <>
             <p className="chapter-label">{block.title}</p>{block.type==='scripture'&&reading&&text===block.text&&block.text.split('\n').some(reference=>reference.trim()===reading.reference)?<>{paragraphs(block.text)}<blockquote>{scripture}</blockquote></>:<><StudyText text={text}/>{block.quiz&&<StudyQuiz quiz={block.quiz}/ >}{block.matching&&<StudyMatching matching={block.matching}/>}</>}
           </>}

@@ -99,6 +99,20 @@ test('authorized YouTube URL reaches a real provider, grounded study, separate a
 
   await page.goto(`/studies?church=${church}&month=${day.date.slice(0,7)}&slot=${day.slotId}`);
   const studio=page.getByRole('region',{name:'Modular Study Studio'});
+  await page.getByRole('button', { name: 'Preview reading', exact: true }).click();
+  const draftReader = page.getByRole('region', { name: 'Published reader draft preview' })
+    .frameLocator('iframe[title="Draft preview using the published reader"]');
+  const embedSelector = 'iframe[src^="https://www.youtube-nocookie.com/embed/"]';
+  const draftEmbed = draftReader.locator(embedSelector);
+  await expect(draftEmbed).toHaveAttribute('src', new RegExp(`start=${video.video.startSeconds}&end=${video.video.endSeconds}`));
+  await draftEmbed.scrollIntoViewIfNeeded();
+  const draftPlayer = draftReader.frameLocator(embedSelector);
+  const draftPlay = draftPlayer.getByRole('button', { name: 'Play', exact: false }).first();
+  await expect(draftPlay).toBeVisible({ timeout: 25_000 });
+  await draftPlay.click();
+  await expect.poll(() => draftPlayer.locator('video').evaluate((media: HTMLVideoElement) => !media.paused)).toBe(true);
+  await page.screenshot({path:`${evidenceDir}/youtube-live-draft-preview.png`,mask:[draftEmbed],maskColor:'#26382c'});
+  await page.getByRole('button', { name: 'Close reading preview', exact: true }).click();
   const heading=studio.getByRole('button',{name:new RegExp('^'+video.title.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'))});
   await heading.click();
   const block=studio.locator('.study-block.selected');

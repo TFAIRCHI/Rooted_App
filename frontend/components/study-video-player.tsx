@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import styles from "./study-video-player.module.css";
 
 type PlayerApi = { Player: new (frame: HTMLIFrameElement, options: {
-  events: { onError: () => void };
+  events: { onError: (event?: { data?: number }) => void };
 }) => { destroy(): void } };
 type YouTubeWindow = Window & {
   YT?: PlayerApi;
@@ -41,6 +41,7 @@ export type StudyVideoPlayerProps = {
   title: string;
   startSeconds?: number;
   endSeconds?: number;
+  draftPreview?: boolean;
 };
 
 export function videoTime(seconds: number) {
@@ -57,11 +58,18 @@ export function StudyVideoPlayer(props: StudyVideoPlayerProps) {
   return <YouTubeRange key={`${videoId}:${startSeconds}:${endSeconds}`} {...props} startSeconds={startSeconds} />;
 }
 
-function YouTubeRange({videoId, title, startSeconds, endSeconds}: StudyVideoPlayerProps & {startSeconds: number}) {
+function playbackError(code: number, draftPreview: boolean) {
+  if (code === 101 || code === 150) return "The video owner has disabled embedded playback. You can try opening it on YouTube.";
+  if (code === 100) return "YouTube reports that this video is private or has been removed.";
+  if (draftPreview) return "YouTube couldn’t load playback in this draft preview. You can open the selected starting point on YouTube to review the clip.";
+  return "This video can’t play here. You can open it on YouTube and continue reading the study.";
+}
+
+function YouTubeRange({videoId, title, startSeconds, endSeconds, draftPreview = false}: StudyVideoPlayerProps & {startSeconds: number}) {
   const boundary = useRef<HTMLDivElement>(null);
   const host = useRef<HTMLDivElement>(null);
   const [canEmbed, setCanEmbed] = useState(false);
-  const [failed, setFailed] = useState(false);
+  const [errorCode, setErrorCode] = useState<number | null>(null);
   const watchUrl = `https://www.youtube.com/watch?v=${videoId}&t=${startSeconds}s`;
   useEffect(() => {
     const element = boundary.current;
@@ -79,7 +87,7 @@ function YouTubeRange({videoId, title, startSeconds, endSeconds}: StudyVideoPlay
     if (!container || !canEmbed) return;
     const document = container.ownerDocument;
     let active = true;
-    const unavailable = () => { if (active) setFailed(true); };
+    const unavailable = (code = 0) => { if (active) setErrorCode(code); };
     const params = new URLSearchParams({ enablejsapi: "1", playsinline: "1", origin: window.location.origin });
     if (startSeconds) params.set("start", String(startSeconds));
     if (endSeconds) params.set("end", String(endSeconds));
@@ -90,11 +98,11 @@ function YouTubeRange({videoId, title, startSeconds, endSeconds}: StudyVideoPlay
     frame.allow = "encrypted-media; picture-in-picture; fullscreen";
     frame.allowFullscreen = true;
     frame.referrerPolicy = "strict-origin-when-cross-origin";
-    frame.addEventListener("error", unavailable);
+    frame.addEventListener("error", () => unavailable());
     container.replaceChildren(frame);
     let player: InstanceType<PlayerApi["Player"]> | undefined;
     void loadPlayerApi(document).then(api => {
-      if (active) player = new api.Player(frame, { events: { onError: unavailable } });
+      if (active) player = new api.Player(frame, { events: { onError: event => unavailable(event?.data) } });
     }).catch(() => { /* Native iframe controls and the source link remain available. */ });
     return () => {
       active = false;
@@ -103,8 +111,8 @@ function YouTubeRange({videoId, title, startSeconds, endSeconds}: StudyVideoPlay
     };
   }, [canEmbed, videoId, startSeconds, endSeconds, title]);
   return <div className={styles.video} ref={boundary}>
-    <div className={styles.viewport} ref={host} hidden={!canEmbed || failed} />
-    {failed && <p role="status" className={styles.failure}>This video can’t play here. You can open it on YouTube and continue reading the study.</p>}
+    <div className={styles.viewport} ref={host} hidden={!canEmbed || errorCode !== null} />
+    {errorCode !== null && <p role="status" className={styles.failure}>{playbackError(errorCode, draftPreview)}</p>}
     <div className={styles.details}>
       {endSeconds !== undefined && <span>{videoTime(endSeconds - startSeconds)} selected playback</span>}
       <a href={watchUrl} target="_blank" rel="noopener noreferrer">Watch on YouTube</a>
