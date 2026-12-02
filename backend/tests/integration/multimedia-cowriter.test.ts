@@ -79,7 +79,17 @@ test('multimedia workflow uses confirmed source evidence, inserts pending clips 
       const body=JSON.parse(String(init?.body));
       const input=JSON.parse(body.input[0].content[0].text);
       let response:unknown;
-      if(body.text.format.name==='video_study_action'){
+      if(body.text.format.name==='saved_study_edit'){
+        assert.equal(input.title,'Abiding in Christ');
+        assert.equal(input.reviewedNotes,undefined);
+        assert.ok(input.references.includes('John 15:5'));
+        assert.match(input.passages.find((passage:{reference:string})=>passage.reference==='John 15:5').verses[0].text,/I am the vine/);
+        assert.ok(input.sections.some((section:{type:string})=>section.type==='video_segment'));
+        response={summary:'Add an opening and explain the saved passage.',changes:[
+          {placement:'beginning',section:null,title:'Why abiding matters',text:'Abiding gives confidence for faithful obedience.'},
+          {placement:'after_scripture',section:null,title:'John 15 in context',text:'John 15:5 connects fruitfulness to dependence on Christ.'},
+        ]};
+      }else if(body.text.format.name==='video_study_action'){
         const block=input.blocks[0];
         response={action:'adjust',blockId:block.id,candidateId:null,sourceId:null,role:null,placement:null,startSeconds:60,endSeconds:150,text:'Extend the clip by twenty seconds.'};
       }else if(input.kind==='plan'){
@@ -179,6 +189,17 @@ test('multimedia workflow uses confirmed source evidence, inserts pending clips 
   assert.equal(editedClip.video.candidateId,undefined);
   const revisionSources=(await admin.query('SELECT source_snapshot FROM revisions WHERE church_id=$1 AND id=$2',[graceId,first!.revisionId])).rows[0].source_snapshot;
   assert.equal(revisionSources.find((source:{kind:string})=>source.kind==='youtube_analysis').analysisProvenance,'youtube_gemini');
+  const requestBody={conversationId:conversation.id,kind:'chat',baseRevisionId:edited.headRevisionId,savedStudyEdit:true,task:'Expand the beginning and explain the Scripture verses already in this saved study.'};
+  const expansion=await call(cowriter+'/messages',requestBody);
+  assert.equal(expansion.status,'completed',JSON.stringify(expansion));
+  assert.equal(expansion.result.studyEdit.changes.length,2);
+  const savedExpansion=await call(cowriter+'/requests/'+expansion.id+'/adopt',{confirmedReplacement:true},edited.etag);
+  const expanded=await payloadOf(savedExpansion.headRevisionId);
+  assert.equal(expanded.blocks[0].title,'Why abiding matters');
+  assert.equal(expanded.blocks[expanded.blocks.findIndex((block:{type:string})=>block.type==='scripture')+1].title,'John 15 in context');
+  assert.deepEqual(expanded.references,after.references);
+  assert.deepEqual(expanded.blocks.filter((block:{id:string})=>after.blocks.some((prior:{id:string})=>prior.id===block.id)),after.blocks);
+  await call(cowriter+'/messages',requestBody,undefined,409);
   await call(policyPath,{...authorization,use:'publication'});
   await call(policyPath,{use:'direct_analysis',decision:'revoked',policyVersion,revision:1,confirmed:true});
   await db.transaction(graceId,'contributor',async (client,member)=>{

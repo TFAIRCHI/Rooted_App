@@ -92,6 +92,25 @@ test('video sources, clip edits, separate human approval, and resilient member p
   await page.screenshot({path:evidence('studio-sources')});
   await page.getByRole('button',{name:'Ask Study Co-Writer',exact:true}).click();
   const assistant = page.getByRole('dialog',{name:'Study Co-Writer'});
+  const savedRevision = study.headRevisionId;
+  const editRoute = '**/cowriter/messages';
+  await page.route(editRoute, async route => {
+    expect(new URL(route.request().url()).pathname).toBe(prefix + contentPath + '/cowriter/messages');
+    expect(route.request().postDataJSON()).toMatchObject({baseRevisionId:savedRevision,savedStudyEdit:true});
+    await route.fulfill({json:{id:randomUUID(),status:'completed',result:{
+      text:'Here is a proposed opening for the September 5 draft.',
+      studyEdit:{changes:[{placement:'beginning',title:'Why the words of Christ matter',text:'Peter points to Christ for eternal life.'}]},
+    }}});
+  });
+  await assistant.getByRole('textbox',{name:'Message the Study Co-Writer'}).fill('Review the study on 9/5 and add a section at the beginning explaining the Scripture verses.');
+  await assistant.getByRole('button',{name:'Send planning message'}).click();
+  const reviewEdit = assistant.getByRole('region',{name:'Review study edit'});
+  await expect(reviewEdit.getByRole('heading',{name:'Why the words of Christ matter'})).toBeVisible();
+  await expect(reviewEdit.getByRole('button',{name:'Apply to draft'})).toBeVisible();
+  await reviewEdit.getByRole('button',{name:'Dismiss proposal'}).click();
+  await expect(reviewEdit).toBeHidden();
+  expect((await head()).headRevisionId).toBe(savedRevision);
+  await page.unroute(editRoute);
   await assistant.getByRole('button',{name:'Attach YouTube video'}).click();
   await expect(assistant.getByLabel('YouTube link')).toBeVisible();
   await page.screenshot({path:evidence('cowriter-attachment')});

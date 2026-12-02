@@ -13,7 +13,8 @@ const activeStates = new Set(["plan_queued", "planning", "queued", "generating"]
 type RunList = { items: { id: string; state: string; theme: string | null; created_at:string }[]; configured: boolean };
 type LibrarySource = { id: string; reviewed: boolean; payload: { spans?: { text: string }[] } };
 type VideoProposal = { description: string };
-type VideoTurn = { studyId: string; task: string; text: string; requestId: string; etag: string; proposal?: VideoProposal };
+type StudyEdit = { changes: {placement: string; title: string; text: string}[] };
+type VideoTurn = { studyId: string; task: string; text: string; requestId: string; etag: string; proposal?: VideoProposal; studyEdit?: StudyEdit };
 const weekday = new Intl.DateTimeFormat("en-US", { weekday: "long", timeZone: "UTC" });
 
 function requestedVideoStudyDay(message: string) {
@@ -34,6 +35,7 @@ export function GuidedStudyCowriter({ data, session }: { data: WorkspaceData; se
   const [task, setTask] = useState("");
   const [selectedStudyId,setSelectedStudyId]=useState("");
   const [existingStudyId, setExistingStudyId] = useState("");
+  const [choosingEditStudy, setChoosingEditStudy] = useState(false);
   const [videoSourcesOpen, setVideoSourcesOpen] = useState(false);
   const [videoSelections, setVideoSelections] = useState<Record<string, string[]>>({});
   const [videoTurns, setVideoTurns] = useState<VideoTurn[]>([]);
@@ -162,7 +164,7 @@ export function GuidedStudyCowriter({ data, session }: { data: WorkspaceData; se
     } catch (failure) { if (alive.current) { const detail=failure instanceof Error ? failure.message+(failure instanceof ApiError&&failure.requestId?` Reference: ${failure.requestId}`:"") : "The workflow command failed. Your entries were retained."; setError(detail); if (attachment && (path === "" || path.endsWith("/setup"))) setAttachment({ ...attachment, status:"failure", detail }); } }
     finally { sending.current = false; if (alive.current) setBusy(false); }
   }
-  async function sendVideoEdit(studyId: string, message: string) {
+  async function sendStudyRequest(studyId: string, message: string, savedStudyEdit = false, textSectionId?: string, earlierRequest?: string) {
     if (sending.current) return;
     const path = "/churches/" + data.church.id + "/content/" + studyId;
     sending.current = true;
@@ -173,20 +175,23 @@ export function GuidedStudyCowriter({ data, session }: { data: WorkspaceData; se
     try {
       await prepareStudy(studyId);
       const { data: current } = await api<Aggregate>(path);
-      if (!current.headRevisionId) throw new Error("Save a study revision before requesting a video edit.");
+      if (!current.headRevisionId) throw new Error("Save the study as a draft before requesting an edit.");
       let conversationId = videoConversations.current.get(studyId);
       if (!conversationId) {
         const { data: conversation } = await api<{ id: string }>(path + "/cowriter/conversations", { method: "POST", csrf: session.csrfToken, body: {} });
         conversationId = conversation.id;
         videoConversations.current.set(studyId, conversationId);
       }
+      const selectedBlockId = savedStudyEdit ? textSectionId : blockContext?.studyId === studyId ? blockContext.id : undefined;
+      const groundedTask = earlierRequest ? message + "\nEarlier edit request: " + earlierRequest.slice(0, 1950 - message.length) : message;
       const body = {
-        conversationId, kind: "chat", task: message, baseRevisionId: current.headRevisionId,
-        ...(blockContext?.studyId === studyId ? { selectedBlockId: blockContext.id } : {}),
+        conversationId, kind: "chat", task: groundedTask, baseRevisionId: current.headRevisionId,
+        ...(savedStudyEdit ? { savedStudyEdit: true } : {}),
+        ...(selectedBlockId ? { selectedBlockId } : {}),
       };
       const fingerprint = JSON.stringify({ path, body });
       if (attempt.current?.fingerprint !== fingerprint) attempt.current = { fingerprint, key: crypto.randomUUID() };
-      const { data: request } = await api<{ id: string; status: string; error?: string; result?: { text: string; videoProposal?: VideoProposal } }>(
+      const { data: request } = await api<{ id: string; status: string; error?: string; result?: { text: string; videoProposal?: VideoProposal; studyEdit?: StudyEdit } }>(
         path + "/cowriter/messages", { method: "POST", csrf: session.csrfToken, key: attempt.current.key, body },
       );
       if (!alive.current) return;
@@ -195,22 +200,22 @@ export function GuidedStudyCowriter({ data, session }: { data: WorkspaceData; se
         return;
       }
       attempt.current = null;
-      if (request.status !== "completed" || !request.result) throw new Error(request.error || "The video edit could not be prepared.");
-      const { text, videoProposal } = request.result;
-      setVideoTurns(previous => [...previous, { studyId, task: message, text, requestId: request.id, etag: current.etag, proposal: videoProposal }]);
-      videoSources.reload();
+      if (request.status !== "completed" || !request.result) throw new Error(request.error || "The study request could not be prepared.");
+      const { text, videoProposal, studyEdit } = request.result;
+      setVideoTurns(previous => [...previous, { studyId, task: message, text, requestId: request.id, etag: current.etag, proposal: videoProposal, studyEdit }]);
+      if (!savedStudyEdit) videoSources.reload();
       setReply("");
       setTask("");
       requestAnimationFrame(() => composer.current?.focus());
     } catch (failure) {
-      if (alive.current) setError(failure instanceof Error ? failure.message : "The video edit could not be prepared.");
+      if (alive.current) setError(failure instanceof Error ? failure.message : "The study request could not be prepared.");
     } finally {
       sending.current = false;
       if (alive.current) setBusy(false);
     }
   }
   function dismissVideoProposal(turn: VideoTurn) {
-    setVideoTurns(previous => previous.map(item => item.requestId === turn.requestId ? { ...item, proposal: undefined } : item));
+    setVideoTurns(previous => previous.map(item => item.requestId === turn.requestId ? { ...item, proposal: undefined, studyEdit: undefined } : item));
   }
   async function adoptVideoEdit(turn: VideoTurn) {
     if (sending.current) return;
@@ -228,14 +233,14 @@ export function GuidedStudyCowriter({ data, session }: { data: WorkspaceData; se
       attempt.current = null;
       if (alive.current) {
         dismissVideoProposal(turn);
-        setSectionNotice(saved.etag === turn.etag ? "The video source role has been updated." : "Video edit saved as a draft revision. Review the updated study in Build.");
+        setSectionNotice(turn.studyEdit ? "Study changes saved as a draft revision. Review the updated study in Build." : saved.etag === turn.etag ? "The video source role has been updated." : "Video edit saved as a draft revision. Review the updated study in Build.");
         videoSources.reload();
         window.dispatchEvent(new Event("rooted:workspace-refresh"));
       }
     } catch (failure) {
       if (alive.current) setError(failure instanceof ApiError && [409, 412].includes(failure.status)
-        ? "The study changed after this proposal. Ask for a new video edit against the latest draft."
-        : failure instanceof Error ? failure.message : "The video edit could not be saved.");
+        ? "The study changed after this proposal. Ask for a new edit against the latest draft."
+        : failure instanceof Error ? failure.message : "The study edit could not be saved.");
     } finally {
       sending.current = false;
       if (alive.current) setBusy(false);
@@ -288,6 +293,26 @@ export function GuidedStudyCowriter({ data, session }: { data: WorkspaceData; se
   useEffect(()=>{if(mappingVersion)window.dispatchEvent(new Event('rooted:workspace-refresh'));},[mappingVersion]);
   function openAssistant(){if(!run&&!selected){const slot=new URLSearchParams(window.location.search).get('slot');const study=data.content.find(item=>item.slotId===slot);if(study){setSelectedStudyId(study.id);setExistingStudyId(study.id);}}setMenuOpen(false);setOpen(true);}
   function messageWithContext(message:string){if(!blockContext)return message;const instruction=`Selected section: ${blockContext.title} (${blockContext.type}, ID ${blockContext.id}), audience ${blockContext.audience}. Apply changes only to this section; preserve other sections. Request: `;if((instruction+message).length>2000){setError('Shorten this message so the selected-section context fits within the 2,000-character request limit.');return null;}return instruction+message;}
+  function findStudyForEdit(message: string) {
+    const slotId = new URLSearchParams(window.location.search).get("slot");
+    const onPage = existingStudies.find(item => item.slot?.id === slotId);
+    const selected = existingStudies.find(item => item.content.id === selectedStudyId);
+    const explicit = /\b(\d{4}-\d{2}-\d{2})\b/.exec(message)?.[1];
+    const shortDate = /\b(\d{1,2})\/(\d{1,2})(?:\/(\d{4}))?\b/.exec(message);
+    if (explicit || shortDate) {
+      const matches = existingStudies.filter(item => {
+        const date = item.slot?.localDate ?? "";
+        if (explicit) return date === explicit;
+        const suffix = "-" + shortDate![1]!.padStart(2, "0") + "-" + shortDate![2]!.padStart(2, "0");
+        return date.endsWith(suffix) && (!shortDate![3] || date.startsWith(shortDate![3] + "-"));
+      });
+      return matches.find(item => item.content.id === onPage?.content.id) ??
+        matches.find(item => item.content.id === selected?.content.id) ??
+        (matches.length === 1 ? matches[0] : undefined);
+    }
+    const workflowStudy = run?.selectedStudyId || (run?.mapping.length === 1 ? run.mapping[0]?.contentId : undefined);
+    return (choosingEditStudy ? selected : onPage ?? selected) ?? existingStudies.find(item => item.content.id === (workflowStudy || existingStudyId));
+  }
   function sendMessage() {
     const message = (showConversation ? reply : task).trim();
     if (!message) return;
@@ -296,6 +321,30 @@ export function GuidedStudyCowriter({ data, session }: { data: WorkspaceData; se
     const registersUrl = /https?:\/\//i.test(message);
     const linksYouTube = /https?:\/\/(?:[\w-]+\.)?(?:youtube\.com|youtu\.be)\//i.test(message);
     const requestsClips = /\b(?:add|include|insert|find|select|suggest|embed|incorporate)\b[^.!?\n]{0,100}\b(?:clips?|excerpts?|segments?)\b/i.test(message);
+    const startsNewStudy = /\b(?:create|generate|build|prepare)\b[^.!?]{0,45}\b(?:studies|a study|new study|study plan|series)\b/i.test(message);
+    const savedEdit = !startsNewStudy && !namesVideo && /\b(?:add|expand|edit|revise|rewrite|develop|deepen|dive deep|insert|elaborate)\b/i.test(message)
+      && (/\b(?:stud(?:y|ies)|draft|scripture|verses?|sections?|passage)\b|\b\d{1,2}\/\d{1,2}\b/i.test(message) || !!blockContext);
+    if (savedEdit) {
+      const target = findStudyForEdit(message);
+      if (!target) {
+        setChoosingEditStudy(true);
+        setError("Choose the saved study you want to edit, then send your request again.");
+        return;
+      }
+      const studyId = target.content.id;
+      const isSectionEdit = blockContext?.studyId === studyId && blockContext.type !== "video_segment" &&
+        /\b(?:this|selected|current) section\b/i.test(message);
+      setSelectedStudyId(studyId);
+      setExistingStudyId(studyId);
+      setChoosingEditStudy(false);
+      const earlier = message.length < 200 && /\b(?:add to this|make the changes|apply what i asked|continue with the edit)\b/i.test(message)
+        ? run?.messages.findLast(turn => turn.role === "user" && turn.text !== message &&
+            /\b(?:add|expand|deepen|revise|rewrite|dive deep)\b[^.!?\n]{0,120}\b(?:section|verses?|scripture|passage)\b/i.test(turn.text) &&
+            findStudyForEdit(turn.text)?.content.id === studyId)?.text
+        : undefined;
+      void sendStudyRequest(studyId, message, true, isSectionEdit ? blockContext.id : undefined, earlier);
+      return;
+    }
     const followsRoleQuestion = !!videoScope && videoConversations.current.has(videoScope) && /^(?:primary|supplemental)[.!]?$/i.test(message);
     if (videoSources.enabled && (followsRoleQuestion || linksYouTube && requestsClips || !registersUrl && (blockContext?.type === "video_segment" || namesVideo && targetsEdit))) {
       let target = videoScope;
@@ -321,7 +370,7 @@ export function GuidedStudyCowriter({ data, session }: { data: WorkspaceData; se
       if (target) {
         setSelectedStudyId(target);
         setExistingStudyId(target);
-        void sendVideoEdit(target, message);
+        void sendStudyRequest(target, message);
         return;
       }
     }
@@ -384,7 +433,7 @@ export function GuidedStudyCowriter({ data, session }: { data: WorkspaceData; se
           {(run.state === "failed" || run.state === "paused_conflict") && <button type="button" disabled={busy} onClick={() => void command(`/${run.id}/retry`, { version: run.version })}>{!run.plan?"Retry message":run.sequential?"Retry current day":"Retry failed days only"}</button>}
 </section>}<section><h3>Privacy</h3><p>Private to you and this church. Saved conversations are available for 30 days.</p>{run&&<>          <details><summary>Delete private workflow content</summary><p>Removes private discussion, source copies and staged results. Already saved studies, numeric usage and retained audit/backup records remain.</p><label className="workflow-check"><input type="checkbox" checked={eraseConfirm} onChange={event => setEraseConfirm(event.target.checked)} /> Delete this workflow's private content</label><button type="button" disabled={busy || !eraseConfirm} onClick={() => void command(`/${run.id}/erase`, { confirmed: true }, true)}>Delete workflow content</button></details></>}</section></CowriterMenu><button type="button" className="cowriter-icon-button" aria-label={expanded ? "Restore planning panel size" : "Expand planning panel"} aria-expanded={expanded} onClick={() => setExpanded(value => !value)}>{expanded ? "↙" : "↗"}</button><button ref={closeButton} type="button" className="cowriter-icon-button" aria-label="Close Study Co-Writer" onClick={() => { setOpen(false); launcher.current?.focus(); }}>×</button></div></header>
       <div ref={chat} className={`cowriter-chat workflow-content${dragging ? " cowriter-drop-active" : ""}`} onDragEnter={event => { if (event.dataTransfer.types.includes("Files")) { event.preventDefault(); setDragging(true); } }} onDragOver={event => { if (event.dataTransfer.types.includes("Files")) event.preventDefault(); }} onDragLeave={event => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setDragging(false); }} onDrop={event => { event.preventDefault(); setDragging(false); void attach(event.dataTransfer.files[0]); }} onScroll={()=>{const node=chat.current;if(node)followLatest.current=node.scrollHeight-node.scrollTop-node.clientHeight<64;}}>
-        {!showConversation && <section className="cowriter-proposal" aria-label="Choose existing study"><h3>Work on an existing study</h3><p>Select a scheduled study to edit its content or move its date. New study planning remains available below.</p><select aria-label="Existing study" value={existingStudyId} onChange={event => {setExistingStudyId(event.target.value);setSelectedStudyId(event.target.value);setBlockContext(null);}}><option value="">Select a scheduled study</option>{existingStudies.map(({ content, slot }) => <option key={content.id} value={content.id}>{slot!.localDate} · {String(content.head?.payload.title ?? "Untitled study")}</option>)}</select>{chosenStudy&&<p role="status">Working on {String(chosenStudy.content.head?.payload.title??'Selected study')}. Send your request below.</p>}</section>}
+        {(!showConversation || choosingEditStudy) && <section className="cowriter-proposal" aria-label="Choose existing study"><h3>Work on an existing study</h3><p>Select a scheduled study to edit its content or move its date. New study planning remains available below.</p><select aria-label="Existing study" value={existingStudyId} onChange={event => {setExistingStudyId(event.target.value);setSelectedStudyId(event.target.value);setBlockContext(null);}}><option value="">Select a scheduled study</option>{existingStudies.map(({ content, slot }) => <option key={content.id} value={content.id}>{slot!.localDate} · {String(content.head?.payload.title ?? "Untitled study")}</option>)}</select>{chosenStudy&&<p role="status">Working on {String(chosenStudy.content.head?.payload.title??'Selected study')}. Send your request below.</p>}</section>}
         {earlierConversation&&<section aria-label="Earlier study conversation"><h3>Earlier study conversation</h3><p>Saved history for this study. New work continues in the current conversation below.</p>{earlierConversation.messages.map((message,index)=><div key={index} className={`cowriter-message ${message.role==='user'?'user':'agent'}`}><p>{message.content}</p></div>)}{earlierConversation.sourceText&&<details><summary>Earlier reviewed source</summary><p>{earlierConversation.sourceConfirmed?'Reviewed source':'Unconfirmed source'}</p><pre style={{whiteSpace:'pre-wrap',overflowWrap:'anywhere'}}>{earlierConversation.sourceText}</pre></details>}<button type="button" onClick={()=>setEarlierConversation(null)}>Close history</button></section>}
         {blockContext&&<div className="cowriter-section-context"><p>Working on: {blockContext.title} · {blockContext.audience}</p><button type="button" onClick={()=>{setBlockContext(null);setBlockAction(null);}}>Clear section context</button></div>}
         {sectionNotice&&<p role="status">{sectionNotice}</p>}
@@ -396,6 +445,12 @@ export function GuidedStudyCowriter({ data, session }: { data: WorkspaceData; se
         {displayedVideoTurns.map(turn => <div key={turn.requestId}>
           <div className="cowriter-message user"><p>{turn.task}</p></div>
           <div className="cowriter-message agent"><p>{turn.text}</p></div>
+          {turn.studyEdit && <section className="workflow-confirmation" aria-label="Review study edit">
+            <h3>Review study edit</h3>
+            {turn.studyEdit.changes.map((change, index) => <div key={index}><h4>{change.title}</h4><p className="cowriter-proposed-text">{change.text}</p></div>)}
+            <button type="button" disabled={busy} onClick={() => void adoptVideoEdit(turn)}>Apply to draft</button>
+            <button type="button" disabled={busy} onClick={() => dismissVideoProposal(turn)}>Dismiss proposal</button>
+          </section>}
           {turn.proposal && <section className="workflow-confirmation" aria-label="Review video edit">
             <h3>Review video edit</h3>
             <p>{turn.proposal.description}</p>

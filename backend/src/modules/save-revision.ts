@@ -7,7 +7,7 @@ import { resolveKjv } from '../integrations/kjv.js';
 import { reconcileStudyBlocks } from './study-blocks.js';
 import { validateVideoRevision } from './study-video-segments.js';
 
-export async function saveRevision(client: PoolClient, aggregate: AggregateRow, member: Membership, input: {baseRevisionId:string;payload:unknown;planApprovalId?:string|null;calendar?:unknown;sourceSnapshot?:unknown[];videoReviewBlockIds?:string[]}) {
+export async function saveRevision(client: PoolClient, aggregate: AggregateRow, member: Membership, input: {baseRevisionId:string;payload:unknown;planApprovalId?:string|null;calendar?:unknown;sourceSnapshot?:unknown[];videoReviewBlockIds?:string[];preserveReferences?:boolean}) {
   await requireEditor(client,aggregate,member);
   demand(aggregate.head_revision_id===input.baseRevisionId,409,'base_revision_changed','The base revision is no longer current');
   demand(aggregate.status!=='cancelled',409,'cancelled','Cancelled aggregate cannot be edited');
@@ -16,6 +16,7 @@ export async function saveRevision(client: PoolClient, aggregate: AggregateRow, 
   const parsed = (aggregate.kind==='plan'?planPayloadSchema:contentPayloadSchema).parse(input.payload);
   const payload = aggregate.kind==='content'?reconcileStudyBlocks(contentPayloadSchema.parse(parsed),contentPayloadSchema.parse(old.payload)):parsed;
   if ('body' in payload) {
+    if (input.preserveReferences) payload.references = contentPayloadSchema.parse(old.payload).references;
     await validateVideoRevision(client, aggregate.church_id, aggregate.id, payload, contentPayloadSchema.parse(old.payload), input.videoReviewBlockIds);
     if (input.videoReviewBlockIds?.length) {
       await audit(client, aggregate.church_id, member.userId, 'content.video_reviewed', aggregate.id, { blockIds: input.videoReviewBlockIds });
