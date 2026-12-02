@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import type { Publication } from "../lib/member-server";
+import { memoryVerseText } from "../../backend/contracts/study-memory-verses";
 import { publishedStudyDate, publishedStudyListeningMinutes, publishedStudyReadingMinutes } from "../lib/published-study-metadata";
 import { StudyReadingPlace, StudyScripture, StudySharing, type StudyReference } from "./study-reader-tools";
 import { StudyAudio } from "./study-audio";
@@ -66,10 +67,12 @@ export function MemberStudyReader({ study, slug, preview = false, draftPreview =
     return () => observer.disconnect();
   }, [storageId]);
   const { payload } = study;
+  const memoryVerses = study.memoryVerses ?? {};
   const bodyParagraphs = payload.body.split(/\n\s*\n/).filter(Boolean);
   const scriptureReference = payload.references?.join(" · ") || bodyParagraphs.find(text => /^Scripture:/i.test(text))?.replace(/^Scripture:\s*/i, "") || "";
   const subtitle = bodyParagraphs.find(text => /^Focus:/i.test(text))?.replace(/^Focus:\s*/i, "") || "Read, reflect, and carry truth into the week.";
   const bodyReflection = bodyParagraphs.filter(text => !/^(Scripture|Focus):/i.test(text)).join("\n\n");
+  const formattedBody = memoryVerseText(bodyReflection, memoryVerses);
   const reflectionParts = payload.reflection.split(/\n\s*\n/);
   const prayer = reflectionParts.find(text => /^Prayer:/i.test(text))?.replace(/^Prayer:\s*/i, "") || "Jesus, when everything around me feels uncertain, remind me that your words remain. Teach me to notice your faithfulness, to receive today with gratitude, and to place my hope in you. Amen.";
   const reflection = reflectionParts.filter(text => !/^Prayer:/i.test(text)).join("\n\n");
@@ -125,17 +128,19 @@ export function MemberStudyReader({ study, slug, preview = false, draftPreview =
         {enhanced && <>
           {navigation}
         </>}
-        {payload.blocks?.length ? payload.blocks.map(block=><section key={block.id} id={`block-${block.id}`} data-study-section tabIndex={readingTabIndex} className={block.type==='scripture'?'scripture-card':block.type==='discussion'?'questions-card':''}>
+        {payload.blocks?.length ? payload.blocks.map(block=>{
+          const text = memoryVerseText(block.text, memoryVerses, block.title);
+          return <section key={block.id} id={`block-${block.id}`} data-study-section tabIndex={readingTabIndex} className={block.type==='scripture'?'scripture-card':block.type==='discussion'?'questions-card':''}>
           {block.type==='video_segment' ? <>
             <h2>{block.title}</h2>
             <StudyText text={block.text}/>
             {block.video ? <StudyVideoPlayer {...block.video} title={block.title}/> : <p>This video is currently unavailable. You can continue reading the study.</p>}
           </> : <>
-            <p className="chapter-label">{block.title}</p>{block.type==='scripture'&&reading&&block.text.split('\n').some(reference=>reference.trim()===reading.reference)?<>{paragraphs(block.text)}<blockquote>{scripture}</blockquote></>:<><StudyText text={block.text}/>{block.quiz&&<StudyQuiz quiz={block.quiz}/ >}{block.matching&&<StudyMatching matching={block.matching}/>}</>}
+            <p className="chapter-label">{block.title}</p>{block.type==='scripture'&&reading&&text===block.text&&block.text.split('\n').some(reference=>reference.trim()===reading.reference)?<>{paragraphs(block.text)}<blockquote>{scripture}</blockquote></>:<><StudyText text={text}/>{block.quiz&&<StudyQuiz quiz={block.quiz}/ >}{block.matching&&<StudyMatching matching={block.matching}/>}</>}
           </>}
-        </section>) : <><section id="begin" tabIndex={readingTabIndex} data-study-section><p className="chapter-label">Begin in stillness</p><p className="opening-copy">Before you read, take a breath. Set down the unfinished work of the day. Ask God to make you attentive to the words you need.</p></section>
+        </section>;}) : <><section id="begin" tabIndex={readingTabIndex} data-study-section><p className="chapter-label">Begin in stillness</p><p className="opening-copy">Before you read, take a breath. Set down the unfinished work of the day. Ask God to make you attentive to the words you need.</p></section>
         <section id="scripture" tabIndex={readingTabIndex} className="scripture-card" data-study-section><div className="scripture-heading"><p>Today’s scripture</p><span>{reading?`${reading.reference} · KJV 1769`:scriptureReference || "Read with your church"}</span></div><blockquote>{scripture}</blockquote></section>
-        <section id="reflection" tabIndex={readingTabIndex} data-study-section><p className="chapter-label">The words that remain</p><h2>Where we place our hope shapes how we live.</h2>{paragraphs(bodyReflection)}{paragraphs(reflection)}</section>
+        <section id="reflection" tabIndex={readingTabIndex} data-study-section><p className="chapter-label">The words that remain</p><h2>Where we place our hope shapes how we live.</h2>{formattedBody===bodyReflection ? paragraphs(bodyReflection) : <StudyText text={formattedBody}/>} {paragraphs(reflection)}</section>
         <section id="questions" tabIndex={readingTabIndex} className="questions-card" data-study-section><p className="chapter-label">Pause and consider</p><h2>Make space for an honest answer.</h2><ol>{payload.discussionQuestion.split(/\n\s*\n/).filter(Boolean).map((question, index) => <li key={index}><span>{String(index + 1).padStart(2, "0")}</span><p>{question}</p></li>)}</ol></section>
 
 

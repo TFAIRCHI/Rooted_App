@@ -68,7 +68,7 @@ test('video sources, clip edits, separate human approval, and resilient member p
   study = await command(page, csrf, contentPath + '/revisions', {
     baseRevisionId:study.headRevisionId,
     payload:{
-      schemaVersion:1,title:'Words of eternal life',body:'Read the surrounding verses in John 6.',
+      schemaVersion:1,title:'Words of eternal life',body:'Read the surrounding verses in John 6.\n\nMemory verse: John 14:27. Read and verify the supplied KJV context before use.',
       discussionQuestion:'Why did Peter stay with Jesus?',reflection:'Where do you look for hope?',
       application:'Bring one honest question to Christ in prayer.',outboundPreview:'Study John 6 together.',references:['John 6:68'],
     },
@@ -76,6 +76,9 @@ test('video sources, clip edits, separate human approval, and resilient member p
   await page.goto(`/studies?church=${church}&month=2034-09&slot=${slot.id}`);
   const studio = page.getByRole('region',{name:'Modular Study Studio'});
   await expect(studio).toBeVisible();
+  const draftReader = page.frameLocator('iframe[title="Draft preview using the published reader"]');
+  await expect(draftReader.getByText(/Peace I leave with you, my peace I give unto you/)).toBeVisible();
+  await expect(draftReader.getByText(/Read and verify the supplied KJV context/)).toHaveCount(0);
   await studio.getByText('Video sources',{exact:true}).click();
   for (const [id, role] of [['videoTest01','primary'],['videoTest02','supplemental']]) {
     await studio.getByLabel('YouTube link').fill(`https://youtu.be/${id}`);
@@ -191,6 +194,8 @@ test('video sources, clip edits, separate human approval, and resilient member p
   await playerFixture(member);
   const readerPath = `/c/grace/studies/${published.livePublicationId}`;
   await member.goto(readerPath);
+  await expect(member.getByText(/Peace I leave with you, my peace I give unto you/)).toBeVisible();
+  await expect(member.getByText(/Read and verify the supplied KJV context/)).toHaveCount(0);
   await expect(member.getByRole('heading',{name:'Turning to Jesus'})).toBeVisible();
   const embed = member.getByTitle('YouTube video: Turning to Jesus');
   await expect(embed).toHaveAttribute('src',/start=10&end=50/);

@@ -4,6 +4,7 @@ import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import type { ContentDraft } from "../lib/content";
 import { StudyText } from "./study-text";
 import { DraftStudyPreview } from './draft-study-preview';
+import { memoryVerseReferences } from '../../backend/contracts/study-memory-verses';
 
 type PreviewMode = "member" | "message";
 
@@ -21,7 +22,7 @@ export function MemberPhonePreview({ draft, churchName, logoUrl,churchId,content
   }
   const title = draft.title || "Your study title";
   const message = draft.outboundPreview || `${title} · Read this week's study with ${churchName}.`;
-  const hasVideo = draft.blocks?.some(block => block.type === "video_segment" && block.video);
+  const usesStudyReader = draft.blocks?.some(block => block.type === "video_segment" && block.video) || memoryVerseReferences(draft).length>0;
 
   return <aside className="live-preview-panel" aria-label="Live member preview">
     <div className="live-preview-heading"><div><p className="eyebrow">Live preview</p><h2>See the member view</h2></div><span className="preview-draft-status">Draft only</span></div>
@@ -31,7 +32,7 @@ export function MemberPhonePreview({ draft, churchName, logoUrl,churchId,content
       <button ref={memberTab} id={`${previewId}-member-tab`} aria-controls={`${previewId}-panel`} role="tab" tabIndex={mode === "member" ? 0 : -1} aria-selected={mode === "member"} className={mode === "member" ? "active" : ""} onKeyDown={switchTab} onClick={() => setMode("member")}>Member view</button>
       <button ref={messageTab} id={`${previewId}-message-tab`} aria-controls={`${previewId}-panel`} role="tab" tabIndex={mode === "message" ? 0 : -1} aria-selected={mode === "message"} className={mode === "message" ? "active" : ""} onKeyDown={switchTab} onClick={() => setMode("message")}>Message view</button>
     </div>
-    {compact&&mode==='member'?<article className="compact-member-preview" role="tabpanel" id={`${previewId}-panel`} aria-labelledby={`${previewId}-member-tab`}>{expanded && (hasVideo ? <DraftStudyPreview draft={draft} churchName={churchName} logoUrl={logoUrl} churchId={churchId} contentId={contentId} localDate={localDate} existingPayload={existingPayload} /> : <><p className="eyebrow">{churchName} · {localDate}</p><h3>{title}</h3><p>{draft.referencesText}</p><StudyText text={draft.body}/><h4>Discussion</h4><StudyText text={draft.discussionQuestion}/><h4>Reflection</h4><StudyText text={draft.reflection}/><h4>Application</h4><StudyText text={draft.application}/></>)}</article>:<div id={`${previewId}-panel`} role="tabpanel" aria-labelledby={`${previewId}-${mode}-tab`} tabIndex={0} className="iphone-frame" style={{ position: "relative" }}>
+    {compact&&mode==='member'?<article className="compact-member-preview" role="tabpanel" id={`${previewId}-panel`} aria-labelledby={`${previewId}-member-tab`}>{expanded && (usesStudyReader ? <DraftStudyPreview draft={draft} churchName={churchName} logoUrl={logoUrl} churchId={churchId} contentId={contentId} localDate={localDate} existingPayload={existingPayload} /> : <><p className="eyebrow">{churchName} · {localDate}</p><h3>{title}</h3><p>{draft.referencesText}</p><StudyText text={draft.body}/><h4>Discussion</h4><StudyText text={draft.discussionQuestion}/><h4>Reflection</h4><StudyText text={draft.reflection}/><h4>Application</h4><StudyText text={draft.application}/></>)}</article>:<div id={`${previewId}-panel`} role="tabpanel" aria-labelledby={`${previewId}-${mode}-tab`} tabIndex={0} className="iphone-frame" style={{ position: "relative" }}>
       <div className="iphone-speaker" aria-hidden="true" />
       <div className="iphone-screen">
         <div className="iphone-status-bar"><span>9:41</span><span aria-hidden="true">● ● ▰</span></div>
