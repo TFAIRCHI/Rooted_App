@@ -1,10 +1,10 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import type { Publication } from "../lib/member-server";
 import { memoryVerseText } from "../../backend/contracts/study-memory-verses";
 import { publishedStudyDate, publishedStudyListeningMinutes, publishedStudyReadingMinutes } from "../lib/published-study-metadata";
-import { StudyReadingPlace, StudyScripture, StudySharing, type StudyReference } from "./study-reader-tools";
+import { StudyScripture, type StudyReference } from "./study-reader-tools";
 import { StudyAudio } from "./study-audio";
 import { MixedStudyAudio, type NarrationVideo } from "./mixed-study-audio";
 import { studyNarrationSteps } from "../../backend/contracts/study-narration";
@@ -33,11 +33,8 @@ export function StudyCompletionLabel({ churchId, studyId }: { churchId: string; 
 }
 
 type StudyExperience = {
-  shareAllowed: boolean;
-  churchName: string;
   timeZone: string;
   references: StudyReference[];
-  origin?: string;
 };
 
 export function MemberStudyReader({ study, slug, preview = false, draftPreview = false, imageUrl, experience }: {
@@ -49,10 +46,7 @@ export function MemberStudyReader({ study, slug, preview = false, draftPreview =
   experience?: StudyExperience;
 }) {
   const enhanced = !preview && !draftPreview ? experience : undefined;
-  const root=useRef<HTMLElement>(null);
-  const navigationMenu = useRef<HTMLDetailsElement>(null);
   const [narrationVideo, setNarrationVideo] = useState<NarrationVideo | null>(null);
-  const [activeSection, setActiveSection] = useState("");
   const [completed, setCompleted] = useState(false);
   const [storageError, setStorageError] = useState("");
   const { payload } = study;
@@ -61,17 +55,6 @@ export function MemberStudyReader({ study, slug, preview = false, draftPreview =
   useEffect(() => {
     if(!draftPreview)try { setCompleted(localStorage.getItem(key) === "true"); } catch { /* Storage is optional for reading. */ }
   }, [key,draftPreview]);
-  useEffect(() => {
-    const sections = Array.from(root.current?.querySelectorAll<HTMLElement>("[data-study-section]")??[]);
-    const Observer=root.current?.ownerDocument.defaultView?.IntersectionObserver??globalThis.IntersectionObserver;
-    if(!Observer)return;
-    const observer = new Observer(entries => {
-      const visible = entries.find(entry => entry.isIntersecting);
-      if (visible) setActiveSection(visible.target.id);
-    }, { rootMargin: "-25% 0px -60% 0px" });
-    sections.forEach(section => observer.observe(section));
-    return () => observer.disconnect();
-  }, [payload.blocks, storageId]);
   const memoryVerses = study.memoryVerses ?? {};
   const bodyParagraphs = payload.body.split(/\n\s*\n/).filter(Boolean);
   const scriptureReference = payload.references?.join(" · ") || bodyParagraphs.find(text => /^Scripture:/i.test(text))?.replace(/^Scripture:\s*/i, "") || "";
@@ -82,7 +65,6 @@ export function MemberStudyReader({ study, slug, preview = false, draftPreview =
   const prayer = reflectionParts.find(text => /^Prayer:/i.test(text))?.replace(/^Prayer:\s*/i, "") || "Jesus, when everything around me feels uncertain, remind me that your words remain. Teach me to notice your faithfulness, to receive today with gratitude, and to place my hope in you. Amen.";
   const reflection = reflectionParts.filter(text => !/^Prayer:/i.test(text)).join("\n\n");
   const reading=payload.scriptureReading;
-  const featured=reading?.verses.find(verse=>verse.number===reading.featuredVerse);
   const scripture=reading?reading.verses.map(verse=>`${verse.number} ${verse.text}`).join("\n\n"):scriptureReference || "Read the passage your church has shared, and notice the words that stay with you.";
   const minutes = enhanced
     ? publishedStudyReadingMinutes(payload)
@@ -90,45 +72,12 @@ export function MemberStudyReader({ study, slug, preview = false, draftPreview =
   const date = enhanced
     ? publishedStudyDate(study.publishedAt, enhanced.timeZone, { month: "long", day: "numeric" })
     : new Date(study.publishedAt).toLocaleDateString("en-US", { month: "long", day: "numeric", timeZone: "America/New_York" });
-  const churchPath = `/c/${encodeURIComponent(slug)}`;
-  const studyPath = `${churchPath}/studies/${encodeURIComponent(study.id)}`;
   const references = enhanced?.references ?? [];
   const listeningMinutes = enhanced ? publishedStudyListeningMinutes(payload) : null;
-  const primary = references[0];
-  const resolvedVerse = primary?.verses?.find(verse => verse.number === reading?.featuredVerse) ?? primary?.verses?.[0];
-  // Share a supplied verse only when the publication-bound resolver verifies its text.
-  const shareVerse = featured && featured.number === resolvedVerse?.number && featured.text === resolvedVerse.text
-    ? featured
-    : resolvedVerse;
-  const cardVerse = primary && shareVerse ? {
-    text: shareVerse.text,
-    reference: `${primary.reference.split(":")[0]}:${shareVerse.number}`,
-  } : undefined;
   const paragraphs = (text: string) => text.split(/\n\s*\n/).filter(Boolean).map((paragraph, index) => <p className="reading-copy" key={index}>{paragraph}</p>);
-  const sections = payload.blocks?.length ? payload.blocks.map(block=>[`block-${block.id}`,block.title]) : [["scripture", "Scripture"], ["reflection", "Reflection"], ["questions", "Discussion"], ["application", "Application"], ["prayer", "Prayer"]];
   const audioUrl = !draftPreview && !preview ? '/api/v1/public/churches/' + encodeURIComponent(slug) + '/studies/' + encodeURIComponent(study.id) + '/audio' : undefined;
 
   const narrationSteps = audioUrl ? studyNarrationSteps(payload) : [];
-  const navigation = <details ref={navigationMenu} className="study-navigation" onKeyDown={event => {
-    if (event.key !== "Escape" || !event.currentTarget.open) return;
-    event.preventDefault();
-    event.currentTarget.open = false;
-    event.currentTarget.querySelector("summary")?.focus();
-  }}>
-    <summary><svg aria-hidden="true" viewBox="0 0 24 24" fill="none"><path d="M4 6h16M4 12h16M4 18h16" /></svg><span>In this study</span></summary>
-    <nav aria-label="Study sections">
-      {sections.map(([id, label]) => <button type="button" key={id} aria-current={activeSection === id ? "location" : undefined} onClick={() => {
-        const section = root.current?.ownerDocument.getElementById(id);
-        if (!section) return;
-        if (navigationMenu.current) navigationMenu.current.open = false;
-        setActiveSection(id);
-        section.focus({ preventScroll: true });
-        const reducedMotion = section.ownerDocument.defaultView?.matchMedia("(prefers-reduced-motion: reduce)").matches;
-        section.scrollIntoView({ behavior: reducedMotion ? "instant" : "smooth" });
-      }}>{label}</button>)}
-      {!enhanced && featured && reading && <figure className="featured-scripture"><blockquote><em>{featured.text}</em></blockquote><figcaption>{reading.reference} · KJV 1769</figcaption></figure>}
-    </nav>
-  </details>;
   function toggleCompletion() {
     const next = !completed;
     setCompleted(next);
@@ -140,7 +89,7 @@ export function MemberStudyReader({ study, slug, preview = false, draftPreview =
     }
   }
 
-  return <main ref={root} id="main" className="study-page rooted-study-reader">
+  return <main id="main" className="study-page rooted-study-reader">
     <header className="study-hero" id={payload.blocks?.length ? undefined : "begin"} tabIndex={payload.blocks?.length ? undefined : -1} data-study-section={payload.blocks?.length ? undefined : ""}>
       <div className="study-hero-inner">
         <div className="study-date">
@@ -157,17 +106,11 @@ export function MemberStudyReader({ study, slug, preview = false, draftPreview =
         </details>
       </div>
     </header>
-    <div className="study-navigation-bar study-reader-toolbar" role="group" aria-label="Study navigation and reading tools">
-      {navigation}
-      {enhanced && <StudyReadingPlace key={storageId} root={root} storageId={storageId} />}
-    </div>
     <div className="study-layout">
+      {references.length > 0 && <aside className="study-reference-panel" aria-label="Scripture">
+        <StudyScripture references={references} />
+      </aside>}
       <article className="study-article">
-        {enhanced && (references.length > 0 || enhanced.shareAllowed) && <aside className="study-reference-panel" aria-label="Scripture and sharing">
-          {cardVerse && <figure className="study-primary-verse"><blockquote>{cardVerse.text}</blockquote><figcaption>{cardVerse.reference} · KJV 1769</figcaption></figure>}
-          <StudyScripture references={references} />
-          {enhanced.shareAllowed && <StudySharing key={storageId} churchName={enhanced.churchName} title={payload.title} origin={enhanced.origin} path={studyPath} verse={cardVerse} />}
-        </aside>}
         {payload.image && <figure className="study-illustration">
           <img src={imageUrl ?? `/api/v1/public/churches/${encodeURIComponent(slug)}/studies/${encodeURIComponent(study.id)}/image`} alt={payload.image.altText} loading="lazy" />
           <figcaption>{payload.image.altText}</figcaption>

@@ -247,13 +247,7 @@ test('video sources, clip edits, separate human approval, and resilient member p
   await expect(embed).not.toHaveAttribute('data-paused-at', /.+/);
   await embed.evaluate(frame => { (frame as HTMLIFrameElement).dataset.currentTime = '50.1'; });
   await expect(embed).toHaveAttribute('data-paused-at','50.1');
-  const sectionMenu = member.locator('.study-navigation summary');
-  const videoSection = member.getByRole('navigation',{name:'Study sections'});
-  await expect(videoSection).toBeHidden();
-  await sectionMenu.click();
-  await expect(videoSection).toBeVisible();
-  await videoSection.getByRole('button',{name:'Turning to Jesus'}).click();
-  await expect(videoSection).toBeHidden();
+  await expect(member.getByRole('navigation',{name:'Study sections'})).toHaveCount(0);
   const listening = member.locator('.study-listening summary');
   const narration = member.getByLabel('Study narration');
   const playAudio = member.getByRole('button',{name:'Play audio',exact:true});
@@ -280,11 +274,6 @@ test('video sources, clip edits, separate human approval, and resilient member p
   expect(rangeBounds!.width).toBeGreaterThanOrEqual(200);
   expect(rangeBounds!.height).toBeGreaterThanOrEqual(200);
   expect(rangeBounds!.x + rangeBounds!.width).toBeLessThanOrEqual(390);
-  await sectionMenu.click();
-  await expect(videoSection).toBeVisible();
-  await member.screenshot({path:evidence('member-sections-mobile'),style:'nextjs-portal { display: none }'});
-  await member.getByRole('navigation',{name:'Study sections'}).getByRole('button',{name:'Turning to Jesus'}).press('Escape');
-  await expect(videoSection).toBeHidden();
   await member.screenshot({path:evidence('member-mobile'),fullPage:true});
   const failure = await browser.newPage({viewport:{width:390,height:844}});
   await playerFixture(failure,true);

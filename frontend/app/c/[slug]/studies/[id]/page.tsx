@@ -39,6 +39,6 @@ export default async function StudyPage({ params, searchParams }: { params: Prom
     homeHref={homePath + (preview ? "?preview=figma" : "")}
     studiesHref={homePath + (preview ? "?all=1&preview=figma" : "?all=1") + "#previous-studies"}
     account={<MemberAccountControls slug={slug} disclosure />}>
-    {study ? <MemberStudyReader key={`${study.churchId}:${study.id}`} study={study} slug={slug} preview={preview} experience={experience ? { ...experience, origin: publicOrigin() } : undefined} /> : <main id="main" className="library-content unavailable-study">{result.status === 503 ? <Notice error>The published study service is unavailable. Please try again shortly.</Notice> : <section className="card"><h1>Study unavailable.</h1><p>Ask your church for its current public study link.</p></section>}</main>}
+    {study ? <MemberStudyReader key={`${study.churchId}:${study.id}`} study={study} slug={slug} preview={preview} experience={experience ?? undefined} /> : <main id="main" className="library-content unavailable-study">{result.status === 503 ? <Notice error>The published study service is unavailable. Please try again shortly.</Notice> : <section className="card"><h1>Study unavailable.</h1><p>Ask your church for its current public study link.</p></section>}</main>}
   </StudyReaderShell>;
 }

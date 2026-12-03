@@ -32,25 +32,27 @@ test('G03 real builder review/publish/restore, canonical guest reading and respo
  for(const width of [1440,768,390,320]){await member.setViewportSize({width,height:900});expect(await member.evaluate(()=>document.documentElement.scrollWidth-innerWidth),`overflow at${width}`).toBeLessThanOrEqual(1);await member.screenshot({path:`docs/member-experience-v2/gates/G03/evidence/home-${width}.png`,fullPage:true});}
  await member.evaluate(()=>document.documentElement.style.fontSize='200%');expect(await member.evaluate(()=>document.documentElement.scrollWidth-innerWidth)).toBeLessThanOrEqual(1);await member.evaluate(()=>document.documentElement.style.fontSize='');
  await member.getByRole('link',{name:'Read this study',exact:true}).click();await expect(member.getByRole('heading',{name:'A welcoming home for the Word',exact:true})).toBeVisible();await expect(member.getByRole('button',{name:'Play audio',exact:true})).toBeVisible();await expect(member.getByLabel('Study narration')).not.toHaveAttribute('src');expect(audioRequests).toEqual([]);
- const toolbar=member.getByRole('group',{name:'Study navigation and reading tools'});
+ const scripturePanel=member.getByRole('complementary',{name:'Scripture',exact:true});
  const listening=member.locator('.study-listening summary');
  await expect(member.locator('.study-church-name')).toHaveText('Reviewed Grace Church');
- await expect(member.getByRole('group',{name:'Scripture references'})).toBeVisible();
+ await expect(scripturePanel.getByRole('group',{name:'Scripture references'})).toBeVisible();
+ await expect(member.locator('.study-navigation')).toHaveCount(0);
+ await expect(member.getByRole('button',{name:'Save my place'})).toHaveCount(0);
+ await expect(member.locator('.study-sharing')).toHaveCount(0);
  for (const width of [1440,390,320]) {
    await member.setViewportSize({width,height:900});
-   await expect(toolbar).toHaveCSS('position','sticky');
+   await expect(scripturePanel).toHaveCSS('position',width>=992?'sticky':'static');
+   const [panel,article]=await Promise.all([scripturePanel.boundingBox(),member.locator('.study-article').boundingBox()]);
+   if(width>=992){expect(panel!.x).toBeGreaterThanOrEqual(article!.x+article!.width);}
+   else{expect(panel!.y).toBeLessThan(article!.y);}
    await expect(member.locator('.study-site-rail')).toBeVisible({visible:width>768});
    await expect(member.locator('.study-site-menu')).toBeVisible({visible:width<=768});
    await listening.click();
    await expect(member.getByRole('button',{name:'Play audio',exact:true})).toBeHidden();
-   await expect(toolbar.getByRole('button',{name:'Save my place'})).toBeVisible();
    await listening.click();
    await expect(member.getByRole('button',{name:'Play audio',exact:true})).toBeVisible();
    expect(await member.evaluate(()=>document.documentElement.scrollWidth-innerWidth)).toBeLessThanOrEqual(1);
  }
- await toolbar.getByRole('button',{name:'Save my place'}).click();
- await member.reload();
- await expect(toolbar.getByRole('button',{name:'Resume reading'})).toBeVisible();
 
  const priorBundle=(await(await page.request.get(`/api/v1/churches/${church}/member-v2/homepage`)).json()).bundleId;
  await tab('History').click();await expect(page.getByRole('button',{name:'Restore as new draft',exact:true})).toBeVisible();await page.getByRole('button',{name:'Restore as new draft',exact:true}).click();await page.getByRole('button',{name:'Load saved preview',exact:true}).click();await expect(page.getByRole('button',{name:'Publish reviewed homepage',exact:true})).toBeDisabled();const after=await(await page.request.get(`/api/v1/churches/${church}/member-v2/homepage`)).json();expect(after.publicationVersion).toBe(1);expect(after.bundleId).not.toBe(priorBundle);
