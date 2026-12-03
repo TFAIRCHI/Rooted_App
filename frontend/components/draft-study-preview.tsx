@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { contentPayload, type ContentDraft } from '../lib/content';
 import { MemberStudyReader } from './member-study-reader';
+import { StudyReaderShell } from './study-reader-shell';
 import { api } from '../lib/api';
 import { memoryVerseReferences, type MemoryVerseReadings } from '../../backend/contracts/study-memory-verses';
 
@@ -44,9 +45,9 @@ export function DraftStudyPreview({draft,churchName,logoUrl,churchId='preview',c
   },[churchId,memoryKey,references]);
   return <iframe ref={frame} src={previewPath} title="Draft preview using the published reader" className="draft-reader-frame">
     {target&&createPortal(<div className="member-theme-root">
-      <header className="member-navigation"><span className="brand">Rooted</span><span className="member-navigation-name">{churchName}</span></header>
-      {logoUrl&&<div className="member-brand-banner"><img src={logoUrl} alt={`${churchName} logo`} /></div>}
-      <div className="member-study-root"><MemberStudyReader study={{id:`draft-${contentId}`,churchId,contentId,payload,memoryVerses:memory?.key===memoryKey?memory.readings:undefined,publishedAt:`${localDate}T12:00:00Z`}} slug="preview" preview draftPreview imageUrl={payload.image?`/api/v1/churches/${churchId}/content/${contentId}/images/${payload.image.assetId}/file`:undefined} /></div>
+      <StudyReaderShell churchName={churchName} logoUrl={logoUrl}>
+        <MemberStudyReader study={{id:`draft-${contentId}`,churchId,contentId,payload,memoryVerses:memory?.key===memoryKey?memory.readings:undefined,publishedAt:`${localDate}T12:00:00Z`}} slug="preview" preview draftPreview imageUrl={payload.image?`/api/v1/churches/${churchId}/content/${contentId}/images/${payload.image.assetId}/file`:undefined} />
+      </StudyReaderShell>
     </div>,target)}
   </iframe>;
 }

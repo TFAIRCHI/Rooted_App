@@ -1,7 +1,7 @@
 import type { CSSProperties, ReactNode } from "react";
 import { MemberChurchHeader } from "../../../components/member-church-header";
 import { MemberChurchFooter, memberHomeThemeStyle } from "../../../components/member-home-v2";
-import { MemberAccountControls } from "../../../components/member-navigation";
+import { MemberAccountControls, MemberLandingChrome } from "../../../components/member-navigation";
 import { memberFetch, memberHomepageResource } from "../../../lib/member-server";
 import { MemberNavigation } from "../../../components/member-navigation";
 import type { Session } from "../../../lib/api";
@@ -12,9 +12,9 @@ export default async function MemberSlugLayout({ children, params }: { children:
   if (home?.homepage.published && home.homepage.availability.modules.homepage) {
     const typeface = home.homepage.appearance.typeface;
     return <div className="member-theme-root" style={memberHomeThemeStyle(home.theme)}>
-      <MemberChurchHeader churchName={home.church.churchName} slug={slug} logoUrl={home.theme.logoUrl} typeface={typeface} theme={home.theme}><MemberAccountControls slug={slug}/></MemberChurchHeader>
-      {children}
-      <MemberChurchFooter churchName={home.church.churchName} typeface={typeface}/>
+      <MemberLandingChrome header={<MemberChurchHeader churchName={home.church.churchName} slug={slug} logoUrl={home.theme.logoUrl} typeface={typeface} theme={home.theme}><MemberAccountControls slug={slug}/></MemberChurchHeader>} footer={<MemberChurchFooter churchName={home.church.churchName} typeface={typeface}/>}>
+        {children}
+      </MemberLandingChrome>
     </div>;
   }
   let style: CSSProperties | undefined;
@@ -33,5 +33,6 @@ export default async function MemberSlugLayout({ children, params }: { children:
       if (theme.tokens) style = Object.fromEntries(Object.entries(theme.tokens).map(([name, value]) => [`--theme-${name.replace(/[A-Z]/g, match => `-${match.toLowerCase()}`)}`, value])) as CSSProperties;
     }
   } catch { style = undefined; }
-  return <div className="member-theme-root" style={style}><MemberNavigation slug={slug} churchName={churchName} logoUrl={logoUrl} />{logoUrl ? <div className="member-brand-banner"><img src={logoUrl} alt={`${churchName} logo`} /><span>{churchName}</span></div> : null}{children}</div>;
+  const header = <><MemberNavigation slug={slug} churchName={churchName} logoUrl={logoUrl} />{logoUrl ? <div className="member-brand-banner"><img src={logoUrl} alt={`${churchName} logo`} /><span>{churchName}</span></div> : null}</>;
+  return <div className="member-theme-root" style={style}><MemberLandingChrome header={header}>{children}</MemberLandingChrome></div>;
 }

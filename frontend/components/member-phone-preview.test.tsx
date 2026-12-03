@@ -13,7 +13,8 @@ describe("member phone preview", () => {
     reader.write('<!doctype html><html><head></head><body></body></html>');
     reader.close();
     fireEvent.load(frame);
-    expect(reader.querySelector('.study-title-row h1')).toHaveTextContent('To Whom Shall We Go?');
+    expect(reader.querySelector('main h1')).toHaveTextContent('To Whom Shall We Go?');
+    expect(reader.querySelector('.study-masthead')).toHaveTextContent('Grace Community Church');
     expect(reader.querySelector('.scripture-card')).toHaveTextContent('John 6:68');
     expect(reader.querySelector('.study-community')).toBeNull();
     fireEvent.click(screen.getByRole("tab", { name: "Message view" }));

@@ -3,6 +3,8 @@ import { publicOrigin } from "../../../../../lib/public-metadata";
 import { notFound } from "next/navigation";
 import { publishedResource, memberHomepageResource, studyExperienceResource, type Publication } from "../../../../../lib/member-server";
 import { MemberStudyReader } from "../../../../../components/member-study-reader";
+import { MemberAccountControls } from "../../../../../components/member-navigation";
+import { StudyReaderShell } from "../../../../../components/study-reader-shell";
 import { Notice } from "../../../../../components/ui";
 import { memberDesignExamples } from "../../../../../lib/member-design-preview";
 
@@ -31,8 +33,12 @@ export default async function StudyPage({ params, searchParams }: { params: Prom
     study && !preview ? studyExperienceResource(slug, study.id) : null,
   ]);
   const churchName = home?.homepage.published ? home.church.churchName : result.theme?.churchName ?? result.session?.churches.find(church => church.slug === slug)?.name ?? "Your church";
-  return <div className="member-study-root">
+  const logoUrl = (home?.homepage.published ? home.theme.logoUrl : result.theme?.logoUrl)?.replace(/\/lockup$/, "/mark");
+  const homePath = `/c/${encodeURIComponent(slug)}`;
+  return <StudyReaderShell churchName={churchName} logoUrl={logoUrl}
+    homeHref={homePath + (preview ? "?preview=figma" : "")}
+    studiesHref={homePath + (preview ? "?all=1&preview=figma" : "?all=1") + "#previous-studies"}
+    account={<MemberAccountControls slug={slug} disclosure />}>
     {study ? <MemberStudyReader key={`${study.churchId}:${study.id}`} study={study} slug={slug} preview={preview} experience={experience ? { ...experience, origin: publicOrigin() } : undefined} /> : <main id="main" className="library-content unavailable-study">{result.status === 503 ? <Notice error>The published study service is unavailable. Please try again shortly.</Notice> : <section className="card"><h1>Study unavailable.</h1><p>Ask your church for its current public study link.</p></section>}</main>}
-    {!home?.homepage.published && <footer className="site-footer"><span className="wordmark">Rooted</span><p>Made for the people growing in faith together.</p><span>{churchName}</span></footer>}
-  </div>;
+  </StudyReaderShell>;
 }
