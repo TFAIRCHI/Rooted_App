@@ -46,7 +46,18 @@ test('G03 real builder review/publish/restore, canonical guest reading and respo
    if(width>=992){expect(panel!.x).toBeGreaterThanOrEqual(article!.x+article!.width);}
    else{expect(panel!.y).toBeLessThan(article!.y);}
    await expect(member.locator('.study-site-rail')).toBeVisible({visible:width>768});
-   await expect(member.locator('.study-site-menu')).toBeVisible({visible:width<=768});
+   const churchMenu=member.getByLabel('Church menu',{exact:true});
+   const mobileMark=member.locator('.study-masthead-mark');
+   await expect(churchMenu).toBeVisible({visible:width<=768});
+   await expect(mobileMark).toBeVisible({visible:width<=768});
+   if(width<=768){
+     const [menu,name,logo]=await Promise.all([churchMenu.boundingBox(),member.locator('.study-church-name').boundingBox(),mobileMark.boundingBox()]);
+     expect(menu!.x+menu!.width).toBeLessThanOrEqual(name!.x);
+     expect(name!.x+name!.width).toBeLessThanOrEqual(logo!.x);
+     await churchMenu.click();
+     await expect(member.getByRole('navigation',{name:'Church navigation'}).getByRole('link',{name:'Studies'})).toBeVisible();
+     await churchMenu.click();
+   }
    await listening.click();
    await expect(member.getByRole('button',{name:'Play audio',exact:true})).toBeHidden();
    await listening.click();

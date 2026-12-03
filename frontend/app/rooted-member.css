@@ -41,8 +41,8 @@
   min-height: 4.625rem;
   font: 700 .875rem/1 var(--study-serif);
 }
-.study-site-mark img { width: 2.25rem; height: 2.25rem; object-fit: contain; }
-.study-site-mark span {
+:is(.study-site-mark, .study-masthead-mark) img { width: 2.25rem; height: 2.25rem; object-fit: contain; }
+:is(.study-site-mark, .study-masthead-mark) span {
   display: grid;
   place-items: center;
   width: 2.125rem;
@@ -103,7 +103,7 @@
 .study-masthead-actions { display: flex; flex-wrap: wrap; gap: .5rem; margin-inline-start: auto; }
 .study-masthead-actions details { position: relative; padding: 0; border: 0; }
 .study-masthead-actions summary { padding: .65rem; color: var(--study-green); min-height: 2.75rem; }
-.study-masthead-actions details > :is(nav, div) {
+:is(.study-masthead-actions details, .study-site-menu) > :is(nav, div) {
   position: absolute;
   z-index: 10;
   inset-inline-end: 0;
@@ -118,7 +118,27 @@
   box-shadow: 0 .5rem 1.25rem #193e331c;
 }
 .study-account-menu > div > :is(a, button) { justify-self: start; min-height: 2.75rem; padding: .65rem; }
-.study-site-menu { display: none; }
+.study-site-menu, .study-masthead-mark { display: none; }
+.study-site-menu { position: relative; flex-shrink: 0; padding: 0; border: 0; }
+.study-site-menu summary {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  min-height: 2.75rem;
+  cursor: pointer;
+  list-style: none;
+  color: var(--study-green);
+}
+.study-site-menu summary::-webkit-details-marker { display: none; }
+.study-site-menu summary svg {
+  width: 1.375rem;
+  height: 1.375rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+.study-site-menu > nav { inset-inline: 0 auto; }
 .study-site-footer {
   min-height: 4.5rem;
   background: var(--study-tint);
@@ -229,7 +249,15 @@
   .study-shell > :not(.study-site-rail) { grid-column: 1; }
   .study-site-rail { display: none; }
   .study-site-menu { display: block; }
-  .study-masthead { min-height: 3.75rem; }
+  .study-masthead {
+    min-height: 3.75rem;
+    justify-content: flex-start;
+    flex-wrap: nowrap;
+    gap: .5rem;
+    padding-inline-start: max(.375rem, calc(var(--study-gutter) - .625rem));
+  }
+  .study-masthead .study-church-name { flex: 0 1 auto; font-size: 1.125rem; }
+  .study-masthead-mark { display: grid; flex-shrink: 0; place-items: center; }
 }
 
 .study-shell .study-reference-panel {

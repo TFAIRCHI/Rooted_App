@@ -34,14 +34,15 @@ export function StudyReaderShell({ churchName, logoUrl, homeHref, studiesHref, a
       <nav aria-label="Church navigation">{links}</nav>
     </aside>
     <header className="study-masthead">
+      <details className="study-site-menu">
+        <summary aria-label="Church menu">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" /></svg>
+        </summary>
+        <nav aria-label="Church navigation">{links}</nav>
+      </details>
       <span className="study-church-name">{churchName}</span>
-      <div className="study-masthead-actions">
-        <details className="study-site-menu">
-          <summary>Menu</summary>
-          <nav aria-label="Church navigation">{links}</nav>
-        </details>
-        {account}
-      </div>
+      <div className="study-masthead-mark" aria-hidden="true">{mark}</div>
+      {account && <div className="study-masthead-actions">{account}</div>}
     </header>
     <div className="member-study-root">{children}</div>
     <footer className="study-site-footer"><span>{churchName}</span><span>Powered by Rooted Together</span></footer>
