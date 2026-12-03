@@ -50,13 +50,19 @@ test('G03 real builder review/publish/restore, canonical guest reading and respo
    const mobileMark=member.locator('.study-masthead-mark');
    await expect(churchMenu).toBeVisible({visible:width<=768});
    await expect(mobileMark).toBeVisible({visible:width<=768});
+   const masthead=member.locator('.study-masthead');
+   await expect(masthead).toHaveCSS('position',width<=768?'sticky':'static');
    if(width<=768){
+     await member.evaluate(()=>window.scrollTo({top:300,behavior:'instant'}));
+     await expect.poll(()=>member.evaluate(()=>window.scrollY)).toBeGreaterThan(0);
+     await expect.poll(async()=>Math.round((await masthead.boundingBox())!.y)).toBe(0);
      const [menu,name,logo]=await Promise.all([churchMenu.boundingBox(),member.locator('.study-church-name').boundingBox(),mobileMark.boundingBox()]);
      expect(menu!.x+menu!.width).toBeLessThanOrEqual(name!.x);
      expect(name!.x+name!.width).toBeLessThanOrEqual(logo!.x);
      await churchMenu.click();
      await expect(member.getByRole('navigation',{name:'Church navigation'}).getByRole('link',{name:'Studies'})).toBeVisible();
      await churchMenu.click();
+     await member.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}));
    }
    await listening.click();
    await expect(member.getByRole('button',{name:'Play audio',exact:true})).toBeHidden();

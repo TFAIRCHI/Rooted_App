@@ -250,6 +250,10 @@
   .study-site-rail { display: none; }
   .study-site-menu { display: block; }
   .study-masthead {
+    position: sticky;
+    inset-block-start: 0;
+    z-index: 20;
+    background: var(--study-paper);
     min-height: 3.75rem;
     justify-content: flex-start;
     flex-wrap: nowrap;
