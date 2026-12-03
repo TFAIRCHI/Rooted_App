@@ -45,6 +45,10 @@ async function playerFixture(page: Page, fails = false) {
       this.getPlayerState = () => Number(frame.dataset.playerState ?? -1);
       this.getCurrentTime = () => Number(frame.dataset.currentTime ?? 0);
       this.pauseVideo = () => { frame.dataset.playerState = '2'; frame.dataset.pausedAt = frame.dataset.currentTime; };
+      this.loadVideoById = range => { frame.dataset.requestedRange = range.startSeconds + ':' + range.endSeconds; options.events.onAutoplayBlocked(); };
+      this.playVideo = () => {};
+      frame.addEventListener('fixture-video-ended', () => options.events.onStateChange({data:0}));
+      setTimeout(options.events.onReady, 0);
       ${fails ? 'setTimeout(options.events.onError, 0);' : ''}
     } }; window.onYouTubeIframeAPIReady();`,
   }));
@@ -179,6 +183,12 @@ test('video sources, clip edits, separate human approval, and resilient member p
   await block.getByText('Contributor review',{exact:true}).scrollIntoViewIfNeeded();
   await page.screenshot({path:evidence('segment-approved')});
   study = await head();
+  study = await command(page, csrf, contentPath + '/revisions', {
+    baseRevisionId: study.headRevisionId,
+    payload: {...study.head.payload, blocks: [...study.head.payload.blocks, {
+      id:randomUUID(), type:'application', title:'After the video', text:'Bring one honest question to prayer.',
+    }]},
+  }, study.etag);
   const blocked = await command(page, csrf, contentPath + '/submit', {revisionId:study.headRevisionId,approverId:'james.contributor'}, study.etag, 422);
   expect(blocked.message).toMatch(/authorize commercial and privacy use/);
   await page.goto(`/settings/integrations?church=${church}#study-video-policy`);
@@ -217,6 +227,11 @@ test('video sources, clip edits, separate human approval, and resilient member p
   await command(admin, adminCsrf, '/public-access', {action:'enable_read',evidence:'Isolated browser video fixture.'}, undefined, 200);
   const member = await browser.newPage();
   await playerFixture(member);
+  await member.addInitScript(() => {
+    HTMLMediaElement.prototype.play = async function() {};
+    HTMLMediaElement.prototype.pause = function() {};
+  });
+  await member.route('**/audio?part=*', route => route.fulfill({ status: 204 }));
   const readerPath = `/c/grace/studies/${published.livePublicationId}`;
   await member.goto(readerPath);
   await expect(member.getByText(/Peace I leave with you, my peace I give unto you/)).toBeVisible();
@@ -232,6 +247,29 @@ test('video sources, clip edits, separate human approval, and resilient member p
   await expect(embed).not.toHaveAttribute('data-paused-at', /.+/);
   await embed.evaluate(frame => { (frame as HTMLIFrameElement).dataset.currentTime = '50.1'; });
   await expect(embed).toHaveAttribute('data-paused-at','50.1');
+  const sectionMenu = member.locator('.study-navigation summary');
+  const videoSection = member.getByRole('navigation',{name:'Study sections'});
+  await expect(videoSection).toBeHidden();
+  await sectionMenu.click();
+  await expect(videoSection).toBeVisible();
+  await videoSection.getByRole('button',{name:'Turning to Jesus'}).click();
+  await expect(videoSection).toBeHidden();
+  const listening = member.locator('.study-listening summary');
+  const narration = member.getByLabel('Study narration');
+  const playAudio = member.getByRole('button',{name:'Play audio',exact:true});
+  await listening.click();
+  await expect(playAudio).toBeHidden();
+  await listening.click();
+  await playAudio.click();
+  await expect(narration).toHaveAttribute('src', /audio\?part=0$/);
+  await narration.dispatchEvent('ended');
+  await expect(embed).toHaveAttribute('data-requested-range','10:50');
+  await expect(member.getByText('Press Play on the video or skip it to continue listening.')).toBeVisible();
+  await embed.dispatchEvent('fixture-video-ended');
+  await expect(narration).toHaveAttribute('src', /audio\?part=2$/);
+  await narration.dispatchEvent('ended');
+  await expect(member.getByText('You’ve reached the end of the study audio.')).toBeVisible();
+
   const memberData = await (await member.request.get(`/api/v1/public/churches/grace/studies/${published.livePublicationId}`)).json();
   expect(memberData.payload.blocks.find((item: {type:string}) => item.type === 'video_segment').video).toEqual({
     videoId:'videoTest01',startSeconds:10,endSeconds:50,
@@ -242,6 +280,11 @@ test('video sources, clip edits, separate human approval, and resilient member p
   expect(rangeBounds!.width).toBeGreaterThanOrEqual(200);
   expect(rangeBounds!.height).toBeGreaterThanOrEqual(200);
   expect(rangeBounds!.x + rangeBounds!.width).toBeLessThanOrEqual(390);
+  await sectionMenu.click();
+  await expect(videoSection).toBeVisible();
+  await member.screenshot({path:evidence('member-sections-mobile'),style:'nextjs-portal { display: none }'});
+  await member.getByRole('navigation',{name:'Study sections'}).getByRole('button',{name:'Turning to Jesus'}).press('Escape');
+  await expect(videoSection).toBeHidden();
   await member.screenshot({path:evidence('member-mobile'),fullPage:true});
   const failure = await browser.newPage({viewport:{width:390,height:844}});
   await playerFixture(failure,true);

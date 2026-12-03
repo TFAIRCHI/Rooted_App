@@ -38,7 +38,7 @@ test('published audio is generated once, budgeted, range-readable, isolated and 
   const root=new pg.Client({connectionString:url.href});await root.connect();
   const name=`audio_${randomUUID().replaceAll('-','')}`;await root.query(`CREATE DATABASE ${name}`);url.pathname='/'+name;
   const admin=new pg.Client({connectionString:url.href});let database:Database|undefined;
-  const app=Fastify();let calls=0;
+  const app=Fastify();let calls=0;const synthesized:string[]=[];
   let experienceApp: Awaited<ReturnType<typeof buildApp>> | undefined;
   const previous={...process.env};Object.assign(process.env,{STUDY_SPEECH_ENABLED:'true',AZURE_SPEECH_ENDPOINT:'https://speech.cognitiveservices.azure.com',AZURE_SPEECH_RESOURCE_ID:'/subscriptions/test/resource'});
   try{
@@ -52,7 +52,11 @@ test('published audio is generated once, budgeted, range-readable, isolated and 
       contentId=randomUUID();revisionId=randomUUID();slotId=plan.slot_id;
       await admin.query("INSERT INTO aggregates(church_id,id,kind,slot_id,plan_id,status) VALUES($1,$2,'content',$3,$4,'draft')",[graceId,contentId,slotId,plan.id]);
       const { insertRevision }=await import('../../src/modules/revisions.js');
-      revisionId=await insertRevision(admin as unknown as pg.PoolClient,{churchId:graceId,aggregateId:contentId,kind:'content',number:1,authorId:'contributor',payload:{schemaVersion:1,title:'Trust God',body:'Walk in faith.',reflection:'Remember His care.',discussionQuestion:'What can you trust to God?',application:'Pray today.',outboundPreview:'Read today',references:['A teaching paragraph about Psalm 23 and the shepherd.','Memory verse: John 15:11']},calendar:{localDate:'2026-11-16',localTime:'08:00',timeZone:'America/New_York'}});
+      revisionId=await insertRevision(admin as unknown as pg.PoolClient,{churchId:graceId,aggregateId:contentId,kind:'content',number:1,authorId:'contributor',payload:{schemaVersion:1,title:'Trust God',body:'Walk in faith.',reflection:'Remember His care.',discussionQuestion:'What can you trust to God?',application:'Pray today.',outboundPreview:'Read today',references:['A teaching paragraph about Psalm 23 and the shepherd.','Memory verse: John 15:11'],blocks:[
+        {id:randomUUID(),type:'introduction',title:'Before the video',text:'Walk in faith.'},
+        {id:randomUUID(),type:'video_segment',title:'God’s provision',text:'Consider the following excerpt.',video:{sourceId:randomUUID(),videoId:'I7Yx0DPqT1E',startSeconds:10,endSeconds:30,reviewStatus:'approved'}},
+        {id:randomUUID(),type:'application',title:'After the video',text:'Remember His care.'},
+      ]},calendar:{localDate:'2026-11-16',localTime:'08:00',timeZone:'America/New_York'}});
       await admin.query('UPDATE aggregates SET head_revision_id=$3 WHERE church_id=$1 AND id=$2',[graceId,contentId,revisionId]);
     }
     const revision=(await admin.query('SELECT hash FROM revisions WHERE church_id=$1 AND id=$2',[graceId,revisionId])).rows[0];
@@ -97,7 +101,7 @@ test('published audio is generated once, budgeted, range-readable, isolated and 
     assert.equal(restricted.json().shareAllowed, false);
     await admin.query("UPDATE churches SET public_read_enabled=true WHERE id=$1", [graceId]);
     const files=new Map<string,Buffer>();
-    await studyAudioRoutes(app,database,{synthesize:async()=>{calls++;return Buffer.alloc(1000,1);}},{put:async(key,bytes)=>{files.set(key,bytes);},get:async key=>files.get(key)!});
+    await studyAudioRoutes(app,database,{synthesize:async text=>{calls++;synthesized.push(text);return Buffer.alloc(1000,1);}},{put:async(key,bytes)=>{files.set(key,bytes);},get:async key=>files.get(key)!});
     app.setErrorHandler((error,_request,reply)=>reply.code((error as {statusCode?:number}).statusCode??500).send({message:error instanceof Error?error.message:'Request failed'}));
     const path=`/v1/public/churches/grace/studies/${publicationId}/audio`;
     const first=await app.inject({url:path});assert.equal(first.statusCode,200,first.body);assert.equal(first.headers['content-type'],'audio/mpeg');assert.equal(calls,1);
@@ -105,9 +109,19 @@ test('published audio is generated once, budgeted, range-readable, isolated and 
     assert.equal((await app.inject({url:path,headers:{range:'bytes=5000-'}})).statusCode,416);
     const ledger=(await admin.query('SELECT * FROM study_narrations')).rows[0];assert.equal(ledger.state,'ready');assert.equal(ledger.attempts,1);assert.ok(ledger.reserved_characters>0);
     assert.equal((await app.inject({url:`/v1/public/churches/riverside/studies/${publicationId}/audio`})).statusCode,404);
+    if (!content) {
+      assert.equal((await app.inject({url:path+'?part=1'})).statusCode,404);
+      assert.equal((await app.inject({url:path+'?part=0'})).statusCode,200);
+      assert.equal((await app.inject({url:path+'?part=2'})).statusCode,200);
+      assert.match(synthesized[1],/Before the video/);
+      assert.doesNotMatch(synthesized[1],/After the video/);
+      assert.match(synthesized[2],/After the video/);
+      assert.equal((await app.inject({url:path+'?part=2'})).statusCode,200);
+      assert.equal(calls,3);
+    }
     assert.notEqual(graceId,riversideId);
     await admin.query('UPDATE slots SET withdrawn_at=now(),withdrawn_by=$3 WHERE church_id=$1 AND id=$2',[graceId,slotId,'contributor']);
-    assert.equal((await app.inject({url:path})).statusCode,404);assert.equal(calls,1);
+    assert.equal((await app.inject({url:path})).statusCode,404);assert.equal((await app.inject({url:path+'?part=0'})).statusCode,404);assert.equal(calls,content?1:3);
     assert.equal((await experienceApp.inject({url:experiencePath})).statusCode,404);
   }finally{process.env=previous;await app.close();await experienceApp?.close();await database?.close();await admin.end();await root.query(`DROP DATABASE ${name} WITH (FORCE)`);await root.end();}
 });

@@ -8,12 +8,14 @@ import { demand } from './errors.js';
 import { publishedStudies } from './core-routes.js';
 import { narrationProfile, narrationSsml, narrationVoice, AzureStudyNarrator, speechSettings, type Narrator } from '../integrations/study-speech.js';
 import { AzureStudyAudioStore, type AudioStore } from '../integrations/study-audio-storage.js';
-import { studyNarrationText } from '../../contracts/study-narration.js';
+import { memoryVerseText } from '../../contracts/study-memory-verses.js';
+import { studyNarrationSteps, studyNarrationText } from '../../contracts/study-narration.js';
 
 const hash=(value:Buffer|string)=>createHash('sha256').update(value).digest('hex');
 export async function studyAudioRoutes(app:FastifyInstance,database:Database,narrator:Narrator=new AzureStudyNarrator(),store:AudioStore=new AzureStudyAudioStore()){
   app.get('/v1/public/churches/:slug/studies/:id/audio',async(request,reply)=>{
     const input=z.object({slug:z.string().min(1).max(100),id:z.string().uuid()}).parse(request.params);
+    const { part } = z.object({ part: z.coerce.number().int().min(0).max(200).optional() }).parse(request.query);
     const reader=await studyReader(database,request,input.slug);const churchId=reader.churchId;
     async function transaction<T>(action:(client:PoolClient)=>Promise<T>){
       const client=await database.pool.connect();
@@ -24,7 +26,11 @@ export async function studyAudioRoutes(app:FastifyInstance,database:Database,nar
       return (await publishedStudies(client,churchId,input.id))[0];
     });
     demand(study,404,'not_found','Study not found');
-    const text=studyNarrationText(study.payload);narrationSsml(text);
+    const step = part === undefined ? undefined : studyNarrationSteps(study.payload,
+      block => memoryVerseText(block.text, study.memoryVerses ?? {}, block.title))[part];
+    demand(part === undefined || step?.kind === "audio", 404, "not_found", "Narration section not found");
+    const text = step?.kind === "audio" ? step.text : studyNarrationText(study.payload);
+    narrationSsml(text);
     const digest=hash(`${narrationProfile}:${input.id}:${narrationVoice}:${text}`),blobKey=`${churchId}/${digest}.mp3`;
     const entry=await transaction(async client=>{
       await client.query('SELECT pg_advisory_xact_lock(hashtextextended($1,0))',[`narration:${churchId}`]);
