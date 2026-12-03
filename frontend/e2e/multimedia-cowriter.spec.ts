@@ -40,7 +40,13 @@ async function command(page: Page, csrf: string, path: string, data: unknown, et
 async function playerFixture(page: Page, fails = false) {
   await page.route('https://www.youtube.com/iframe_api', route => route.fulfill({
     contentType: 'application/javascript',
-    body: `window.YT = { Player: function(frame, options) { this.destroy = () => {}; ${fails ? 'setTimeout(options.events.onError, 0);' : ''} } }; window.onYouTubeIframeAPIReady();`,
+    body: `window.YT = { Player: function(frame, options) {
+      this.destroy = () => {};
+      this.getPlayerState = () => Number(frame.dataset.playerState ?? -1);
+      this.getCurrentTime = () => Number(frame.dataset.currentTime ?? 0);
+      this.pauseVideo = () => { frame.dataset.playerState = '2'; frame.dataset.pausedAt = frame.dataset.currentTime; };
+      ${fails ? 'setTimeout(options.events.onError, 0);' : ''}
+    } }; window.onYouTubeIframeAPIReady();`,
   }));
   await page.route('https://www.youtube-nocookie.com/embed/**', route => route.fulfill({
     contentType: 'text/html',
@@ -148,6 +154,8 @@ test('video sources, clip edits, separate human approval, and resilient member p
   const draftPlayer = fullPreview.frameLocator('iframe[title="YouTube video: Turning to Jesus"]');
   await expect(draftPlayer.getByText('Local player fixture')).toBeVisible();
   expect((await (await draftVideoRequest).allHeaders()).referer).toBe(new URL('/', page.url()).href);
+  await draftEmbed.evaluate(frame => Object.assign((frame as HTMLIFrameElement).dataset, { playerState:'1', currentTime:'58' }));
+  await expect(draftEmbed).toHaveAttribute('data-paused-at','58');
   const draftDocument = await fullPreview.locator('body').evaluate(body => body.ownerDocument.URL);
   expect(new URL(draftDocument).pathname).toBe('/study-reader-preview.html');
   const previewShell = await page.request.get(draftDocument);
@@ -220,6 +228,10 @@ test('video sources, clip edits, separate human approval, and resilient member p
   await embed.scrollIntoViewIfNeeded();
   await expect(member.frameLocator('iframe[title="YouTube video: Turning to Jesus"]')
     .getByText('Local player fixture')).toBeVisible();
+  await embed.evaluate(frame => Object.assign((frame as HTMLIFrameElement).dataset, { playerState:'1', currentTime:'49.75' }));
+  await expect(embed).not.toHaveAttribute('data-paused-at', /.+/);
+  await embed.evaluate(frame => { (frame as HTMLIFrameElement).dataset.currentTime = '50.1'; });
+  await expect(embed).toHaveAttribute('data-paused-at','50.1');
   const memberData = await (await member.request.get(`/api/v1/public/churches/grace/studies/${published.livePublicationId}`)).json();
   expect(memberData.payload.blocks.find((item: {type:string}) => item.type === 'video_segment').video).toEqual({
     videoId:'videoTest01',startSeconds:10,endSeconds:50,
@@ -248,4 +260,58 @@ test('video sources, clip edits, separate human approval, and resilient member p
   await reviewContext.close();
   await member.close();
   await failure.close();
+});
+
+test('the live YouTube player pauses at the saved endpoint if its native stop is lost', async ({ page }) => {
+  test.skip(process.env.STUDY_VIDEO_E2E_LIVE_PLAYBACK !== 'true', 'Requires the authorized live YouTube recording');
+  test.setTimeout(90_000);
+  const csrf = await login(page, 'anna.contributor');
+  const series = await command(page, csrf, '/series', {
+    title:'Live playback boundary', weekAnchor:'2034-09-10', timeZone:'America/New_York', sermonIds:[],
+  });
+  const slot = await command(page, csrf, `/series/${series.id}/slots`, {
+    localDate:'2034-09-12', localTime:'08:00', timeZone:'America/New_York', assigneeIds:['anna.contributor'],
+  });
+  const plan = await (await page.request.get(prefix + `/plans/${slot.planId}`)).json();
+  const study = await command(page, csrf, `/plans/${plan.id}/content`, {mode:'manual'}, plan.etag);
+  const videoId = 'I7Yx0DPqT1E';
+  const source = await command(page, csrf, '/video-sources', {
+    url:`https://www.youtube.com/watch?v=${videoId}`, role:'supplemental', studyId:study.id,
+  }, undefined, 202);
+  await expect.poll(async () => {
+    const sources = await (await page.request.get(prefix + `/video-sources?studyId=${study.id}`)).json();
+    return sources.items?.find((item:{id:string}) => item.id === source.id)?.playbackAvailable;
+  }).toBe(true);
+  await command(page, csrf, `/content/${study.id}/revisions`, {
+    baseRevisionId:study.headRevisionId,
+    payload:{
+      schemaVersion:1, title:'God’s provision', body:'Consider the good Shepherd.', references:['Psalm 23:5'],
+      discussionQuestion:'How does the Lord sustain us?', reflection:'Remember his provision.',
+      application:'Give thanks in prayer.', outboundPreview:'Read Psalm 23.',
+      blocks:[{
+        id: randomUUID(), type:'video_segment', title:'God’s provision', text:'',
+        video:{sourceId:source.id, videoId, startSeconds:111, endSeconds:117, reviewStatus:'pending'},
+      }],
+    },
+  }, study.etag);
+  let nativeEndRemoved = false;
+  await page.route(url => url.hostname === 'www.youtube-nocookie.com' && url.pathname === '/embed/' + videoId, route => {
+    const embed = new URL(route.request().url());
+    if (embed.searchParams.get('end') === '117') nativeEndRemoved = true;
+    embed.searchParams.delete('end');
+    return route.continue({ url:embed.href });
+  });
+  await page.goto(`/studies?church=${church}&month=2034-09&slot=${slot.id}&stage=build`);
+  await page.getByRole('button',{name:'Preview reading',exact:true}).click();
+  const preview = page.getByRole('region',{name:'Published reader draft preview'})
+    .frameLocator('iframe[title="Draft preview using the published reader"]');
+  const iframe = preview.locator('iframe[src^="https://www.youtube-nocookie.com/embed/"]');
+  await expect(iframe).toHaveAttribute('src',/start=111&end=117/);
+  await iframe.scrollIntoViewIfNeeded();
+  await expect.poll(() => nativeEndRemoved).toBe(true);
+  const player = iframe.contentFrame();
+  await player.getByRole('button',{name:'Play',exact:false}).first().click({timeout:20_000});
+  const media = player.locator('video');
+  await expect.poll(() => media.evaluate((video:HTMLVideoElement) => !video.paused && video.readyState >= 2), {timeout:15_000}).toBe(true);
+  await expect.poll(() => media.evaluate((video:HTMLVideoElement) => video.paused), {timeout:15_000}).toBe(true);
 });

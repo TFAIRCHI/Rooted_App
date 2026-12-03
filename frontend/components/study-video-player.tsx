@@ -3,9 +3,17 @@
 import { useEffect, useRef, useState } from "react";
 import styles from "./study-video-player.module.css";
 
+type YouTubePlayer = {
+  destroy(): void;
+  getCurrentTime(): number;
+  getPlayerState(): number;
+  pauseVideo(): void;
+};
 type PlayerApi = { Player: new (frame: HTMLIFrameElement, options: {
   events: { onError: (event?: { data?: number }) => void };
-}) => { destroy(): void } };
+}) => YouTubePlayer };
+const playing = 1;
+const boundaryCheckIntervalMs = 250;
 type YouTubeWindow = Window & {
   YT?: PlayerApi;
   onYouTubeIframeAPIReady?: () => void;
@@ -86,8 +94,15 @@ function YouTubeRange({videoId, title, startSeconds, endSeconds, draftPreview = 
     const container = host.current;
     if (!container || !canEmbed) return;
     const document = container.ownerDocument;
+    const browser = document.defaultView;
+    if (!browser) return;
     let active = true;
-    const unavailable = (code = 0) => { if (active) setErrorCode(code); };
+    let boundaryCheck: number | undefined;
+    const unavailable = (code = 0) => {
+      if (!active) return;
+      browser.clearInterval(boundaryCheck);
+      setErrorCode(code);
+    };
     const params = new URLSearchParams({ enablejsapi: "1", playsinline: "1", origin: window.location.origin });
     if (startSeconds) params.set("start", String(startSeconds));
     if (endSeconds) params.set("end", String(endSeconds));
@@ -100,12 +115,23 @@ function YouTubeRange({videoId, title, startSeconds, endSeconds, draftPreview = 
     frame.referrerPolicy = "strict-origin-when-cross-origin";
     frame.addEventListener("error", () => unavailable());
     container.replaceChildren(frame);
-    let player: InstanceType<PlayerApi["Player"]> | undefined;
+    let player: YouTubePlayer | undefined;
     void loadPlayerApi(document).then(api => {
-      if (active) player = new api.Player(frame, { events: { onError: event => unavailable(event?.data) } });
+      if (!active) return;
+      const embeddedPlayer = new api.Player(frame, { events: { onError: event => unavailable(event?.data) } });
+      player = embeddedPlayer;
+      if (endSeconds !== undefined) {
+        // Seeking can clear YouTube’s native stop point. Check the original video clock.
+        boundaryCheck = browser.setInterval(() => {
+          if (embeddedPlayer.getPlayerState?.() === playing && embeddedPlayer.getCurrentTime() >= endSeconds) {
+            embeddedPlayer.pauseVideo();
+          }
+        }, boundaryCheckIntervalMs);
+      }
     }).catch(() => { /* Native iframe controls and the source link remain available. */ });
     return () => {
       active = false;
+      browser.clearInterval(boundaryCheck);
       player?.destroy();
       container.replaceChildren();
     };
