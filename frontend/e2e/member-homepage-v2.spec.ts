@@ -20,7 +20,7 @@ test('G03 real builder review/publish/restore, canonical guest reading and respo
  await page.getByLabel('Church name',{exact:true}).fill('Reviewed Grace Church');
  await tab('Colors').click();await page.getByLabel('Primary color',{exact:true}).fill('#183c31');await page.getByText('More colors',{exact:true}).click();await page.getByLabel('Color group').selectOption('Details');await page.getByLabel('Focus outline',{exact:true}).fill('#865900');
  await tab('Welcome').click();await page.getByLabel('Welcome message').fill('A shared place for the published Word.');
- await tab('Sections').click();await page.getByLabel('Enable the published homepage',{exact:true}).check();await page.getByRole('button',{name:'Save draft',exact:true}).click();
+ await tab('Sections').click();await page.getByLabel('Enable the published homepage',{exact:true}).check();await page.getByLabel('Enable enhanced study reading and listening',{exact:true}).check();await page.getByRole('button',{name:'Save draft',exact:true}).click();
  await expect(page.getByRole('button',{name:'Save draft',exact:true})).toBeDisabled();
  const before=await(await page.request.get('/api/v1/public/churches/grace/member-v2/homepage')).json();expect(before.homepage.published).toBe(false);expect(before.church.churchName).not.toBe('Reviewed Grace Church');
  await tab('Preview').click();await page.getByRole('button',{name:'Load saved preview',exact:true}).click();await expect(page.getByText('A shared place for the published Word.',{exact:true})).toBeVisible();
@@ -31,7 +31,22 @@ test('G03 real builder review/publish/restore, canonical guest reading and respo
  await member.goto('/c/grace');await expect(member.getByRole('heading',{name:'A faithful next step, every day.'})).toBeVisible();await expect(member.getByRole('link',{name:/Reviewed Grace Church/})).toBeVisible();await expect(member).toHaveTitle('Reviewed Grace Church · Studies');await expect(member.getByRole('link',{name:'Bible Games',exact:true})).toHaveCount(0);
  for(const width of [1440,768,390,320]){await member.setViewportSize({width,height:900});expect(await member.evaluate(()=>document.documentElement.scrollWidth-innerWidth),`overflow at${width}`).toBeLessThanOrEqual(1);await member.screenshot({path:`docs/member-experience-v2/gates/G03/evidence/home-${width}.png`,fullPage:true});}
  await member.evaluate(()=>document.documentElement.style.fontSize='200%');expect(await member.evaluate(()=>document.documentElement.scrollWidth-innerWidth)).toBeLessThanOrEqual(1);await member.evaluate(()=>document.documentElement.style.fontSize='');
- await member.getByRole('link',{name:'Read this study',exact:true}).click();await expect(member.getByRole('heading',{name:'A welcoming home for the Word',exact:true})).toBeVisible();await expect(member.getByLabel('Study narration')).toBeVisible();expect(audioRequests).toEqual([]);
+ await member.getByRole('link',{name:'Read this study',exact:true}).click();await expect(member.getByRole('heading',{name:'A welcoming home for the Word',exact:true})).toBeVisible();await expect(member.getByRole('button',{name:'Play audio',exact:true})).toBeVisible();await expect(member.getByLabel('Study narration')).not.toHaveAttribute('src');expect(audioRequests).toEqual([]);
+ const toolbar=member.getByRole('group',{name:'Reading and listening controls'});
+ const listening=toolbar.locator('.study-listening summary');
+ for (const width of [1440,390]) {
+   await member.setViewportSize({width,height:900});
+   const pinned=width>760 ? member.getByRole('complementary',{name:'Study tools'}) : toolbar;
+   await expect(pinned).toHaveCSS('position','sticky');
+   await listening.click();
+   await expect(toolbar).toHaveCSS('position','static');
+   await expect(pinned).toHaveCSS('position','static');
+   await member.evaluate(()=>window.scrollTo({top:document.documentElement.scrollHeight,behavior:'instant'}));
+   await expect.poll(()=>listening.evaluate(el=>el.getBoundingClientRect().bottom)).toBeLessThan(0);
+   await listening.click();
+   await expect(pinned).toHaveCSS('position','sticky');
+ }
+
  const priorBundle=(await(await page.request.get(`/api/v1/churches/${church}/member-v2/homepage`)).json()).bundleId;
  await tab('History').click();await expect(page.getByRole('button',{name:'Restore as new draft',exact:true})).toBeVisible();await page.getByRole('button',{name:'Restore as new draft',exact:true}).click();await page.getByRole('button',{name:'Load saved preview',exact:true}).click();await expect(page.getByRole('button',{name:'Publish reviewed homepage',exact:true})).toBeDisabled();const after=await(await page.request.get(`/api/v1/churches/${church}/member-v2/homepage`)).json();expect(after.publicationVersion).toBe(1);expect(after.bundleId).not.toBe(priorBundle);
  await tab('Layout').click();await page.getByLabel('Homepage template').selectOption('quiet');await page.getByLabel('Heading typeface').selectOption('sansSerif');await page.getByRole('button',{name:'Save draft',exact:true}).click();await expect(page.getByRole('button',{name:'Save draft',exact:true})).toBeDisabled();

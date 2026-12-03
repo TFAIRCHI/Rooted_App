@@ -90,3 +90,10 @@
   }
   .member-study-root .study-navigation-bar + .study-layout { padding-top: 1rem; }
 }
+
+/* The listening disclosure controls whether the reader tools stay pinned. */
+.study-page-enhanced .study-reader-toolbar:has(> .study-listening:not([open])),
+.study-page-enhanced .study-reader-sidebar:has(> .study-reader-toolbar > .study-listening:not([open])) {
+  position: static;
+  max-height: none;
+}
