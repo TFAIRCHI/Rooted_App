@@ -14,7 +14,7 @@ const nextConfig: NextConfig = {
         { key: "X-Frame-Options", value: "SAMEORIGIN" },
         { key: "X-Robots-Tag", value: "noindex, nofollow" },
       ] },
-      ...["/admin/design-preview/:path*", "/c/:path*", "/onboarding/:path*", "/sign-in", "/invitation", "/user/:path*", "/dashboard", "/settings/:path*", "/studies", "/calendar"].map(source => ({ source, headers: [{ key: "Cache-Control", value: "private, no-store" }, { key: "X-Robots-Tag", value: "noindex, nofollow" }, { key: "Referrer-Policy", value: "no-referrer" }] })),
+      ...["/c/:path*", "/onboarding/:path*", "/sign-in", "/invitation", "/user/:path*", "/dashboard", "/settings/:path*", "/studies", "/calendar", "/cowriter"].map(source => ({ source, headers: [{ key: "Cache-Control", value: "private, no-store" }, { key: "X-Robots-Tag", value: "noindex, nofollow" }, { key: "Referrer-Policy", value: "no-referrer" }] })),
     ];
   },
 };

@@ -10,6 +10,11 @@ import { eraseActorVideoData } from '../modules/video-sources.js';
 import { demand } from './errors.js';
 import { tenantRoutes } from './tenant-boundary.js';
 
+async function privateConversations(client:PoolClient,churchId:string,userId:string,erase:boolean) {
+  const { rows: [schema] } = await client.query("SELECT to_regprocedure('cowriter_v2_private_data(uuid,text,boolean)') AS available");
+  if (!schema.available) return [];
+  return (await client.query('SELECT cowriter_v2_private_data($1,$2,$3) AS data',[churchId,userId,erase])).rows[0].data;
+}
 export async function subjectExport(client:PoolClient,churchId:string,userId:string) {
   const membership=(await client.query('SELECT user_id,display_name,capabilities,active FROM memberships WHERE church_id=$1 AND user_id=$2',[churchId,userId])).rows[0];
   demand(membership,404,'not_found','Member data not found');
@@ -27,7 +32,7 @@ export async function subjectExport(client:PoolClient,churchId:string,userId:str
   const studyWorkflows=(await client.query('SELECT study_workflow_private_data($1,$2,false) AS data',[churchId,userId])).rows[0].data;
   const studyImageTasks=(await client.query('SELECT id,content_id,kind,prompt,state,created_at FROM study_image_tasks WHERE church_id=$1 AND actor_id=$2 ORDER BY created_at,id',[churchId,userId])).rows;
   const studyImageAssets=(await client.query('SELECT id,content_id,parent_asset_id,status,created_at FROM study_image_assets WHERE church_id=$1 AND actor_id=$2 ORDER BY created_at,id',[churchId,userId])).rows;
-  return {schemaVersion:1,churchId,generatedAt:new Date().toISOString(),subject:{id:membership.user_id,displayName:membership.display_name,capabilities:membership.capabilities,active:membership.active},reactions,discussions,reports,reviewComments:comments,authoredRevisionReferences:revisions,reviewDecisions:decisions,notifications,contacts,consent,studyOpens,publicationAudiences,studyWorkflows,studyImageTasks,studyImageAssets,scope:'This church and this subject only. Church-owned teaching payloads and attached image bytes, other members, credentials, external IdP records and backup copies are excluded.'};
+  return {schemaVersion:1,churchId,generatedAt:new Date().toISOString(),subject:{id:membership.user_id,displayName:membership.display_name,capabilities:membership.capabilities,active:membership.active},reactions,discussions,reports,reviewComments:comments,authoredRevisionReferences:revisions,reviewDecisions:decisions,notifications,contacts,consent,studyOpens,publicationAudiences,studyWorkflows,cowriterConversations:await privateConversations(client,churchId,userId,false),studyImageTasks,studyImageAssets,scope:'This church and this subject only. Church-owned teaching payloads and attached image bytes, other members, credentials, external IdP records and backup copies are excluded.'};
 }
 
 export async function privacyRoutes(app:FastifyInstance,database:Database,settings:ReturnType<typeof config>) {
@@ -84,6 +89,7 @@ export async function privacyRoutes(app:FastifyInstance,database:Database,settin
     for(const reservation of reservations)await client.query('UPDATE provider_budgets SET reserved_tokens=greatest(0,reserved_tokens-$2) WHERE church_id=$1 AND period=$3',[churchId,reservation.total,reservation.budget_period]);
     await client.query("UPDATE provider_jobs SET status='cancelled',payload='{}',result=NULL,error_code='privacy_erasure',finished_at=now() WHERE church_id=$1 AND actor_id=$2 AND status='pending'",[churchId,target.user_id]);
     await client.query('SELECT study_workflow_private_data($1,$2,true)',[churchId,target.user_id]);
+    await privateConversations(client,churchId,target.user_id,true);
     await eraseActorVideoData(client,churchId,target.user_id);
     await client.query("UPDATE study_image_tasks SET state=CASE WHEN state IN ('queued','running') THEN 'canceled' ELSE state END,prompt='[Removed following privacy request]',error_code=CASE WHEN state IN ('queued','running') THEN 'privacy_erasure' ELSE error_code END,updated_at=now() WHERE church_id=$1 AND actor_id=$2",[churchId,target.user_id]);
     await client.query(`DELETE FROM study_image_assets a WHERE a.church_id=$1 AND a.actor_id=$2 AND a.status='proposed'

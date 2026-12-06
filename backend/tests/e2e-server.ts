@@ -1,11 +1,12 @@
 import { timingSafeEqual } from 'node:crypto';
 import { AzureCliCredential } from '@azure/identity';
+import pg from 'pg';
 import { startLocalIssuer } from '../src/auth/local-issuer.js';
 import { buildApp } from '../src/app.js';
 import { config } from '../src/infrastructure/config.js';
 import { Database } from '../src/infrastructure/database.js';
 import { migrate } from '../src/infrastructure/migrate.js';
-import { seed } from '../src/infrastructure/seed.js';
+import { graceId, seed } from '../src/infrastructure/seed.js';
 import { runLocalWork } from '../src/workers/publication.js';
 import { runStudyWorkflows } from '../src/modules/study-workflows.js';
 import { runVideoSourceWork } from '../src/workers/video-source-worker.js';
@@ -21,6 +22,16 @@ const migrationUrl = process.env.MIGRATION_DATABASE_URL;
 if (!migrationUrl || !/^\/gather_e2e_[a-f0-9]{32}$/.test(new URL(migrationUrl).pathname) || !['127.0.0.1', 'localhost', '[::1]'].includes(new URL(migrationUrl).hostname)) throw new Error('Browser tests must use a uniquely named disposable loopback test database');
 await migrate(migrationUrl);
 await seed(migrationUrl);
+const cowriterAudioFixture = process.env.ROOTED_COWRITER_V2_AUDIO_FIXTURE === 'true' && process.env.EXTERNAL_SERVICES_ENABLED === 'false';
+if (cowriterAudioFixture) {
+  const fixtureDatabase = new pg.Client({ connectionString: migrationUrl });
+  await fixtureDatabase.connect();
+  try {
+    await fixtureDatabase.query(`INSERT INTO provider_budgets(church_id,monthly_limit,period,profile_version,profile,rights_confirmed,transcription_second_limit)
+      VALUES($1,500000,to_char(now() AT TIME ZONE 'UTC','YYYY-MM'),'fixture','Evaluate with synthetic material.',true,180)
+      ON CONFLICT (church_id) DO NOTHING`, [graceId]);
+  } finally { await fixtureDatabase.end(); }
+}
 const settings = config();
 const videoFixtures = process.env.STUDY_VIDEO_E2E_FIXTURES === 'true';
 const liveVideo = process.env.STUDY_VIDEO_E2E_LIVE === 'true';
@@ -56,6 +67,24 @@ const issuer = await startLocalIssuer(4014);
 let now = new Date();
 const app = await buildApp({
   database, settings, clock: () => new Date(now), workflowRuntime,
+  ...(cowriterAudioFixture ? { cowriterV2Audio: () => async () => ({
+    normalizedText: 'Quiet prayer helps us listen.',
+    cues: [{ startMs: 270, endMs: 1950, text: 'Quiet prayer helps us listen.' }],
+  }) } : {}),
+  ...(process.env.ROOTED_COWRITER_V2_FIXTURE === 'true' && process.env.GATHER_E2E === 'true' && process.env.EXTERNAL_SERVICES_ENABLED === 'false' ? {
+    cowriterV2Model: async (input, _instructions, options) => {
+      const text = JSON.stringify({ kind: 'respond', text: input.history.length
+        ? 'For young adults, invite each person to share one honest prayer and one way to support someone this week.'
+        : 'Start with honest prayer. Invite the group to bring one uncertainty before God together.' });
+      if (options?.onText) {
+        await options.onText(text.slice(0, 65));
+        await new Promise(resolve => setTimeout(resolve, 1000));
+        options.signal?.throwIfAborted();
+        await options.onText(text.slice(65));
+      }
+      return { text, usage: { inputTokens: 80, outputTokens: 28 } };
+    },
+  } : {}),
   ...(videoFixtures ? {videoSourcesRuntime:{
     metadataConfigured:true,
     transcriptRuntime:()=>({baseUrl:'https://fixture.openai.azure.com/openai/v1',model:'isolated-browser-fixture',provider:'azure' as const}),

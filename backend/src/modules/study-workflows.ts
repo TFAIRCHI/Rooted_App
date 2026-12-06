@@ -197,7 +197,7 @@ export function validateWorkflowDates(run:WorkflowRow,plan:WorkflowPlan) {
     resolveCivilTime({localDate:day.date,localTime:run.local_time,zone:run.time_zone});
   }
 }
-export async function newWorkflow(client:PoolClient,member:Membership,churchId:string,input:{seriesId?:string;createNewSeries?:boolean;assigneeId:string;localTime:string;task:string;sourceText?:string;librarySourceId?:string;clarificationOnly?:boolean;batch?:boolean;selectedStudyId?:string;videoSourceIds?:string[]},now:Date) {
+export async function newWorkflow(client:PoolClient,member:Membership,churchId:string,input:{seriesId?:string;createNewSeries?:boolean;assigneeId:string;localTime:string;task:string;sourceText?:string;librarySourceId?:string;clarificationOnly?:boolean;batch?:boolean;selectedStudyId?:string;videoSourceIds?:string[]},now:Date,reviewedPlan?:WorkflowPlan) {
   workflowPermission(member);demand(input.assigneeId===member.userId,403,'workflow_assignee','This first release creates drafts assigned to you.');
   const church=(await client.query('SELECT time_zone FROM churches WHERE id=$1',[churchId])).rows[0];
   let selected:{contentId:string;seriesId:string;localDate:string;localTime:string;timeZone:string}|null=null;
@@ -229,7 +229,15 @@ export async function newWorkflow(client:PoolClient,member:Membership,churchId:s
   await saveGraph(client,churchId,id,initialGraph(input.task,!input.clarificationOnly));
   const run=await workflowRun(client,churchId,id);
   if(directCreation){await client.query('UPDATE study_workflows SET conversation_source=true,source_reviewed=false WHERE church_id=$1 AND id=$2',[churchId,id]);run.conversation_source=true;run.source_reviewed=false;}
-  await queuePlan(client,member,run,input.task,false,input.videoSourceIds);
+  if (reviewedPlan) {
+    demand(input.batch && !run.sequential && !run.conversation_source,422,'workflow_scope','Use an authorized batch and reviewed source.');
+    const validated = validateWorkflowPlan(reviewedPlan,refs,run.time_zone);
+    run.orchestration=updateTask(run.orchestration,'source','completed',run.source_hash);
+    run.orchestration=updateTask(run.orchestration,'plan','completed',hash(canonical(validated)));
+    await client.query("UPDATE study_workflows SET state='direction_review' WHERE church_id=$1 AND id=$2",[churchId,id]);
+    run.state='direction_review';
+    await reviewPlan(client,member,run,validated);
+  } else await queuePlan(client,member,run,input.task,false,input.videoSourceIds);
   await audit(client,churchId,member.userId,'workflow.created',id,{sourceHash:run.source_hash});return id;
 }
 async function reserveJobs(client:PoolClient,run:WorkflowRow,prepared:{date:string|null;kind:'manager'|'plan'|'day';request:WorkflowModelRequest|ManagerJobRequest}[]) {

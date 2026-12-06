@@ -74,6 +74,15 @@ export function GuidedStudyCowriter({ data, session }: { data: WorkspaceData; se
   useEffect(() => { alive.current = true; setMounted(true); return () => { alive.current = false; }; }, []);
   const remember = useCallback((value: string) => { setSelected(value); try { if (value) localStorage.setItem(scopeKey, value); else localStorage.removeItem(scopeKey); } catch { /* Server state still persists. */ } }, [scopeKey]);
   const accept = useCallback((value: WorkflowSummary) => { if (!alive.current) return; setRun(value); setSeriesId(value.seriesId??"new"); remember(value.id); setPlan(structuredClone(value.plan)); }, [remember]);
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const workflow = params.get("workflow");
+    if (params.get("cowriterLegacy") === "1" && workflow && /^[\da-f-]{36}$/i.test(workflow)) {
+      remember(workflow);
+      setShowConversation(true);
+      setOpen(true);
+    }
+  }, [remember]);
   useEffect(()=>{function context(event:Event){const detail=(event as CustomEvent).detail;setBlockContext(detail);setBlockAction(null);setSelectedStudyId(detail.studyId);setExistingStudyId(detail.studyId);setOpen(true);setSectionNotice('');if(!run?.mapping.some(day=>day.contentId===detail.studyId)){setRun(null);remember('');setShowConversation(false);}requestAnimationFrame(()=>composer.current?.focus());}window.addEventListener('rooted:block-context',context);return()=>window.removeEventListener('rooted:block-context',context);},[run,remember]);
   useEffect(() => {
     function launch(event:Event) {

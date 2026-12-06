@@ -32,10 +32,11 @@ type PanelProps = {
   policySettingsHref?: string;
   open?: boolean;
   onToggle?: (open: boolean) => void;
+  initialUrl?: string;
 };
 
-export function VideoSourcePanel({ controller, csrf, studyId, disabled, selectedIds, selectionLimitReached, onSelect, onInsert, referencedIds, canAnalyze = true, policySettingsHref, open, onToggle }: PanelProps) {
-  const [url, setUrl] = useState("");
+export function VideoSourcePanel({ controller, csrf, studyId, disabled, selectedIds, selectionLimitReached, onSelect, onInsert, referencedIds, canAnalyze = true, policySettingsHref, open, onToggle, initialUrl }: PanelProps) {
+  const [url, setUrl] = useState(initialUrl ?? "");
   const [role, setRole] = useState<VideoSourceRole | "">("");
   const [pending, setPending] = useState("");
   const [error, setError] = useState("");
