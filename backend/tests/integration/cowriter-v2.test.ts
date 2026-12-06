@@ -64,15 +64,23 @@ test('canonical Co-Writer on restricted PostgreSQL', async t => {
   const structuralPrompt = 'Improve the structure of this study, add an opening overview, move the illustration after the theological explanation, and complete the closing prayer.';
   const applyPrompt = 'That looks great. Go ahead and apply those changes.';
   const restorePrompt = 'Actually, go back to the version we had before those changes.';
-  const crossDomainPrompt = 'Look up the Synthetic group and use the verified name to propose two studies for December 15 and 17, 2026 on prayer from John 6:68.';
+  const crossDomainPrompt = 'Look up our Synthetic group and create a three-day study plan appropriate for them. Use December 15, 17, and 19, 2026 and John 6:68.';
+  const blankPrompt = 'Create a blank study for next Wednesday.';
+  const videoPrompt = 'Incorporate the strongest segment from the attached recording into this draft before the discussion questions.';
+  const simplePrompt = 'What does it mean to trust God in prayer?';
+  const mixedPrompt = 'Use both attached sources to create a two-day reading plan for December 21 and 23, 2026 about honest prayer.';
+  const continuationPrompt = 'Check my group and continue with the plan.';
+  let continuationCalls = 0;
   const live = process.env.COWRITER_SYNTHETIC_LIVE_KEY ? new CowriterAdapter({ apiKey: process.env.COWRITER_SYNTHETIC_LIVE_KEY,
     provider: 'azure', baseUrl: 'https://rooted-ai-components.services.ai.azure.com/openai/v1', model: 'gpt-5.6-luna' }) : undefined;
   let liveCalls = 0;
   const model: DecisionModel = async (input, prompt, options) => {
     calls++;
-    const liveTasks = process.env.COWRITER_SYNTHETIC_LIVE_CASE === 'cross-domain' ? [crossDomainPrompt] : [structuralPrompt, applyPrompt, restorePrompt, crossDomainPrompt];
+    const liveTasks = process.env.COWRITER_SYNTHETIC_LIVE_CASE === 'cross-domain' ? [crossDomainPrompt]
+      : process.env.COWRITER_SYNTHETIC_LIVE_CASE === 'adaptive-final' ? [crossDomainPrompt, videoPrompt]
+      : [simplePrompt, crossDomainPrompt, blankPrompt, videoPrompt, mixedPrompt, structuralPrompt, applyPrompt];
     if (live && liveTasks.includes(input.task)) {
-      assert.ok(++liveCalls <= 15);
+      assert.ok(++liveCalls <= Number(process.env.COWRITER_SYNTHETIC_LIVE_LIMIT ?? 15));
       const response = await live.chat(input, prompt, options);
       t.diagnostic('Synthetic model reply ' + JSON.stringify({ call: liveCalls, model: response.model, usage: response.usage, decision: response.text.slice(0, 1600) }));
       return response;
@@ -84,8 +92,8 @@ test('canonical Co-Writer on restricted PostgreSQL', async t => {
     };
     const context = input.context as {
       observations: { facts: unknown }[];
-      base: { untrustedSources: unknown[]; selectedStudy?: { revision: string }; earlierPlans?: { id: string }[] };
       otherDomains?: string[];
+      base: { untrustedSources: unknown[]; selectedStudy?: { revision: string }; earlierPlans?: { id: string }[]; videoCandidates?: { sourceId: string; candidateId: string }[] };
       currentPlan?: { plan: { days: unknown[] } };
     };
     let reply: unknown = { kind: 'respond', text: 'Start with honest prayer. Try inviting the group to name what feels difficult to bring before God.' };
@@ -127,12 +135,30 @@ test('canonical Co-Writer on restricted PostgreSQL', async t => {
       } };
     }
     if (input.task === crossDomainPrompt) {
-      if (context.otherDomains?.includes('people-and-groups')) reply = { kind: 'discover', domain: 'people-and-groups' };
-      else if (!context.observations.length) reply = { kind: 'capability', name: 'group.lookup', input: { text: 'Synthetic group' } };
+      if (!context.observations.length) reply = { kind: 'capability', name: 'group.lookup', input: { text: 'Synthetic group' } };
       else {
         assert.match(JSON.stringify(context.observations[0]!.facts), /Synthetic group/);
-        reply = { kind: 'capability', name: 'plan.propose', input: { title: 'Prayer in Hope', audience: 'Synthetic group',
-          days: ['2026-12-15','2026-12-17'].map(date => ({ date, title: 'Prayer', objective: 'Reflect on trust', discussion: 'What helps you pray?', references: ['John 6:68'] })) } };
+        reply = { kind: 'capability', name: 'plan.propose', input: { title: 'Prayer in Hope', audience: 'Synthetic group', groupId,
+          days: ['2026-12-15','2026-12-17','2026-12-19'].map(date => ({ date, title: 'Prayer', objective: 'Reflect on trust', discussion: 'What helps you pray?', references: ['John 6:68'] })) } };
+      }
+    }
+    if (input.task === blankPrompt) reply = { kind: 'capability', name: 'study.blank_propose', input: { dates: ['2026-12-09'] } };
+    if (input.task === videoPrompt) {
+      assert.ok(context.base.videoCandidates?.[0]);
+      reply = { kind: 'capability', name: 'video.place_propose', input: { position: 'before_discussion' } };
+    }
+    if (input.task === mixedPrompt) {
+      assert.match(JSON.stringify(context.base.untrustedSources), /synthetic notes/i);
+      assert.match(JSON.stringify(context.base.untrustedSources), /quiet reflection/i);
+      reply = { kind: 'capability', name: 'plan.propose', input: { title: 'Honest prayer', audience: 'Adults',
+        days: ['2026-12-21','2026-12-23'].map(date => ({ date, title: 'Prayer', objective: 'Practice honest prayer', discussion: 'What do we learn in silence?', references: ['John 6:68'] })) } };
+    }
+    if (input.task === continuationPrompt) {
+      continuationCalls++;
+      if (continuationCalls <= 3) reply = { kind: 'capability', name: 'group.lookup', input: { text: 'Synthetic group' } };
+      else {
+        assert.match(JSON.stringify(context.observations[0]!.facts), /Synthetic group/);
+        reply = { kind: 'respond', text: 'I verified the group and can continue with its plan.' };
       }
     }
     if (input.task === 'Edit this section') {
@@ -554,6 +580,8 @@ test('canonical Co-Writer on restricted PostgreSQL', async t => {
     t.diagnostic('Bounded synthetic Azure orchestration ' + JSON.stringify({ liveCalls, observed }));
   }
   assert.equal(crossDomain.json().result?.artifact?.kind, 'plan.v1', crossDomain.body);
+  assert.equal(crossDomain.json().result.artifact.plan.audience, 'Synthetic group');
+  assert.equal(crossDomain.json().result.artifact.plan.days.length, 3);
   const noAccess = prefix + '/threads/' + (await call('POST', prefix + '/threads', {}, 'second')).json().id;
   const restricted = await call('POST', noAccess + '/turns', { id: randomUUID(), text: 'Review this draft', studyId: study.id }, 'second');
   assert.equal(restricted.statusCode, 404, restricted.body);
@@ -568,6 +596,69 @@ test('canonical Co-Writer on restricted PostgreSQL', async t => {
     { digest: staleProposal.json().result.artifact.digest, confirmed: true });
   assert.equal(staleConfirmation.statusCode, 409, staleConfirmation.body);
   assert.equal(staleConfirmation.json().code, 'stale_revision');
+
+  const simpleThread = prefix + '/threads/' + (await call('POST', prefix + '/threads', {})).json().id;
+  const simple = await call('POST', simpleThread + '/turns', { id: randomUUID(), text: simplePrompt });
+  assert.equal(simple.json().result?.status, 'succeeded', simple.body);
+  const simpleUsage = (await admin.query('SELECT usage FROM cowriter_v2_turns WHERE id=$1', [simple.json().id])).rows[0].usage;
+  assert.equal(simpleUsage.calls, 1);
+  assert.equal(simpleUsage.strategy, 'advice');
+  const blank = await scenario(blankPrompt);
+  assert.equal(blank.json().result?.artifact?.kind, 'draft.blank.v1', blank.body);
+  const blankArtifact = blank.json().result.artifact;
+  const blankPath = structureThread + '/turns/' + blank.json().id + '/confirm';
+  const blankReceipt = await call('POST', blankPath, { digest: blankArtifact.digest, confirmed: true });
+  assert.equal(blankReceipt.statusCode, 200, blankReceipt.body);
+  assert.deepEqual((await call('POST', blankPath, { digest: blankArtifact.digest, confirmed: true })).json(), blankReceipt.json());
+  const newDraft = blankReceipt.json().drafts[0];
+  const fresh = (await admin.query('SELECT a.status,r.payload FROM aggregates a JOIN revisions r ON (r.church_id,r.id)=(a.church_id,a.head_revision_id) WHERE a.church_id=$1 AND a.id=$2', [graceId, newDraft.contentId])).rows[0];
+  assert.equal(fresh.status, 'draft');
+  assert.equal(fresh.payload.body, '');
+  assert.equal(fresh.payload.title, '');
+
+  const notesId = randomUUID(), textId = randomUUID();
+  for (const [id, text] of [[notesId, 'Synthetic notes: begin with John 6:68 and the experience of uncertainty.'], [textId, 'A quiet reflection activity can help a group put trust into practice.']]) {
+    assert.equal((await call('POST', structureThread + '/sources', { id, name: 'Synthetic source', kind: 'text', partial: false,
+      excerpts: [{ location: 'Lines 1–2', text }] })).statusCode, 200);
+  }
+  const mixedPlan = await scenario(mixedPrompt, { sourceIds: [notesId, textId] });
+  assert.equal(mixedPlan.json().result?.artifact?.kind, 'plan.v1', mixedPlan.body);
+  assert.equal(mixedPlan.json().result.citations.length, 2);
+
+  const link = randomUUID(), unbound = randomUUID(), candidateId = randomUUID();
+  await admin.query(`INSERT INTO study_video_sources(church_id,id,actor_id,video_id,role,title,duration_seconds,metadata_checked_at,
+    playback_available,status,analysis,analysis_expires_at,youtube_visibility)
+    VALUES($1,$2,$3,'X0UTuBE1234','supplemental','Synthetic practice recording',90,now(),true,'ready',$4,now()+interval '1 day','public')`,
+  [graceId, unbound, actor, { summary: 'Synthetic discussion of trust and prayer', provenance: 'youtube_gemini', candidates: [{
+    id: candidateId, title: 'Trust and prayer', summary: 'A discussion of trust when prayer feels difficult.', startSeconds: 12, endSeconds: 35,
+    contextComplete: true, spokenScriptureReferences: [], inferredScriptureReferences: [], contextFlags: [],
+  }], themes: [], model: 'fixture' }]);
+  assert.equal((await call('POST', structureThread + '/native-sources', { id: link, nativeId: unbound, kind: 'youtube' })).statusCode, 200);
+  const video = await scenario(videoPrompt, { studyId: study.id, sourceIds: [link] });
+  assert.equal(video.json().result?.status, 'confirmation_required', video.body);
+  assert.equal((await admin.query('SELECT count(*)::int AS total FROM study_video_sources WHERE church_id=$1 AND study_id=$2', [graceId, study.id])).rows[0].total, 0);
+  const videoReceipt = await call('POST', structureThread + '/turns/' + video.json().id + '/confirm', { digest: video.json().result.artifact.digest, confirmed: true });
+  assert.equal(videoReceipt.statusCode, 200, videoReceipt.body);
+  const placed = (await admin.query('SELECT payload FROM revisions WHERE church_id=$1 AND id=$2', [graceId, videoReceipt.json().revisionId])).rows[0].payload as StudyContent;
+  const placedClip = placed.blocks!.find(block => block.type === 'video_segment');
+  assert.ok(placedClip?.video);
+  assert.equal(placedClip.video.reviewStatus, 'pending');
+  assert.equal(placedClip.video.startSeconds, 12);
+  assert.notEqual(placedClip.video.sourceId, unbound);
+  assert.equal((await admin.query('SELECT study_id FROM study_video_sources WHERE church_id=$1 AND id=$2', [graceId, placedClip.video.sourceId])).rows[0].study_id, study.id);
+
+  const exhausted = await scenario(continuationPrompt);
+  assert.equal(exhausted.json().state, 'failed', exhausted.body);
+  const priorInput = (await call('GET', structureThread + '/turns/' + exhausted.json().id + '/retry-input')).json();
+  const continued = await scenario(continuationPrompt, { ...priorInput, id: randomUUID(), retryOf: exhausted.json().id });
+  assert.equal(continued.json().result?.status, 'succeeded', continued.body);
+  assert.equal(continuationCalls, 4);
+  if (live) {
+    const observed = (await admin.query('SELECT usage FROM cowriter_v2_turns WHERE thread_id=$1 AND usage->>\'model\' IS NOT NULL ORDER BY ordinal',
+      [structureThread.split('/').at(-1)])).rows;
+    t.diagnostic('Final synthetic Azure actions and receipts ' + JSON.stringify({ liveCalls, observed,
+      blankRevisionId: newDraft.revisionId, videoRevisionId: videoReceipt.json().revisionId }));
+  }
 
   await admin.query("UPDATE auth_sessions SET mfa_verified_until=now()+interval '1 hour' WHERE user_id=$1", [actor]);
   const productionApp = await buildApp({ database, settings: { ...config(), production: true }, cowriterV2Model: model });

@@ -92,7 +92,7 @@ function Conversation({ data, prefix, session, expanded, stream, textStreaming, 
   const [historyOpen, setHistoryOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [sending, setSending] = useState(false);
-  const [live, setLive] = useState<{ id: string; task: string; text: string; recovering?: boolean } | null>(null);
+  const [live, setLive] = useState<{ id: string; task: string; text: string; recovering?: boolean; checking?: boolean } | null>(null);
   const [error, setError] = useState("");
   const [draft, setDraft] = useState("");
   const [unsure, setUnsure] = useState<TurnInput | null>(null);
@@ -342,6 +342,7 @@ function Conversation({ data, prefix, session, expanded, stream, textStreaming, 
                 setLive(current => current?.id === input.id ? { ...current, text: event.text } : current);
               }
               if (event.type === "recovering" && event.id === input.id) setLive({ id: input.id, task: input.text, text: "", recovering: true });
+              if (event.type === "checking" && event.id === input.id) setLive(current => current ? { ...current, checking: true } : current);
               if (event.type === "settled" && event.turn?.id === input.id) accepted = event.turn as Turn;
             }
           } else accepted = await response.json() as Turn;
@@ -655,6 +656,20 @@ function Conversation({ data, prefix, session, expanded, stream, textStreaming, 
                 <button type="button" onClick={() => void turnAction(turn, "dismiss")}>Dismiss</button>
               </div>}
             </section>}
+            {turn.result.artifact?.kind === "draft.blank.v1" && (() => {
+              const artifact = turn.result.artifact;
+              return <section className="cwv2-artifact" aria-label="Blank private study drafts">
+                <h3>Blank private study drafts</h3>
+                <ul>{artifact.days.map(day => {
+                  const draft = artifact.receipt?.drafts.find(item => item.date === day.date);
+                  return <li key={day.date}>{draft
+                    ? <Link href={`/studies?church=${data.church.id}&slot=${draft.slotId}`}>Open the {day.date} draft</Link>
+                    : <>{day.date} · {day.time} ({day.zone}) · {day.seriesTitle}</>}</li>;
+                })}</ul>
+                {!artifact.receipt && turn.id === latestReviewable?.id && <button type="button" className="primary"
+                  onClick={() => void turnAction(turn, "confirm", artifact.digest)}>Create blank drafts</button>}
+              </section>;
+            })()}
             {turn.result.artifact?.kind === "image.task.v1" && (() => {
               const artifact = turn.result.artifact;
               return <section className="cwv2-artifact" aria-label="Study image request">
@@ -717,7 +732,7 @@ function Conversation({ data, prefix, session, expanded, stream, textStreaming, 
           <article aria-label="Live assistant reply">
             {!thread?.turns.some(turn => turn.id === live.id) && <div className="cwv2-message cwv2-user"><p>{live.task}</p></div>}
             <div className="cwv2-message">
-              <small>{live.recovering && !live.text ? "Reconnecting to finish your reply" : "Study Co-Writer"}</small>
+              <small>{live.recovering && !live.text ? "Reconnecting to finish your reply" : live.checking && !live.text ? "Checking the details" : "Study Co-Writer"}</small>
               {live.text && <SafeText text={live.text} />}
               <button type="button" onClick={() => void turnAction(live, "cancel")}>Cancel reply</button>
             </div>

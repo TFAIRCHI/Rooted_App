@@ -10,7 +10,7 @@ import type { StudyContent } from './cowriter-video-evidence.js';
 import { conversationalSections, replaceConversationalSection, studyTitleSection } from './cowriter-v2-revision.js';
 import { prepareStructure, structuralInput } from './cowriter-v2-structural.js';
 import { validateVideoRevision } from './study-video-segments.js';
-import { listVideoSources, studyVideoSource } from './video-sources.js';
+import { getVideoSource, listVideoSources, studyVideoSource } from './video-sources.js';
 import { studyImageQueueEnabled } from '../integrations/study-images.js';
 import { studyImageStorageConfig } from '../integrations/study-image-storage.js';
 import { stageBatch, type BatchAction, type BatchSource } from './cowriter-v2-batch.js';
@@ -21,9 +21,10 @@ import { nativeSourcesEnabled, reviewedSermons, storedNativeSource, type Convers
 import { relevantExcerpts } from './cowriter-v2-source-retrieval.js';
 import { checkConversationDate } from './cowriter-v2-calendar.js';
 import { capabilityRegistry } from './intelligence-capabilities.js';
+import { blankDraftInput, previewBlankDrafts, type BlankAction } from './cowriter-v2-blank.js';
 
 export type RevisionAction = { kind: 'revision'; contentId: string; baseRevisionId: string; blockId: string; index: number; title: string; text: string }
-  | { kind: 'structural_revision'; contentId: string; baseRevisionId: string; payload: StudyContent };
+  | { kind: 'structural_revision'; contentId: string; baseRevisionId: string; payload: StudyContent; videoBindings?: string[] };
 type MoveAction = Extract<CowriterAction, {kind: 'move'}> & { contentId: string; baseRevisionId: string };
 type ReviewAction = { kind: 'review'; contentId: string; baseRevisionId: string; etag: string; approverId: string; approverName: string; note: string };
 type GroupAction = { kind: 'group'; contentId: string; baseRevisionId: string; groupId: string; groupVersion: number; groupName: string };
@@ -32,7 +33,7 @@ type PublicationAction = {
   mode: 'now' | 'schedule'; localDate: string; localTime: string; timeZone: string;
 };
 type ImageAction = { kind: 'image_generation'; contentId: string; baseRevisionId: string; prompt: string };
-export type StoredArtifact = { visible: Artifact; action?: MoveAction | RevisionAction | ReviewAction | GroupAction | PublicationAction | BatchAction | ImageAction };
+export type StoredArtifact = { visible: Artifact; action?: MoveAction | RevisionAction | ReviewAction | GroupAction | PublicationAction | BatchAction | ImageAction | BlankAction };
 type Scope = {
   client: PoolClient;
   churchId: string;
@@ -169,6 +170,24 @@ const entries = {
       kind: 'video.clip.v1', videoId: clip.videoId, title: clip.title, startSeconds: clip.startSeconds,
       endSeconds: clip.endSeconds, placement: input.placement, rationale: input.rationale,
     } } };
+  }),
+  'video.place_propose': propose('Prepare to actually add an attached analyzed video segment to the current private study. Input {sourceId?,candidateId?,position?}. Use IDs from videoCandidates. Omit both IDs when exactly one candidate fits. position is before_discussion, after_scripture, or end. This returns a revision preview and requires confirmation.', z.strictObject({
+    sourceId: z.uuid().optional(), candidateId: z.uuid().optional(),
+    position: z.enum(['before_discussion','after_scripture','end']).default('end'),
+  }), async (scope, input): Promise<Observation> => {
+    const [study] = scope.studyId ? await scopedStudies(scope, { id: scope.studyId }) : [];
+    demand(study, 404, 'study_unavailable', 'Which assigned draft should I add the clip to?');
+    const matches = scope.videoClips?.filter(clip => (!input.sourceId || clip.sourceId === input.sourceId) && (!input.candidateId || clip.candidateId === input.candidateId)) ?? [];
+    demand(matches.length === 1, 422, 'structural_input', 'Choose one verified clip from the attached video.');
+    const { sourceId, candidateId } = matches[0]!;
+    const row = (await scope.client.query('SELECT payload FROM revisions WHERE church_id=$1 AND aggregate_id=$2 AND id=$3', [scope.churchId, study.id, study.revisionId])).rows[0];
+    const sections = conversationalSections(row.payload as StudyContent);
+    const anchor = input.position === 'before_discussion' ? sections.find(block => block.type === 'discussion')
+      : input.position === 'after_scripture' ? sections.findLast(block => block.type === 'scripture') : undefined;
+    demand(input.position === 'end' || anchor, 422, 'structural_input', 'That section is missing from this draft. Choose another placement or the end of the study.');
+    return runCapability(scope, 'study.structure_propose', { revisionId: study.revisionId,
+      operations: [{ op: 'video', sourceId, candidateId, at: anchor ? input.position === 'before_discussion' ? { before: anchor.id } : { after: anchor.id } : 'end' }],
+    });
   }),
   'group.lookup': read('Find groups the contributor can manage by name. Input {text?}.', z.strictObject({
     text: z.string().trim().min(1).max(100).optional(),
@@ -320,10 +339,14 @@ const entries = {
         approverName: approver.name, note: input.note, expiresAt: new Date(Date.now() + 15 * 60_000).toISOString() },
     } };
   }),
-  'plan.propose': propose('Stage a private plan. Input {title,audience,days:[{date,title,objective,discussion,references}]}.', plan, async (_scope, value) => ({
-    facts: null, artifact: { visible: { kind: 'plan.v1', plan: { ...value,
-      days: value.days.map(day => ({ ...day, references: verifiedReferences(day.references) })) } } },
-  })),
+  'plan.propose': propose('Stage a private plan. Input {title,audience,groupId?,days:[{date,title,objective,discussion,references}]}. For an existing ministry group, first use group.lookup and supply its observed groupId. The server resolves that authorized group and verifies references.', plan.extend({ groupId: z.uuid().optional() }), async (scope, { groupId, ...value }) => {
+    const [group] = groupId ? await manageableGroups(scope.client, scope.member, scope.churchId, groupId) : [];
+    demand(!groupId || group, 403, 'capability_restricted', 'I couldn’t verify that group in your current church.');
+    return { facts: null, groupIds: group ? [group.id] : undefined, artifact: { visible: { kind: 'plan.v1', plan: {
+      ...value, audience: group?.name ?? value.audience,
+      days: value.days.map(day => ({ ...day, references: verifiedReferences(day.references) })),
+    } } } };
+  }),
   'plan.revise_day': propose('Revise one current plan day. Input {date OR position (1-based),day:{title?,objective?,discussion?,references?}}. Include only fields to change.',
     planDayRevision, async ({ previousPlan }, input) => ({
       facts: null, artifact: { visible: { kind: 'plan.v1', basedOn: previousPlan?.id, plan: revisePlanDay(previousPlan, input) } },
@@ -424,7 +447,14 @@ const entries = {
         expiresAt: new Date(Date.now() + 15 * 60_000).toISOString() },
     } };
   }),
-  'study.structure_propose': propose('Stage one coherent study revision. Read the assigned draft first. Input {studyId?,revisionId,operations}. Ops: {op:"add",type,title,text,at?}, {op:"update",component,text?,title?}, {op:"remove",component}, {op:"move",component,at}, {op:"metadata",title?,audience?,outboundPreview?,featuredVerse?}, {op:"restore",revisionId:"previous" or verified ID}, {op:"image",assetId,altText?}, {op:"video",sourceId,candidateId,at?,replace?}. Use verified study asset IDs. component is a stable ID or exact title. at is "start", "end", {before:component}, or {after:component}. Types: scripture, introduction, key_truth, discussion, reflection, application, activity, quiz, media, prayer, resource. Only change what was requested.', structuralInput, async (scope, input) => {
+  'study.blank_propose': propose('Preview creating empty private study drafts. Input {dates:["YYYY-MM-DD"],series?,localTime?}. Resolve relative dates from church-local today. Leave series out unless requested or verified. Default time 09:00 for new calendar days is shown in the preview.', blankDraftInput, async (scope, input) => {
+    const days = await previewBlankDrafts(scope, input);
+    return { facts: null, artifact: { action: { kind: 'blank_drafts', input, days, contextStudyId: scope.studyId },
+      visible: { kind: 'draft.blank.v1', digest: '', expiresAt: new Date(Date.now() + 15 * 60_000).toISOString(),
+        days: days.map(({ date, time, zone, seriesTitle }) => ({ date, time, zone, seriesTitle })) },
+    } };
+  }),
+  'study.structure_propose': propose('Stage one coherent study revision. Read the assigned draft first. Input {studyId?,revisionId,operations}. Ops: {op:"add",type,title,text,at?}, {op:"update",component,text?,title?}, {op:"remove",component}, {op:"move",component,at}, {op:"metadata",title?,audience?,outboundPreview?,featuredVerse?}, {op:"restore",revisionId:"previous" or verified ID}, {op:"image",assetId,altText?}, {op:"video",sourceId,candidateId,at?,replace?}. Use a verified candidate from videoCandidates or study assets. component is a stable ID or exact title. at is "start", "end", {before:component}, or {after:component}. Types: scripture, introduction, key_truth, discussion, reflection, application, activity, quiz, media, prayer, resource. Only change what was requested.', structuralInput, async (scope, input) => {
     const id = input.studyId ?? scope.studyId;
     const [study] = id ? await scopedStudies(scope, { id }) : [];
     demand(study, 404, 'study_unavailable', 'I couldn’t find an assigned study you can edit.');
@@ -441,23 +471,30 @@ const entries = {
        AND ($4::uuid IS NULL OR id=$4) ORDER BY number DESC LIMIT 1`,
       [scope.churchId, study.id, current.number, restore.revisionId === 'previous' ? null : restore.revisionId])).rows[0]?.payload;
     const videos = new Map<string, NonNullable<NonNullable<StudyContent['blocks']>[number]['video']>>();
+    const videoBindings = new Set<string>();
     for (const operation of input.operations) {
       if (operation.op !== 'video') continue;
-      const source = await studyVideoSource(scope.client, scope.churchId, study.id, operation.sourceId);
+      const attached = scope.videoClips?.some(clip => clip.sourceId === operation.sourceId && clip.candidateId === operation.candidateId);
+      const source = attached ? await getVideoSource(scope.client, scope.churchId, scope.member, operation.sourceId)
+        : await studyVideoSource(scope.client, scope.churchId, study.id, operation.sourceId);
+      demand(!source.studyId || source.studyId === study.id, 409, 'structural_input', 'Select a video attached to this conversation or already on this study.');
       const candidate = source.analysis?.candidates.find(item => item.id === operation.candidateId);
       demand(source.playbackAvailable && candidate, 422, 'structural_input', 'Choose an available video candidate from this study.');
+      if (!source.studyId) videoBindings.add(source.id);
       videos.set(`${operation.sourceId}:${operation.candidateId}`, { sourceId: source.id, videoId: source.videoId, candidateId: candidate.id,
         startSeconds: candidate.startSeconds, endSeconds: candidate.endSeconds, reviewStatus: 'pending' });
     }
     const { payload, changes } = prepareStructure(current.payload, input.operations, recovered, videos);
-    await validateVideoRevision(scope.client, scope.churchId, study.id, payload, current.payload);
+    const attachedOnly = videoBindings.size ? { ...payload, blocks: payload.blocks?.filter(block => !block.video || !videoBindings.has(block.video.sourceId)) } : payload;
+    await validateVideoRevision(scope.client, scope.churchId, study.id, attachedOnly, current.payload);
     if (payload.image?.assetId !== current.payload.image?.assetId && payload.image) {
       const asset = await scope.client.query("SELECT 1 FROM study_image_assets WHERE church_id=$1 AND id=$2 AND content_id=$3 AND status IN ('proposed','attached')",
         [scope.churchId, payload.image.assetId, study.id]);
       demand(asset.rowCount, 422, 'structural_input', 'Choose an image proposed for this study.');
     }
     return { facts: null, studyIds: [study.id], studyFocus: study.id, artifact: {
-      action: { kind: 'structural_revision', contentId: study.id, baseRevisionId: study.revisionId, payload },
+      action: { kind: 'structural_revision', contentId: study.id, baseRevisionId: study.revisionId, payload,
+        videoBindings: videoBindings.size ? [...videoBindings] : undefined },
       visible: { kind: 'revision.diff.v1', digest: '', studyTitle: study.title, section: 'Study revision', before: '',
         after: changes.map(change => change.label).join(' · '), changes, baseRevisionId: study.revisionId, expiresAt: new Date(Date.now() + 15 * 60_000).toISOString() },
     } };
@@ -491,7 +528,11 @@ const registry = capabilityRegistry<Pick<Membership, 'capabilities'>, Scope, Obs
     return !item.acceptRevision || /^[a-f0-9]{64}$/.test(item.acceptRevision.digest);
   }),
 );
-const gates: Partial<Record<keyof typeof entries, { permissions?: string[]; enabled?: () => boolean }>> = {
+const gates: Partial<Record<keyof typeof entries, { permissions?: string[]; enabled?: () => boolean; common?: boolean }>> = {
+  'study.blank_propose': { permissions: ['content:edit'] },
+  'video.place_propose': { permissions: ['content:edit'] },
+  'group.lookup': { common: true },
+  'sermon.search': { enabled: nativeSourcesEnabled, common: true },
   'video.image_propose': { permissions: ['content:edit'], enabled: () => {
     try { studyImageQueueEnabled(); studyImageStorageConfig(); return true; } catch { return false; }
   } },
@@ -504,7 +545,6 @@ const gates: Partial<Record<keyof typeof entries, { permissions?: string[]; enab
   'review.approvers': { permissions: ['content:edit'], enabled: () => process.env.STUDY_COWRITER_V2_REVIEW_ENABLED === 'true' },
   'review.request_propose': { permissions: ['content:edit'], enabled: () => process.env.STUDY_COWRITER_V2_REVIEW_ENABLED === 'true' },
   'publication.propose': { permissions: ['publication:schedule'], enabled: () => process.env.STUDY_COWRITER_V2_PUBLICATION_ENABLED === 'true' },
-  'sermon.search': { enabled: nativeSourcesEnabled },
 };
 const domains = {
   study: 'study', plan: 'study', scripture: 'scripture', guidance: 'church-guidance',

@@ -54,7 +54,9 @@ test('budget exhaustion retains verified discovery without re-running an operati
   assert.equal(result.result.status, 'recoverable_failure');
   assert.equal(result.result.effectState, 'none');
   assert.match(result.result.text, /Retry this message/);
-  assert.equal(result.usage.selected?.length, 2);
+  assert.equal(result.usage.selected?.length, 1);
+  assert.equal(result.usage.reusedReads, 1);
+  assert.equal(result.resumeReads.length, 1);
   assert.deepEqual(result.usage.offered?.at(-1), []);
 });
 

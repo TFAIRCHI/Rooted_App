@@ -47,6 +47,7 @@ export const decision = z.discriminatedUnion('kind', [
   z.strictObject({ kind: z.literal('clarify'), text: z.string().trim().min(1).max(500) }),
   z.strictObject({ kind: z.literal('capability'), name: z.string().max(60), input: z.unknown() }),
   z.strictObject({ kind: z.literal('discover'), domain: z.string().min(1).max(60) }),
+  z.strictObject({ kind: z.literal('collect'), calls: z.array(z.strictObject({ name: z.string().min(1).max(60), input: z.unknown() })).min(1).max(3) }),
   z.strictObject({ kind: z.literal('unsupported'), alternative: z.string().trim().max(400).optional() }),
 ]);
 export type TurnInput = z.infer<typeof turnInput>;
@@ -76,6 +77,8 @@ export type Artifact = DraftBatch | { kind: 'plan.v1'; plan: Plan; basedOn?: str
   { kind: 'revision.diff.v1'; digest: string; studyTitle: string; section: string; before: string; after: string; expiresAt: string;
     baseRevisionId?: string; changes?: { label: string; before?: string; after?: string }[]; receipt?: { revisionId: string } } |
   { kind: 'image.task.v1'; digest: string; studyTitle: string; slotId: string; prompt: string; expiresAt: string; receipt?: { taskId: string } } |
+  { kind: 'draft.blank.v1'; digest: string; days: { date: string; time: string; zone: string; seriesTitle: string }[]; expiresAt: string;
+    receipt?: { drafts: { date: string; slotId: string; contentId: string; revisionId: string }[] } } |
   { kind: 'calendar.proposal.v1'; digest: string; from: string; to: string; localTime: string; timeZone: string; expiresAt: string; receipt?: { slotId: string; etag: string } };
 export type TurnResult = {
   status: 'succeeded' | 'clarification_required' | 'confirmation_required' | 'unsupported' | 'conflict' | 'recoverable_failure' | 'partial';

@@ -12,12 +12,14 @@ import { conversationalModel } from '../integrations/cowriter-v2.js';
 import { demoProfile, transcriptText } from '../integrations/cowriter.js';
 import { fetchSource, parseTranscript } from '../integrations/ingestion.js';
 import { capabilityMenu, runCapability, scopedStudies, type StoredArtifact } from '../modules/cowriter-v2-capabilities.js';
-import { converse, recovery, type DecisionModel } from '../modules/cowriter-v2-orchestrator.js';
+import { converse, recovery, type DecisionModel, type ReadStep } from '../modules/cowriter-v2-orchestrator.js';
 import { lockAggregate, requireEditor } from '../modules/editorial.js';
 import type { StudyContent } from '../modules/cowriter-video-evidence.js';
 import { conversationalSections, replaceConversationalSection } from '../modules/cowriter-v2-revision.js';
 import { saveRevision } from '../modules/save-revision.js';
 import { queueStudyImage } from '../modules/study-image-queue.js';
+import { createBlankDrafts } from '../modules/cowriter-v2-blank.js';
+import { bindVideoSourceToStudy } from '../modules/video-sources.js';
 import { lockStudy } from '../modules/study-lifecycle.js';
 import { submitStudyForReview } from '../modules/study-review-request.js';
 import { publishApprovedStudy, scheduleApprovedStudy } from '../modules/study-publish.js';
@@ -50,7 +52,7 @@ const websiteHosts = () => process.env.STUDY_COWRITER_V2_WEBSITE_ENABLED === 'tr
   ? (process.env.SOURCE_ALLOWED_HOSTS ?? '').split(',').map(item => item.trim().toLowerCase()).filter(Boolean) : [];
 type ScopeKey = [churchId: string, actorId: string, threadId: string];
 type ImageVersion = { id: string; version: string };
-type StoredResult = { visible: TurnResult; artifact?: StoredArtifact; studyIds: string[]; studyFocus?: string; domains?: string[]; groupIds?: string[]; nativeVersions?: NativeVersion[]; imageVersions?: ImageVersion[] };
+type StoredResult = { visible: TurnResult; artifact?: StoredArtifact; studyIds: string[]; studyFocus?: string; domains?: string[]; resumeReads?: ReadStep[]; groupIds?: string[]; nativeVersions?: NativeVersion[]; imageVersions?: ImageVersion[] };
 type Manifest = z.infer<typeof sourceInput> | NativeSource | ImageSource | AudioSource;
 type Turn = { id: string; input: TurnInput; ordinal: number; input_hash: string; state: string; result: StoredResult | null; created_at: Date };
 
@@ -62,7 +64,18 @@ async function applySectionRevision(client: PoolClient, scope: ScopeKey, member:
     && ['draft', 'changes_requested'].includes(aggregate.status) && !aggregate.live_publication_id,
   409, 'stale_revision', 'The study has changed. Ask for a fresh preview.');
   const current = (await client.query('SELECT payload,source_snapshot FROM revisions WHERE church_id=$1 AND id=$2', [scope[0], action.baseRevisionId])).rows[0];
-  const payload = action.kind === 'structural_revision' ? action.payload : replaceConversationalSection(current.payload as StudyContent, action);
+  const payload = action.kind === 'structural_revision' ? structuredClone(action.payload) : replaceConversationalSection(current.payload as StudyContent, action);
+  if (action.kind === 'structural_revision') for (const sourceId of action.videoBindings ?? []) {
+    const bound = await bindVideoSourceToStudy(client, scope[0], member, sourceId, action.contentId);
+    for (const block of payload.blocks ?? []) {
+      const video = block.video;
+      if (video?.sourceId !== sourceId) continue;
+      demand(bound.analysis?.candidates.some(candidate => candidate.id === video.candidateId
+        && candidate.startSeconds === video.startSeconds && candidate.endSeconds === video.endSeconds),
+      409, 'source_changed', 'The video analysis changed. Ask me for a fresh placement proposal.');
+      video.sourceId = bound.id;
+    }
+  }
   const saved = await saveRevision(client, aggregate, member, { baseRevisionId: action.baseRevisionId, payload,
     sourceSnapshot: Array.isArray(current.source_snapshot) ? current.source_snapshot : undefined });
   return { revisionId: saved.headRevisionId };
@@ -629,7 +642,8 @@ export function cowriterV2Routes(app: FastifyInstance, database: Database, setti
       await touch(client, scope);
       return {
         history, previousPlan, earlierPlans, period, timeZone: String(facts.timeZone), studyFocus: focused?.id, pendingRevision,
-        catalog: capabilityMenu(member).filter(entry => (entry.name !== 'video.clip_propose' || videoClips.length > 0)
+        resumeReads: retried?.result?.resumeReads,
+        catalog: capabilityMenu(member).filter(entry => (!['video.clip_propose', 'video.place_propose'].includes(entry.name) || videoClips.length > 0)
           && (entry.name !== 'study.revision_accept' || pendingRevision)),
         domains: [...new Set(['study', 'scripture', 'church-guidance', ...(videoClips.length ? ['media'] : []),
           ...(retried?.result?.domains ?? relevant[0]?.result?.domains ?? []).slice(0, 2)])],
@@ -679,12 +693,14 @@ export function cowriterV2Routes(app: FastifyInstance, database: Database, setti
         409, 'source_changed', 'An image expired before this reply finished.');
     }
     const generation = async () => {
-      const { result, storedArtifact, usage, acceptRevision } = await converse(model, {
+      const { result, storedArtifact, usage, acceptRevision, resumeReads } = await converse(model, {
         task: input.text, history: admission.history, context: admission.modelContext,
         sourceCitations: admission.sourceCitations, previousPlan: admission.previousPlan, images: admission.images,
         signal: controller.signal,
         pendingRevision: admission.pendingRevision && { digest: admission.pendingRevision.digest },
         catalog: admission.catalog, domains: admission.domains,
+        resumeReads: admission.resumeReads,
+        progress: () => emit({ type: 'checking', id: input.id }),
         recovering: () => emit({ type: 'recovering', id: input.id }),
         preview: stream ? async text => {
           if (stream.destroyed || stream.writableEnded || controller.signal.aborted) return;
@@ -747,6 +763,7 @@ export function cowriterV2Routes(app: FastifyInstance, database: Database, setti
         const action = priorResult?.artifact?.action;
         if (proposal?.id === acceptRevision.id && priorResult && priorArtifact?.kind === 'revision.diff.v1' && (action?.kind === 'revision' || action?.kind === 'structural_revision')
           && priorArtifact.digest === acceptRevision.digest && !priorArtifact.receipt && Date.parse(priorArtifact.expiresAt) > Date.now()) {
+          await client.query('SAVEPOINT cowriter_revision_effect');
           try {
             const [target] = await scopedStudies({ client, churchId: scope[0], member }, { id: action.contentId });
             demand(target, 404, 'study_unavailable', 'You no longer have access to edit that study.');
@@ -759,8 +776,11 @@ export function cowriterV2Routes(app: FastifyInstance, database: Database, setti
             await addEvent(client, scope, proposal.id, 'committed');
             Object.assign(result, { status: 'succeeded', effectState: 'committed', text, artifact: priorArtifact });
             admission.studyFocus = action.contentId;
+            await client.query('RELEASE SAVEPOINT cowriter_revision_effect');
           } catch (error) {
             if (!(error instanceof ApiError) || error.statusCode >= 500) throw error;
+            await client.query('ROLLBACK TO SAVEPOINT cowriter_revision_effect');
+            await client.query('RELEASE SAVEPOINT cowriter_revision_effect');
             Object.assign(result, { status: 'conflict', text: 'I couldn’t apply that proposal to the current draft. Ask for a fresh version and I can help you review it.' });
           }
         } else Object.assign(result, { status: 'conflict', text: 'That proposal is no longer current. I can prepare a fresh version for you.' });
@@ -771,7 +791,8 @@ export function cowriterV2Routes(app: FastifyInstance, database: Database, setti
       if (usage.failure || usage.recoveries) request.log.info({ turnId: input.id, ...usage }, 'Co-writer response recovery');
       const domains = [...new Set([...(usage.discovered ?? []), ...(usage.selected ?? []).flatMap(selection =>
         admission.catalog.find(entry => entry.name === selection.name)?.domain ?? [])])].slice(0, 3);
-      const stored = { visible: result, artifact: storedArtifact, studyIds: [...admission.studyIds], studyFocus: admission.studyFocus, domains, groupIds: [...admission.groupIds],
+      const stored = { visible: result, artifact: storedArtifact, studyIds: [...admission.studyIds], studyFocus: admission.studyFocus, domains,
+        resumeReads: final === 'failed' ? resumeReads : undefined, groupIds: [...admission.groupIds],
         nativeVersions: admission.nativeVersions, imageVersions: admission.imageVersions } satisfies StoredResult;
       const updated = await client.query<Turn>(`UPDATE cowriter_v2_turns SET state=$5,result=$6,usage=$7 WHERE ${inThread} AND id=$4 AND state='running' RETURNING *`,
         [...scope, input.id, final, stored, usage]);
@@ -856,11 +877,11 @@ export function cowriterV2Routes(app: FastifyInstance, database: Database, setti
       const action = proposal?.action;
       demand(row?.result && artifact && 'digest' in artifact && action && artifact.digest === digest,
         404, 'proposal_unavailable', 'This proposal is unavailable.');
-      let targetAllowed = action.kind === 'batch';
+      let targetAllowed = action.kind === 'batch' || action.kind === 'blank_drafts';
       for (const id of row.result.studyIds) {
         const [study] = await scopedStudies({ client, churchId: scope[0], member }, { id });
         demand(study, 404, 'proposal_unavailable', 'This proposal is unavailable.');
-        if (action.kind !== 'batch' && study.id === action.contentId) targetAllowed = true;
+        if (action.kind !== 'batch' && action.kind !== 'blank_drafts' && study.id === action.contentId) targetAllowed = true;
       }
       demand(targetAllowed, 404, 'proposal_unavailable', 'This proposal is unavailable.');
       for (const id of row.result.groupIds ?? []) {
@@ -878,7 +899,12 @@ export function cowriterV2Routes(app: FastifyInstance, database: Database, setti
       demand(!newer.rowCount, 409, 'proposal_superseded', 'Ask for a fresh proposal after the newer conversation.');
       demand(Date.parse(artifact.expiresAt) > Date.now(), 409, 'proposal_expired', 'This proposal expired. Ask for a new preview.');
       let text: string;
-      if (artifact.kind === 'draft.batch.v1' && action.kind === 'batch') {
+      if (artifact.kind === 'draft.blank.v1' && action.kind === 'blank_drafts') {
+        artifact.receipt = await createBlankDrafts({ client, churchId: scope[0], member }, action);
+        row.result.studyIds.push(...artifact.receipt.drafts.map(draft => draft.contentId));
+        row.result.studyFocus = artifact.receipt.drafts.length === 1 ? artifact.receipt.drafts[0]!.contentId : undefined;
+        text = artifact.receipt.drafts.length === 1 ? 'I created a blank private study draft.' : 'I created the blank private study drafts.';
+      } else if (artifact.kind === 'draft.batch.v1' && action.kind === 'batch') {
         demand(process.env.STUDY_COWRITER_V2_BATCH_ENABLED === 'true', 409, 'batch_disabled', 'Private draft generation is unavailable.');
         demand(sourceUseConfirmed, 422, 'batch_rights_required', 'Confirm permission to use the reviewed notes in these private drafts.');
         workflowPermission(member);

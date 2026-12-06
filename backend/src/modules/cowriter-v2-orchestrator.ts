@@ -6,6 +6,7 @@ import { advisoryPreview } from './cowriter-v2-stream.js';
 import { IntegrationError } from '../integrations/errors.js';
 import { setTimeout as wait } from 'node:timers/promises';
 import { discoverCapabilities, type CapabilityDescriptor } from './intelligence-capabilities.js';
+import { canonical } from './revisions.js';
 
 const instructions = `You are Rooted Together's Study Co-Writer. Think alongside contributors about Scripture, discipleship and teaching.
 Respond naturally in useful, warm, direct language. Match the depth and number of suggestions the contributor requested. Remember their decisions and preserve unrelated work. Resolve study references using authorized lookup before asking the contributor. Use study.search for date, status, title or passage and study.get for an established study. If lookup reports conflicting or multiple matches, ask one focused question with the returned candidates. For brainstorming or theological discussion, explore the idea directly.
@@ -15,7 +16,9 @@ When image inputs are present, they follow the order of image source labels. Des
 For scanned pages, read only legible text and say when wording is uncertain. A sequence of timestamped video frames is sampled visual evidence. Describe what changed between observed samples without claiming a continuous scene or exact transition time. If a separate timestamped audio transcript is provided, distinguish spoken evidence from visual evidence when suggesting a range.
 An ordinary conversation needs no study or source. Present suggestions as private proposals. Use plan.revise_day to change only one day. Never say that you have saved, published, approved, sent or scheduled anything.
 The capabilities list is an authorized shortlist. The capabilityDirectory shows other exact names and their domains. If a relevant tool is outside the shortlist, return {"kind":"discover","domain":"<listed domain>"} to see its inputs. Never invent a tool name. For a requested operation with no relevant registered capability, return {"kind":"unsupported","alternative":"<optional feasible offer, for example drafting an SMS>"}.
+For several independent lookups return {"kind":"collect","calls":[{"name":"<registered read>","input":{}}]} with up to three reads. Use one capability for a single lookup. Use already verified observations and attached sources without requesting them again. For a group-based plan call group.lookup, then plan.propose with the returned groupId. For a blank study use study.blank_propose; never create written study content when the contributor requests an empty draft.
 For study changes use study.structure_propose for structural and coordinated revisions, or study.revision_propose for a single text replacement. Inspect the actual study first. Use one proposal for related changes. Do not claim a missing capability based on the session or manually selected study.
+For a request to add the attached video itself to an established draft, use video.place_propose with the verified videoCandidates. Do not create a text-only media block in place of an attached video. Respect the current selected study and never lift a resource identifier from a different earlier turn.
 When advisoryRegeneration is true, produce a fresh advisory answer to the same request. You can consult authorized information and must not prepare any change.
 Resolve ordinal references against the current plan. Compare earlierPlans for a request to return to an earlier version. Use the referenced version's ID only when it is clear which version the contributor means. For a comparison or a change to one plan day, preserve all other decisions and use only the changed fields.
 Tool observations can report an unavailable capability or correctable input. Use the supplied menu and schema to correct the request once if you can resolve it from context. Otherwise give one focused question or a brief practical alternative. A tool rejection has no saved effects.
@@ -28,7 +31,8 @@ export type DecisionModel = (input: ChatInput, instructions: string, options?: {
   text: string; responseId?: string; model?: string; usage: { inputTokens: number; outputTokens: number };
 }>;
 export type Usage = { calls: number; inputTokens: number; outputTokens: number; elapsedMs: number; firstUsefulMs?: number; complete: boolean; recoveries?: number; failure?: string; providerResponseIds?: string[]; model?: string;
-  offered?: string[][]; selected?: { name: string; outcome: string }[]; discovered?: string[] };
+  offered?: string[][]; selected?: { name: string; outcome: string }[]; discovered?: string[]; strategy?: 'advice' | 'bounded' | 'coordinated'; reusedReads?: number; firstProposalMs?: number };
+export type ReadStep = { name: string; input: unknown; facts?: unknown };
 export const recovery: TurnResult = {
   status: 'recoverable_failure', effectState: 'none', citations: [],
   text: 'I couldn’t finish that response. Your message is still here, and you can try it again.',
@@ -47,6 +51,8 @@ type RunInput = {
   pendingRevision?: { digest: string };
   catalog?: CapabilityDescriptor[];
   domains?: string[];
+  resumeReads?: ReadStep[];
+  progress?: () => void;
 };
 
 export async function converse(model: DecisionModel, input: RunInput, dispatch: (name: string, value: unknown) =>
@@ -54,6 +60,8 @@ export async function converse(model: DecisionModel, input: RunInput, dispatch: 
   const started = performance.now();
   const usage: Usage = { calls: 0, inputTokens: 0, outputTokens: 0, elapsedMs: 0, complete: true };
   const observations: { name: string; facts: unknown }[] = [];
+  const verifiedReads = new Map<string, ReadStep>();
+  let readAttempts = 0;
   let repair: { code: string; message: string } | undefined;
   const planOnlyProposals = ['plan.propose', 'plan.revise_day', 'plan.restore', 'study.revision_propose', 'study.revision_accept'];
   const activeDomains = new Set(input.domains ?? []);
@@ -62,9 +70,47 @@ export async function converse(model: DecisionModel, input: RunInput, dispatch: 
   const citations: Citation[] = [...input.sourceCitations];
   const finish = (result: TurnResult, storedArtifact?: StoredArtifact, acceptRevision?: { id: string; digest: string }) => {
     usage.elapsedMs = Math.round(performance.now() - started);
-    return { result, storedArtifact, usage, acceptRevision };
+    usage.strategy = readAttempts > 1 || (readAttempts > 0 && storedArtifact) ? 'coordinated'
+      : usage.selected?.length ? 'bounded' : 'advice';
+    if (storedArtifact) usage.firstProposalMs = usage.elapsedMs;
+    return { result, storedArtifact, usage, acceptRevision, resumeReads: [...verifiedReads.values()].slice(-4) };
   };
+  function observe(name: string, facts: unknown) {
+    observations.push({ name, facts: Buffer.byteLength(JSON.stringify(facts ?? null)) > 5200
+      ? { available: false, reason: 'Narrow the search to one study or passage.' } : facts });
+    if (observations.length > 1 && Buffer.byteLength(JSON.stringify(observations)) > 7500) observations.shift();
+  }
+  async function runRead(step: ReadStep) {
+    if (input.catalog?.find(entry => entry.name === step.name)?.effect !== 'read' || step.name === 'study.revision_accept') {
+      throw new ApiError(422, 'capability_input', 'Collect only registered read capabilities.');
+    }
+    const key = canonical({ name: step.name, input: step.input });
+    const cached = verifiedReads.get(key);
+    if (cached) {
+      usage.reusedReads = (usage.reusedReads ?? 0) + 1;
+      if (!observations.some(item => item.name === step.name && item.facts === cached.facts)) observe(step.name, cached.facts);
+      return;
+    }
+    if (++readAttempts > 6) throw new ApiError(409, 'read_budget', 'I reached the lookup limit. Retry to continue with the information already checked.');
+    const selection = { name: step.name, outcome: 'selected' };
+    (usage.selected ??= []).push(selection);
+    try {
+      const read = await dispatch(step.name, step.input);
+      if (read.artifact || read.acceptRevision) throw new Error('Unexpected action from read capability');
+      citations.push(...read.citations ?? []);
+      observe(step.name, read.facts);
+      if (Buffer.byteLength(key) < 1200) verifiedReads.set(key, { name: step.name, input: step.input, facts: observations.at(-1)?.facts });
+      selection.outcome = 'read';
+    } catch (error) {
+      selection.outcome = error instanceof ApiError ? error.code : 'failed';
+      throw error;
+    }
+  }
   try {
+    for (const step of input.resumeReads ?? []) {
+      try { await runRead(step); }
+      catch (error) { if (!(error instanceof ApiError) || error.statusCode >= 500) throw error; }
+    }
     for (let round = 0; round < 3; round++) {
       const checkingApproval = Boolean(input.pendingRevision && !approvalChecked);
       const discovery = input.catalog ? discoverCapabilities(round === 2
@@ -130,6 +176,18 @@ export async function converse(model: DecisionModel, input: RunInput, dispatch: 
         (usage.discovered ??= []).push(next.domain);
         continue;
       }
+      if (next.kind === 'collect') {
+        if (round === 2 || checkingApproval) break;
+        input.progress?.();
+        for (const step of next.calls) {
+          try { await runRead(step); }
+          catch (error) {
+            if (!(error instanceof ApiError) || error.statusCode >= 500) throw error;
+            observe(step.name, { available: false, reason: error.message });
+          }
+        }
+        continue;
+      }
       if (next.kind === 'unsupported') {
         if (next.alternative && unverifiedSessionClaim.test(next.alternative)) break;
         return finish({ status: 'unsupported', effectState: 'none', citations,
@@ -156,6 +214,14 @@ export async function converse(model: DecisionModel, input: RunInput, dispatch: 
       if (observations.some(({ facts }) => (facts as { clarificationRequired?: boolean } | null)?.clarificationRequired)) {
         return finish({ status: 'clarification_required', effectState: 'none', text: 'The title and date point to different results. Which of these studies did you mean?', citations });
       }
+      if (input.catalog?.find(entry => entry.name === next.name)?.effect === 'read' && !checkingApproval) {
+        try { await runRead(next); }
+        catch (error) {
+          if (!(error instanceof ApiError) || error.statusCode >= 500) throw error;
+          observe(next.name, { available: false, reason: error.message });
+        }
+        continue;
+      }
       stage = 'capability';
       let read;
       const selection = { name: input.catalog?.some(entry => entry.name === next.name) || !input.catalog ? next.name : 'unlisted', outcome: 'selected' };
@@ -176,7 +242,9 @@ export async function converse(model: DecisionModel, input: RunInput, dispatch: 
         const confirm = Boolean(read.artifact.action);
         return finish({
           status: confirm ? 'confirmation_required' : 'succeeded', effectState: 'staged', citations,
-          text: confirm ? (read.artifact.action?.kind === 'structural_revision'
+          text: confirm ? (read.artifact.action?.kind === 'blank_drafts'
+            ? 'Here are the dates and series for the blank drafts. Confirm to create them privately.'
+            : read.artifact.action?.kind === 'structural_revision'
             ? 'I prepared the changes as one draft revision. You can review the affected components before applying it.'
             : read.artifact.action?.kind === 'revision'
             ? 'Here is the proposed section edit. Review the change before saving a new draft revision.'
@@ -197,10 +265,7 @@ export async function converse(model: DecisionModel, input: RunInput, dispatch: 
           artifact: read.artifact.visible,
         }, read.artifact);
       }
-      if (Buffer.byteLength(JSON.stringify(read.facts)) > 5200) {
-        observations.push({ name: next.name, facts: { available: false, reason: 'Narrow the search to one study or passage.' } });
-      } else observations.push({ name: next.name, facts: read.facts });
-      if (observations.length > 1 && Buffer.byteLength(JSON.stringify(observations)) > 7500) observations.shift();
+      observe(next.name, read.facts);
     }
     if (repair?.code === 'invalid_decision') return finish(recovery);
     if (repair) return finish({
@@ -214,8 +279,8 @@ export async function converse(model: DecisionModel, input: RunInput, dispatch: 
       status: 'conflict', effectState: 'none', text: error.message, citations, alternativeDates: error.details?.alternativeDates as string[],
     });
     if (error instanceof ApiError && error.statusCode < 500) return finish({
-      status: error.statusCode === 409 ? 'conflict' : 'unsupported',
-      effectState: 'none', text: ['plan_day_unavailable', 'study_unavailable', 'unsupported_capability', 'capability_input', 'capability_restricted', 'structural_input', 'stale_revision', 'study_not_editable', 'batch_plan_required', 'batch_source_required', 'batch_reference_required', 'section_unavailable', 'approver_unavailable', 'approval_required', 'audience_requires_studio', 'future_schedule_required', 'clip_unavailable'].includes(error.code)
+      status: error.statusCode === 409 ? 'conflict' : error.code === 'draft_series_required' ? 'clarification_required' : 'unsupported',
+      effectState: 'none', text: ['plan_day_unavailable', 'study_unavailable', 'unsupported_capability', 'capability_input', 'capability_restricted', 'structural_input', 'draft_series_required', 'stale_revision', 'study_not_editable', 'batch_plan_required', 'batch_source_required', 'batch_reference_required', 'section_unavailable', 'approver_unavailable', 'approval_required', 'audience_requires_studio', 'future_schedule_required', 'clip_unavailable'].includes(error.code)
         ? error.message : 'That action is unavailable for the current study. Review its current status in Study Studio.',
       citations,
     });

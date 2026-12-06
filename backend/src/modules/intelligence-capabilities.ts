@@ -4,9 +4,10 @@ import { ApiError } from '../api/errors.js';
 export type CapabilityDescriptor = {
   name: string; domain: string; nameForPeople: string; version: number; description: string;
   effect: 'read' | 'proposal'; confirmation: 'none' | 'before_saved_change';
+  common?: boolean;
 };
 type Identity = { capabilities: string[] };
-type Gate = { permissions?: string[]; enabled?: () => boolean };
+type Gate = { permissions?: string[]; enabled?: () => boolean; common?: boolean };
 
 export function capabilityRegistry<Member extends Identity, Scope extends { member: Member }, Result>(
   result: z.ZodType<Result>,
@@ -19,7 +20,7 @@ export function capabilityRegistry<Member extends Identity, Scope extends { memb
     }, gate: Gate = {}) {
       if (entries.has(name)) throw new Error(`Duplicate conversational capability: ${name}`);
       const { description, effect, confirmation } = definition;
-      const descriptor = { domain, name, nameForPeople: name.split('.').at(-1)!.replaceAll('_', ' '), version: 1, description, effect, confirmation };
+      const descriptor = { domain, name, nameForPeople: name.split('.').at(-1)!.replaceAll('_', ' '), version: 1, description, effect, confirmation, common: gate.common };
       entries.set(name, { descriptor, gate, execute: async (scope, raw) => {
         const input = definition.input.safeParse(raw);
         if (!input.success) throw new ApiError(422, 'capability_input', 'Use the listed inputs for this operation.');
@@ -43,8 +44,8 @@ function isAvailable(gate: Gate, member: Identity) {
 }
 
 export function discoverCapabilities(catalog: CapabilityDescriptor[], activeDomains: ReadonlySet<string>) {
-  const capabilities = catalog.filter(entry => activeDomains.has(entry.domain));
-  const hidden = catalog.filter(entry => !activeDomains.has(entry.domain));
+  const capabilities = catalog.filter(entry => entry.common || activeDomains.has(entry.domain));
+  const hidden = catalog.filter(entry => !entry.common && !activeDomains.has(entry.domain));
   const otherDomains = [...new Set(hidden.map(entry => entry.domain))];
   return { capabilities, otherDomains, capabilityDirectory: hidden.map(({ name, domain }) => ({ name, domain })) };
 }
