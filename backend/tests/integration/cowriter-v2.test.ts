@@ -61,6 +61,11 @@ test('canonical Co-Writer on restricted PostgreSQL', async t => {
   const entered = new Promise<void>(resolve => { started = resolve; });
   const model: DecisionModel = async input => {
     calls++;
+    const approval = (input.context as { pendingRevision?: { digest: string } }).pendingRevision;
+    if (approval && input.task === 'That looks great. Go ahead and apply it.') return {
+      text: JSON.stringify({ kind: 'capability', name: 'study.revision_accept', input: { digest: approval.digest } }),
+      usage: { inputTokens: 64, outputTokens: 32 },
+    };
     const context = input.context as {
       observations: { facts: unknown }[];
       base: { untrustedSources: unknown[]; selectedStudy?: { revision: string }; earlierPlans?: { id: string }[] };
@@ -102,6 +107,14 @@ test('canonical Co-Writer on restricted PostgreSQL', async t => {
           text: 'What makes honest prayer difficult this week?',
         } };
       }
+    }
+    if (input.task === 'Review the draft on January 18' || input.task === 'Review a conflicting title on January 18') {
+      if (!context.observations.length) reply = { kind: 'capability', name: 'study.search',
+        input: { date: '2027-01-18', status: 'draft', ...(input.task.includes('conflicting') ? { title: 'An unrelated title' } : {}) } };
+      else if (input.task.includes('conflicting')) {
+        assert.match(JSON.stringify(context.observations[0]!.facts), /clarificationRequired/);
+        reply = { kind: 'clarify', text: 'The date and title do not match. Did you mean the January 18 draft?' };
+      } else assert.match(JSON.stringify(context.observations[0]!.facts), /sections/);
     }
     if (input.task === 'Use the image and my notes') {
       assert.equal(input.images?.length, 1);
@@ -182,7 +195,7 @@ test('canonical Co-Writer on restricted PostgreSQL', async t => {
   assert.match(scripture.json().result.citations[0].quote, /words of eternal life/);
   assert.equal(calls, 3);
 
-  const source = { id: randomUUID(), name: 'Sermon notes', kind: 'text', rightsConfirmed: true, excerpts: [{ location: 'Lines 1–2', text: 'John 6:68. These synthetic notes ask us to pray honestly.' }], partial: false };
+  const source = { id: randomUUID(), name: 'Sermon notes', kind: 'text', excerpts: [{ location: 'Lines 1–2', text: 'John 6:68. These synthetic notes ask us to pray honestly.' }], partial: false };
   assert.equal((await call('POST', thread + '/sources', source)).json().status, 'ready');
   assert.equal((await call('POST', thread + '/sources', { ...source, name: 'different' })).statusCode, 409);
   assert.equal((await send('Use my notes', { sourceIds: [randomUUID()] })).statusCode, 404);
@@ -323,12 +336,22 @@ test('canonical Co-Writer on restricted PostgreSQL', async t => {
   const sections = conversationalSections(workRevision);
   const section = sections.find(block => block.type === 'reflection')!;
   assert.ok(section);
+  const conflictLookup = await call('POST', batchThread + '/turns', { id: randomUUID(), text: 'Review a conflicting title on January 18' });
+  assert.equal(conflictLookup.json().result?.status, 'clarification_required', conflictLookup.body);
+  const dateLookup = await call('POST', batchThread + '/turns', { id: randomUUID(), text: 'Review the draft on January 18' });
+  assert.equal(dateLookup.json().result?.status, 'succeeded', dateLookup.body);
   const edit = await call('POST', batchThread + '/turns', { id: randomUUID(), text: 'Edit this section', studyId: work.contentId, blockId: section.id });
   const diff = edit.json().result?.artifact;
   assert.equal(diff?.kind, 'revision.diff.v1', edit.body);
   assert.equal(diff.before, section.text);
+  const approvalInput = { id: randomUUID(), text: 'That looks great. Go ahead and apply it.' };
+  const approval = await call('POST', batchThread + '/turns', approvalInput);
+  assert.equal(approval.json().result?.effectState, 'committed', approval.body);
+  const duplicateApproval = await call('POST', batchThread + '/turns', approvalInput);
+  assert.equal(duplicateApproval.json().result?.artifact?.receipt?.revisionId, approval.json().result?.artifact?.receipt?.revisionId);
   const adopted = await call('POST', batchThread + '/turns/' + edit.json().id + '/confirm', { digest: diff.digest, confirmed: true });
   assert.equal(adopted.statusCode, 200, adopted.body);
+  assert.equal(adopted.json().revisionId, approval.json().result.artifact.receipt.revisionId);
   const adoptedContent = (await admin.query('SELECT payload FROM revisions WHERE church_id=$1 AND id=$2', [graceId, adopted.json().revisionId])).rows[0].payload as StudyContent;
   assert.deepEqual(conversationalSections(adoptedContent), sections.map(block => block.id === section.id ? { ...block, text: diff.after } : block));
   assert.deepEqual({ ...adoptedContent, reflection: workRevision.reflection }, workRevision);
@@ -401,6 +424,8 @@ test('canonical Co-Writer on restricted PostgreSQL', async t => {
   assert.equal((await admin.query('SELECT state FROM study_workflows WHERE church_id=$1 AND id=$2', [graceId, workflowId])).rows[0].state, 'erased');
   assert.equal((await admin.query('SELECT count(*)::int AS total FROM revisions WHERE church_id=$1 AND id=$2', [graceId, adopted.json().revisionId])).rows[0].total, 1);
 
+  // The next independent workflow scenario starts with a fresh simulated daily allowance.
+  await admin.query("UPDATE cowriter_daily_allowance SET requests=0, church_requests='{}'::jsonb WHERE day=(now() AT TIME ZONE 'UTC')::date");
   const failedThread = prefix + '/threads/' + (await call('POST', prefix + '/threads', {})).json().id;
   await call('POST', failedThread + '/sources', source);
   await call('POST', failedThread + '/turns', { id: randomUUID(), text: 'Plan three days', sourceIds: [source.id] });
@@ -413,7 +438,8 @@ test('canonical Co-Writer on restricted PostgreSQL', async t => {
   failFinalDay = true;
   for (let day = 0; day < 3; day++) await runStudyWorkflows(database, workflowRuntime);
   const failed = (await call('GET', failedThread)).json().turns.at(-1).result.artifact.progress;
-  assert.deepEqual(failed.days.map((day: {state: string}) => day.state), ['staged', 'staged', 'failed']);
+  const failedRun = (await admin.query('SELECT state,error FROM study_workflows WHERE id=$1', [confirmed.json().workflowId])).rows[0];
+  assert.deepEqual(failed.days.map((day: {state: string}) => day.state), ['staged', 'staged', 'failed'], JSON.stringify(failedRun));
   assert.equal(failed.canRetry, true);
   assert.deepEqual((await admin.query('SELECT mapping FROM study_workflows WHERE id=$1', [confirmed.json().workflowId])).rows[0].mapping, []);
   failFinalDay = false;

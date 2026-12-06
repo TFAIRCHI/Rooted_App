@@ -68,7 +68,12 @@ export class CowriterAdapter {
     };
     let response;
     if (options?.onText) {
-      const live = await fetcher(url, { ...request, body: JSON.stringify({ ...payload, stream: true }), redirect: 'error' });
+      let live;
+      try {
+        live = await fetcher(url, { ...request, body: JSON.stringify({ ...payload, stream: true }), redirect: 'error' });
+      } catch {
+        throw new IntegrationError(deadline.aborted ? 'AI_TIMEOUT' : 'AI_TRANSPORT', 'The provider connection ended before a reply arrived', 502);
+      }
       if (live.status === 415 || live.status === 501) {
         await live.body?.cancel();
       } else {

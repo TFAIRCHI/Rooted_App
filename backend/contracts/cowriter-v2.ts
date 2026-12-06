@@ -10,13 +10,14 @@ export const turnInput = z.strictObject({
   blockId: uuid.optional(),
   planId: uuid.optional(),
   retryOf: uuid.optional(),
+  regenerateOf: uuid.optional(),
 }).refine(input => !input.blockId || Boolean(input.studyId), 'A block requires a selected study.');
 
 export const sourceInput = z.strictObject({
   id: uuid,
   name: z.string().trim().min(1).max(160),
   kind: z.enum(['text', 'markdown', 'pdf', 'docx', 'pptx', 'website']),
-  rightsConfirmed: z.literal(true),
+  rightsConfirmed: z.literal(true).optional(),
   excerpts: z.array(z.strictObject({
     location: z.string().trim().min(1).max(80),
     text: z.string().trim().min(1).max(6000),

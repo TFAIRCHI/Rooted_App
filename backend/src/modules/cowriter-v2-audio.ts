@@ -4,13 +4,14 @@ import { OpenAITranscriptionAdapter } from '../integrations/transcription.js';
 import { conversationSpeechEndpoint, transcribeConversationSpeech } from '../integrations/cowriter-speech.js';
 
 export const audioSourceInput = z.strictObject({
-  id: z.uuid(), name: z.string().trim().min(1).max(160), bytes: z.base64().min(4).max(4_000_000), rightsConfirmed: z.literal(true),
+  id: z.uuid(), name: z.string().trim().min(1).max(160), bytes: z.base64().min(4).max(4_000_000), rightsConfirmed: z.literal(true).optional(),
   videoAudio: z.literal(true).optional(),
 });
 export type AudioSource = {
   kind: 'audio'; name: string; state: 'processing' | 'ready' | 'failed'; startedAt: string;
   durationSeconds: number; excerpts: { location: string; text: string }[]; partial: boolean;
   videoAudio?: true;
+  authorization?: 'contributor_attachment';
 };
 export function audioStatus(source: AudioSource) {
   if (source.state === 'processing' && Date.now() - Date.parse(source.startedAt) > 75_000) return 'unavailable';

@@ -9,7 +9,7 @@ import { videoUseAuthorized } from './video-use-policy.js';
 export const nativeSourceInput = z.strictObject({
   kind: z.enum(['sermon', 'youtube']),
   nativeId: z.uuid(),
-  rightsConfirmed: z.literal(true),
+  rightsConfirmed: z.literal(true).optional(),
 });
 export type NativeSource = z.infer<typeof nativeSourceInput>;
 export type NativeVersion = { source: NativeSource; version: string };

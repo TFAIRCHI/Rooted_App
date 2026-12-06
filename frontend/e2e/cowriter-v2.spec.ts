@@ -49,16 +49,22 @@ test("conversation persists across compact, expanded and mobile Studio views", a
   if (process.env.STUDY_COWRITER_V2_TEXT_STREAM === "true") {
     const activeReply = page.getByRole("article", { name: "Live assistant reply" });
     await expect(activeReply.getByText("Start with honest prayer.")).toBeVisible();
-    await expect(activeReply.getByText("Advisory reply in progress")).toBeVisible();
+    await expect(activeReply.getByText("Study Co-Writer", { exact: true })).toBeVisible();
     await expect(activeReply).toHaveCount(0);
   }
   await expect(page.getByText("Start with honest prayer.", { exact: false })).toBeVisible();
+  await page.screenshot({ path: info.outputPath("compact-desktop.png") });
   await page.getByRole("link", { name: "Expand", exact: true }).click();
   await page.waitForURL(/\/cowriter\?.*thread=/);
   await expect(page.getByText("Start with honest prayer.", { exact: false })).toBeVisible();
 
-  await page.getByText("＋ Add context", { exact: true }).click();
-  await page.getByRole("checkbox", { name: /permission to use/ }).check();
+  await page.getByRole("button", { name: "Add attachments or context" }).click();
+  await expect(page.getByRole("group", { name: "Attachment options" })).toBeVisible();
+  await expect(page.getByRole("checkbox", { name: /permission to use/ })).toHaveCount(0);
+  await page.screenshot({ path: info.outputPath("attachment-menu.png") });
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("group", { name: "Attachment options" })).toHaveCount(0);
+  await page.screenshot({ path: info.outputPath("expanded-desktop.png") });
   const pdf = await readFile("docs/member-experience-v2/incidents/cowriter-20261129/qa/synthetic-john-316.pdf");
   const docx = await officeFile("docx");
   const image = await sharp({ create: { width: 24, height: 24, channels: 3, background: "#225f55" } }).png().toBuffer();
@@ -114,7 +120,7 @@ test("conversation persists across compact, expanded and mobile Studio views", a
   const polling = page.waitForResponse(response => response.url().includes("/events?after=") && response.ok());
   await polling;
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.getByRole("region", { name: "Study Co-Writer", exact: true }).getByRole("link", { name: "Study Studio", exact: true }).click();
+  await page.getByRole("region", { name: "Study Co-Writer", exact: true }).getByRole("link", { name: "Return to Study Studio", exact: true }).click();
   await page.getByRole("button", { name: "Study Co-Writer", exact: true }).click();
   await expect(page.getByText("For young adults, invite each person", { exact: false })).toBeVisible();
   const box = await page.getByRole("region", { name: "Study Co-Writer", exact: true }).boundingBox();
@@ -123,6 +129,30 @@ test("conversation persists across compact, expanded and mobile Studio views", a
   await page.screenshot({ path: info.outputPath("cowriter-v2-mobile.png") });
   await page.getByRole("button", { name: "Close Study Co-Writer" }).click();
   await expect(page.getByRole("button", { name: "Study Co-Writer", exact: true })).toBeFocused();
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.getByRole("button", { name: "Study Co-Writer", exact: true }).click();
+  await page.getByRole("link", { name: "Expand", exact: true }).click();
+  await page.waitForURL(/\/cowriter\?.*thread=/);
+  const path = new URL(page.url()).searchParams.get("thread");
+  await page.route(new RegExp("/threads/" + path + "$"), async route => {
+    if (route.request().method() !== "GET") return route.continue();
+    const upstream = await route.fetch();
+    const thread = await upstream.json();
+    thread.turns.at(-1).result = {
+      status: "confirmation_required", effectState: "staged", citations: [],
+      text: "Here’s a proposed closing prayer for the study.",
+      artifact: { kind: "revision.diff.v1", digest: "a".repeat(64), studyTitle: "Learning to Pray with Hope",
+        section: "Closing Prayer", before: "God, help us this week. Amen.",
+        after: "Father, when words fail us, teach us to rely on your Spirit. Help us bring one honest prayer to you this week. Amen.",
+        expiresAt: new Date(Date.now() + 900_000).toISOString() },
+    };
+    await route.fulfill({ response: upstream, json: thread });
+  });
+  await page.reload();
+  const proposal = page.getByRole("region", { name: "Proposed section revision" });
+  await expect(proposal.getByRole("button", { name: "Apply revision" })).toBeVisible();
+  await proposal.getByText("Compare current and proposed text").click();
+  await proposal.screenshot({ path: info.outputPath("actionable-revision.png") });
 });
 
 test("an interrupted text connection recovers its original turn and an explicit cancel settles once", async ({ page }) => {
@@ -171,8 +201,9 @@ test("a synthetic MP4 supplies visual frames and aligned audio evidence through 
   await page.waitForURL(url => !url.pathname.startsWith("/api/"));
   await page.goto(`/cowriter?church=${church}`);
   await page.getByRole("button", { name: "New chat" }).click();
-  await page.getByText("＋ Add context", { exact: true }).click();
-  await page.getByRole("checkbox", { name: /permission to use/ }).check();
+  await page.getByRole("button", { name: "Add attachments or context" }).click();
+  await expect(page.getByRole("group", { name: "Attachment options" })).toBeVisible();
+  await expect(page.getByRole("checkbox", { name: /permission to use/ })).toHaveCount(0);
   const clip = await readFile("frontend/e2e/fixtures/cowriter-synthetic-clip.mp4");
   await page.locator("input[type=file]").setInputFiles({ name: "Prayer.mp4", mimeType: "video/mp4", buffer: clip });
   await expect(page.getByRole("button", { name: /Remove Prayer\.mp4 · \d+\.\ds from message/ })).toHaveCount(2);

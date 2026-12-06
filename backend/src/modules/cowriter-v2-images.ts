@@ -13,7 +13,7 @@ export const imageSourceInput = z.strictObject({
   id: z.uuid(),
   name: z.string().trim().min(1).max(160),
   bytes: z.base64().min(4).max(4_000_000),
-  rightsConfirmed: z.literal(true),
+  rightsConfirmed: z.literal(true).optional(),
   anchor: visualAnchor.optional(),
 });
 export type ImageSource = {

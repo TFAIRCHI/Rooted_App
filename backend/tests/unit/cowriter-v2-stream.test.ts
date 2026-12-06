@@ -8,8 +8,25 @@ import { inspectPcmWav } from '../../src/modules/cowriter-v2-audio.js';
 import { relevantExcerpts } from '../../src/modules/cowriter-v2-source-retrieval.js';
 import { converse } from '../../src/modules/cowriter-v2-orchestrator.js';
 import { ApiError } from '../../src/api/errors.js';
+import { IntegrationError } from '../../src/integrations/errors.js';
 import { readScannedPage } from '../../src/integrations/cowriter-ocr.js';
 import { visualAnchor } from '../../contracts/cowriter-v2.js';
+
+test('an interrupted provider reply is retried inside the original turn', async () => {
+  let calls = 0;
+  let recoveries = 0;
+  const settled = await converse(async () => {
+    if (++calls === 1) throw new IntegrationError('AI_STREAM_INTERRUPTED', 'fixture disconnect', 502);
+    return { text: '{"kind":"respond","text":"Let’s start with the prayer."}', usage: { inputTokens: 10, outputTokens: 10 } };
+  }, { task: 'Help with a prayer', history: [], context: {}, sourceCitations: [], recovering: () => { recoveries++; } }, async () => {
+    assert.fail('An advisory request should not dispatch an operation');
+  });
+  assert.equal(settled.result.effectState, 'none');
+  assert.equal(settled.result.status, 'succeeded');
+  assert.equal(settled.usage.calls, 2);
+  assert.equal(settled.usage.complete, false);
+  assert.equal(recoveries, 1);
+});
 
 test('provider SSE preserves split bytes, line endings, partial JSON and the final receipt', async () => {
   const deltas = ['{"kind":"respond","text":"Try a **quiet minute**. ', 'Pause and pray. ', 'I saved it. More text."}'];

@@ -33,9 +33,18 @@ function PlanPreview({ artifact }: { artifact: Extract<Artifact, { kind: "plan.v
   </section>;
 }
 function SafeText({ text }: { text: string }) {
-  return <>{text.split(/\n\s*\n/).map((paragraph, index) =>
-    <p key={index}>{paragraph.split(/(\*\*[^*\n]+\*\*)/g).map((piece, part) => piece.startsWith("**") && piece.endsWith("**")
-      ? <strong key={part}>{piece.slice(2, -2)}</strong> : piece)}</p>)}</>;
+  const inline = (value: string) => value.split(/(\*\*[^*\n]+\*\*)/g).map((piece, part) =>
+    piece.startsWith("**") && piece.endsWith("**") ? <strong key={part}>{piece.slice(2, -2)}</strong> : piece);
+  return <>{text.split(/\n\s*\n/).map((paragraph, index) => {
+    const lines = paragraph.split("\n");
+    if (lines.every(line => /^\s*[-*] .+/.test(line))) return <ul key={index}>{lines.map((line, item) =>
+      <li key={item}>{inline(line.replace(/^\s*[-*] /, ""))}</li>)}</ul>;
+    if (lines.every(line => /^\s*\d+\. .+/.test(line))) return <ol key={index}>{lines.map((line, item) =>
+      <li key={item}>{inline(line.replace(/^\s*\d+\. /, ""))}</li>)}</ol>;
+    const heading = /^#{1,6} (.+)$/.exec(lines[0] ?? "");
+    if (heading) return <div key={index}><h3>{inline(heading[1]!)}</h3>{lines.length > 1 && <p>{inline(lines.slice(1).join("\n"))}</p>}</div>;
+    return <p key={index}>{inline(paragraph)}</p>;
+  })}</>;
 }
 function failureMessage(error: unknown) {
   return error instanceof ApiError ? error.message : "The connection was interrupted. Try again when you’re ready.";
@@ -83,7 +92,7 @@ function Conversation({ data, prefix, session, expanded, stream, textStreaming, 
   const [historyOpen, setHistoryOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [sending, setSending] = useState(false);
-  const [live, setLive] = useState<{ id: string; task: string; text: string } | null>(null);
+  const [live, setLive] = useState<{ id: string; task: string; text: string; recovering?: boolean } | null>(null);
   const [error, setError] = useState("");
   const [draft, setDraft] = useState("");
   const [unsure, setUnsure] = useState<TurnInput | null>(null);
@@ -92,22 +101,35 @@ function Conversation({ data, prefix, session, expanded, stream, textStreaming, 
   const [block, setBlock] = useState<{ id: string; title: string } | null>(null);
   const [planContext, setPlanContext] = useState<{ id: string; title: string } | null>(null);
   const [files, setFiles] = useState<PendingFile[]>([]);
-  const [rights, setRights] = useState(false);
   const [draftRights, setDraftRights] = useState("");
   const [sourceMenu, setSourceMenu] = useState(false);
   const [sermons, setSermons] = useState<{ id: string; name: string; date: string }[]>([]);
-  const [videoOpen, setVideoOpen] = useState(false);
+  const [sourcePicker, setSourcePicker] = useState<"study" | "scripture" | "sermon" | "youtube" | "website" | "reuse" | null>(null);
+  const [scripture, setScripture] = useState("");
+  const videoOpen = sourcePicker === "youtube";
   const [videoHint, setVideoHint] = useState("");
   const [webUrl, setWebUrl] = useState("");
   const [webPending, setWebPending] = useState(false);
-  const video = useVideoSources(data.church.id, undefined, open && nativeSources && sourceMenu && videoOpen);
+  const video = useVideoSources(data.church.id, undefined, open && nativeSources && videoOpen);
   const [deleteReview, setDeleteReview] = useState(false);
   const [preview, setPreview] = useState(true);
   const [usePolling, setUsePolling] = useState(!stream);
   const launcher = useRef<HTMLButtonElement>(null);
   const composer = useRef<HTMLTextAreaElement>(null);
   const fileInput = useRef<HTMLInputElement>(null);
-  const contextMenu = useRef<HTMLDetailsElement>(null);
+  const contextMenu = useRef<HTMLDivElement>(null);
+  const plus = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!sourceMenu && !sourcePicker) return;
+    function outside(event: PointerEvent) {
+      if (!contextMenu.current?.contains(event.target as Node)) {
+        setSourceMenu(false);
+        setSourcePicker(null);
+      }
+    }
+    document.addEventListener("pointerdown", outside);
+    return () => document.removeEventListener("pointerdown", outside);
+  }, [sourceMenu, sourcePicker]);
   const log = useRef<HTMLDivElement>(null);
   const follow = useRef(true);
   const active = useRef("");
@@ -319,6 +341,7 @@ function Conversation({ data, prefix, session, expanded, stream, textStreaming, 
               if (event.type === "advice" && typeof event.text === "string" && event.text.length <= 4000) {
                 setLive(current => current?.id === input.id ? { ...current, text: event.text } : current);
               }
+              if (event.type === "recovering" && event.id === input.id) setLive({ id: input.id, task: input.text, text: "", recovering: true });
               if (event.type === "settled" && event.turn?.id === input.id) accepted = event.turn as Turn;
             }
           } else accepted = await response.json() as Turn;
@@ -333,6 +356,7 @@ function Conversation({ data, prefix, session, expanded, stream, textStreaming, 
       setUnsure(null);
       setDraft(current => current.trim() === input.text ? "" : current);
       const artifact = accepted.result?.artifact;
+      if (accepted.result?.effectState === "committed" && artifact?.kind === "revision.diff.v1") window.dispatchEvent(new Event("rooted:workspace-refresh"));
       if (artifact?.kind === "plan.v1") setPlanContext(current => current ? { id: accepted.id, title: artifact.plan.title } : current);
       await readThread(id);
     } catch (error) {
@@ -378,21 +402,21 @@ function Conversation({ data, prefix, session, expanded, stream, textStreaming, 
       if (removedFiles.current.has(item.id)) return;
       const name = item.file.name.slice(0, 135);
       const saved: string[] = [];
-      async function store(path: string, body: SourceInput | { id: string; name: string; bytes: string; rightsConfirmed: true; anchor?: unknown; videoAudio?: true }) {
+      async function store(path: string, body: SourceInput | { id: string; name: string; bytes: string; anchor?: unknown; videoAudio?: true }) {
         if (controller.signal.aborted || active.current !== id) return;
         await api<Source>(threadPath(id) + path, { method: "POST", csrf: session.csrfToken, body, key: body.id, signal: controller.signal });
         saved.push(body.id);
       }
-      if (typeof extracted === "string") await store(recording ? "/audio-sources" : "/images", { id: item.id, name, bytes: extracted, rightsConfirmed: true });
+      if (typeof extracted === "string") await store(recording ? "/audio-sources" : "/images", { id: item.id, name, bytes: extracted });
       else {
-        if (extracted.text) await store("/sources", { ...extracted.text, id: item.id, rightsConfirmed: true });
+        if (extracted.text) await store("/sources", { ...extracted.text, id: item.id });
         for (const [index, derived] of extracted.images.entries()) {
           const slot = (Number.parseInt(item.id.slice(-1), 16) ^ (index + 1)).toString(16);
           const label = derived.anchor.kind === "scanned_page" ? `page ${derived.anchor.page}` : `${(derived.anchor.atMs / 1000).toFixed(1)}s`;
-          await store("/images", { ...derived, id: item.id.slice(0, -1) + slot, name: `${name} · ${label}`, rightsConfirmed: true });
+          await store("/images", { ...derived, id: item.id.slice(0, -1) + slot, name: `${name} · ${label}` });
         }
         if (extracted.audio) await store("/audio-sources", {
-          id: item.id, name: `${name} · Audio track`, bytes: extracted.audio, rightsConfirmed: true, videoAudio: true,
+          id: item.id, name: `${name} · Audio track`, bytes: extracted.audio, videoAudio: true,
         });
         if (extracted.audioUnavailable) setError("I could read the video frames. The browser couldn’t extract a supported audio track. You can attach a short WAV clip or authorized transcript.");
       }
@@ -408,14 +432,13 @@ function Conversation({ data, prefix, session, expanded, stream, textStreaming, 
     }
   }
   function addFiles(list: FileList) {
-    if (!rights) { setError("Confirm permission to use the files before attaching them."); return; }
     if (loading || sending || pendingFile) return;
     const incoming = [...list];
     if (selected.length + incoming.length > 5) { setError("You can use up to five sources per message."); return; }
     setError("");
     for (const file of incoming) void attachment({ id: crypto.randomUUID(), file, state: "reading" });
   }
-  async function turnAction(turn: Pick<Turn, "id">, action: "confirm" | "cancel", digest?: string, sourceUseConfirmed = false) {
+  async function turnAction(turn: Pick<Turn, "id">, action: "confirm" | "cancel" | "dismiss", digest?: string, sourceUseConfirmed = false) {
     if (!thread) return;
     setError("");
     try {
@@ -427,7 +450,7 @@ function Conversation({ data, prefix, session, expanded, stream, textStreaming, 
     } catch (error) { setError(failureMessage(error)); }
   }
   async function attachNative(kind: "sermon" | "youtube", nativeId: string) {
-    if (!rights || selected.length >= 5 || !nativeId) return;
+    if (selected.length >= 5 || !nativeId) return;
     try {
       const id = await ensureThread();
       const existing = thread?.sources.find(source => source.kind === kind && source.nativeId === nativeId);
@@ -437,7 +460,7 @@ function Conversation({ data, prefix, session, expanded, stream, textStreaming, 
       }
       const { data: source } = await api<Source>(threadPath(id) + "/native-sources", {
         method: "POST", csrf: session.csrfToken,
-        body: { id: crypto.randomUUID(), kind, nativeId, rightsConfirmed: true },
+        body: { id: crypto.randomUUID(), kind, nativeId },
       });
       if (active.current !== id) return;
       setSelected(current => [...new Set([...current, source.id])].slice(0, 5));
@@ -445,18 +468,19 @@ function Conversation({ data, prefix, session, expanded, stream, textStreaming, 
     } catch (error) { setError(failureMessage(error)); }
   }
   async function attachWebsite() {
-    if (!rights || !webUrl.trim() || selected.length >= 5 || webPending) return;
+    if (!webUrl.trim() || selected.length >= 5 || webPending) return;
     setWebPending(true);
     setError("");
     try {
       const id = await ensureThread();
       const { data: source } = await api<Source>(threadPath(id) + "/website-sources", {
         method: "POST", csrf: session.csrfToken,
-        body: { id: crypto.randomUUID(), url: webUrl.trim(), rightsConfirmed: true },
+        body: { id: crypto.randomUUID(), url: webUrl.trim() },
       });
       if (active.current !== id) return;
       setSelected(current => [...current, source.id].slice(0, 5));
       setWebUrl("");
+      setSourcePicker(null);
       await readThread(id);
     } catch (error) { setError(failureMessage(error)); }
     finally { setWebPending(false); }
@@ -469,11 +493,11 @@ function Conversation({ data, prefix, session, expanded, stream, textStreaming, 
       await readThread(thread.id);
     } catch (error) { setError(failureMessage(error)); }
   }
-  async function retryTurn(turn: Turn) {
+  async function retryTurn(turn: Turn, regenerate = false) {
     if (!thread) return;
     try {
       const { data: input } = await api<TurnInput>(threadPath(thread.id) + `/turns/${turn.id}/retry-input`);
-      await send({ ...input, id: crypto.randomUUID(), retryOf: turn.id });
+      await send({ ...input, id: crypto.randomUUID(), ...(regenerate ? { regenerateOf: turn.id } : { retryOf: turn.id }) });
     } catch (error) { setError(failureMessage(error)); }
   }
   async function loadOlder() {
@@ -523,20 +547,23 @@ function Conversation({ data, prefix, session, expanded, stream, textStreaming, 
   const selectedStudy = data.content.find(study => study.id === studyId);
   if (!open) return <button ref={launcher} className="primary cwv2-launcher" type="button" onClick={() => setOpen(true)}>Study Co-Writer</button>;
   return <section className={`cwv2 ${expanded ? "cwv2-expanded" : "cwv2-panel"}`} aria-label="Study Co-Writer"
-    onKeyDown={event => { if (!expanded && event.key === "Escape" && !event.nativeEvent.isComposing) close(); }}>
+    onKeyDown={event => { if (event.key !== "Escape" || event.nativeEvent.isComposing) return;
+      if (sourceMenu || sourcePicker) { setSourceMenu(false); setSourcePicker(null); plus.current?.focus(); }
+      else if (!expanded) close(); }}>
     <header className="cwv2-header">
-      {expanded ? <h1>Study Co-Writer</h1> : <h2>Study Co-Writer</h2>}
+      <div>{expanded ? <h1>Study Co-Writer</h1> : <h2>Study Co-Writer</h2>}<small>{data.church.name}</small></div>
       <div className="actions">
-        <button type="button" aria-expanded={historyOpen} onClick={() => {
+        <button type="button" aria-label="History" title="Conversation history" className="cwv2-icon" aria-expanded={historyOpen} onClick={() => {
           setHistoryOpen(value => !value);
           if (!historyOpen) {
             void loadHistory().catch(error => setError(failureMessage(error)));
             void api<{ items: typeof legacy }>(prefix + "/legacy-workflows").then(result => setLegacy(result.data.items)).catch(() => undefined);
           }
-        }}>History</button>
-        <button type="button" onClick={reset} disabled={sending || loading || pendingFile}>New chat</button>
-        {expanded ? <Link href={`/studies?church=${data.church.id}${threadId ? "&thread=" + threadId : ""}`}>Study Studio</Link>
-          : <><Link href={`/cowriter?church=${data.church.id}${threadId ? "&thread=" + threadId : ""}`}>Expand</Link><button type="button" aria-label="Close Study Co-Writer" onClick={close}>×</button></>}
+        }}>&#8634;</button>
+        <button type="button" className="cwv2-icon" aria-label="New chat" title="New conversation" onClick={reset} disabled={sending || loading || pendingFile}>+</button>
+        {expanded ? <Link className="cwv2-icon" aria-label="Return to Study Studio" title="Return to Study Studio"
+          href={`/studies?church=${data.church.id}${threadId ? "&thread=" + threadId : ""}`}>&#8601;</Link>
+          : <><Link className="cwv2-icon" aria-label="Expand" title="Expand conversation" href={`/cowriter?church=${data.church.id}${threadId ? "&thread=" + threadId : ""}`}>&#8599;</Link><button type="button" className="cwv2-icon" title="Close" aria-label="Close Study Co-Writer" onClick={close}>×</button></>}
       </div>
     </header>
     {historyOpen && <nav className="cwv2-history" aria-label="Private conversation history">
@@ -569,8 +596,11 @@ function Conversation({ data, prefix, session, expanded, stream, textStreaming, 
           {workflow.plan?.days.length ? <ul>{workflow.plan.days.map(day => <li key={day.date}>{day.date} · {day.title}</li>)}</ul> : null}
         </section>}
         {thread?.turns.map(turn => <article key={turn.id} aria-label="Conversation turn">
-          <div className="cwv2-message cwv2-user"><strong>You</strong><p>{turn.text}</p></div>
-          {turn.result && <div className="cwv2-message"><strong>Study Co-Writer</strong><SafeText text={turn.result.text} />
+          <div className="cwv2-message cwv2-user"><strong className="sr-only">You</strong><p>{turn.text}</p></div>
+          {turn.result && <div className="cwv2-message"><strong className="cwv2-identity">Study Co-Writer</strong><SafeText text={turn.result.text} />
+            <button className="cwv2-action" type="button" onClick={() => void navigator.clipboard.writeText(turn.result!.text).catch(() => setError("I couldn’t copy the reply."))}>Copy</button>
+            {turn.result.status === "succeeded" && turn.result.effectState === "none" && !turn.result.artifact && turn.id === thread.turns.at(-1)?.id &&
+              <button className="cwv2-action" type="button" disabled={sending || Boolean(running)} onClick={() => void retryTurn(turn, true)}>Regenerate</button>}
             {turn.result.alternativeDates?.length ? <div className="actions" aria-label="Available dates">
               {turn.result.alternativeDates.map(date => <button key={date} type="button" onClick={() => {
                 setDraft(`Please preview moving the same study to ${date}.`); composer.current?.focus();
@@ -605,12 +635,16 @@ function Conversation({ data, prefix, session, expanded, stream, textStreaming, 
                 </div>}
               </section>;
             })()}
-            {turn.result.artifact?.kind === "revision.diff.v1" && <section aria-label="Proposed section revision">
+            {turn.result.artifact?.kind === "revision.diff.v1" && <section className="cwv2-artifact" aria-label="Proposed section revision">
               <h3>{turn.result.artifact.studyTitle} · {turn.result.artifact.section}</h3>
-              <details><summary>Current text</summary><p>{turn.result.artifact.before}</p></details>
-              <p>{turn.result.artifact.after}</p>
-              {!turn.result.artifact.receipt && turn.id === thread.turns.at(-1)?.id && <button type="button" className="primary"
-                onClick={() => { const artifact = turn.result?.artifact; if (artifact?.kind === "revision.diff.v1") void turnAction(turn, "confirm", artifact.digest); }}>Save section revision</button>}
+              <details><summary>Compare current and proposed text</summary><h4>Current text</h4><SafeText text={turn.result.artifact.before} /><h4>Proposed text</h4><SafeText text={turn.result.artifact.after} /></details>
+              <p>{turn.result.artifact.receipt ? "Saved as a private draft revision." : "This revision changes only the section shown above."}</p>
+              {!turn.result.artifact.receipt && turn.id === thread.turns.at(-1)?.id && <div className="actions">
+                <button type="button" className="primary"
+                  onClick={() => { const artifact = turn.result?.artifact; if (artifact?.kind === "revision.diff.v1") void turnAction(turn, "confirm", artifact.digest); }}>Apply revision</button>
+                <button type="button" onClick={() => { setDraft("Refine this proposal: "); composer.current?.focus(); }}>Refine</button>
+                <button type="button" onClick={() => void turnAction(turn, "dismiss")}>Dismiss</button>
+              </div>}
             </section>}
             {turn.result.artifact?.kind === "review.request.v1" && (() => {
               const artifact = turn.result.artifact;
@@ -664,7 +698,7 @@ function Conversation({ data, prefix, session, expanded, stream, textStreaming, 
           <article aria-label="Live assistant reply">
             {!thread?.turns.some(turn => turn.id === live.id) && <div className="cwv2-message cwv2-user"><p>{live.task}</p></div>}
             <div className="cwv2-message">
-              <small>Advisory reply in progress</small>
+              <small>{live.recovering && !live.text ? "Reconnecting to finish your reply" : "Study Co-Writer"}</small>
               {live.text && <SafeText text={live.text} />}
               <button type="button" onClick={() => void turnAction(live, "cancel")}>Cancel reply</button>
             </div>
@@ -691,60 +725,89 @@ function Conversation({ data, prefix, session, expanded, stream, textStreaming, 
               setFiles(current => current.filter(file => file.id !== item.id));
             }}>×</button></li>)}
         </ul>}
-        <details ref={contextMenu} onToggle={event => setSourceMenu(event.currentTarget.open)}><summary aria-label="Add context">＋ Add context</summary>
-          <label><input type="checkbox" checked={rights} onChange={event => setRights(event.target.checked)} /> I have permission to use these files in this private conversation{vision ? " and submit selected images for AI analysis" : ""}.</label>
-          <input ref={fileInput} type="file" hidden multiple accept={".txt,.md,.pdf,.docx,.pptx" + (vision ? ",.jpg,.jpeg,.png,.webp" : "") + (visualDerivatives ? ",.mp4,.webm" : "") + (audio ? ",.wav" : "")} onChange={event => {
-            if (event.currentTarget.files) addFiles(event.currentTarget.files);
-            event.currentTarget.value = "";
-          }} />
-          <button type="button" disabled={!rights || pendingFile} onClick={() => fileInput.current?.click()}>Attach files</button>
-          <label>Assigned study <select value={studyId} onChange={event => { setStudyId(event.target.value); setBlock(null); }}><option value="">No study selected</option>
-            {data.content.filter(study => data.slots.some(slot => slot.id === study.slotId && slot.assigneeIds.includes(session.user.id))).map(study =>
-              <option key={study.id} value={study.id}>{String(study.head?.payload.title ?? "Untitled study")}</option>)}</select></label>
-          {thread?.sources.filter(source => !selected.includes(source.id)).map(source => <button key={source.id} type="button" disabled={selected.length >= 5}
-            onClick={() => setSelected(current => [...current, source.id])}>Reuse {source.name}</button>)}
-          {nativeSources && <div>
-            <button type="button" onClick={() => void api<{ items: typeof sermons }>(prefix + "/reviewed-sermons")
-              .then(result => setSermons(result.data.items)).catch(error => setError(failureMessage(error)))}>Find reviewed sermons</button>
-            {sermons.length > 0 && <label>Reviewed sermon <select defaultValue="" disabled={!rights || selected.length >= 5}
-              onChange={event => { void attachNative("sermon", event.target.value); event.target.value = ""; }}>
-              <option value="">Choose a reviewed sermon</option>
-              {sermons.map(sermon => <option key={sermon.id} value={sermon.id}>{sermon.date} · {sermon.name}</option>)}
-            </select></label>}
-            {!videoOpen && <button type="button" onClick={() => setVideoOpen(true)}>Manage YouTube sources</button>}
-            {videoOpen && <VideoSourcePanel key={videoHint} initialUrl={videoHint} controller={video} csrf={session.csrfToken} open={videoOpen} onToggle={setVideoOpen}
-              selectionLimitReached={!rights || selected.length >= 5}
-              selectedIds={thread?.sources.filter(source => selected.includes(source.id)).map(source => source.nativeId ?? "")}
-              onSelect={(id, checked) => {
-                if (checked) void attachNative("youtube", id);
-                else setSelected(current => current.filter(sourceId => thread?.sources.find(source => source.id === sourceId)?.nativeId !== id));
-              }} />}
-          </div>}
-          {website && <div>
-            <label>Public text or Markdown link <input type="url" value={webUrl} maxLength={1500}
-              onChange={event => setWebUrl(event.target.value)} onKeyDown={event => {
-                if (event.key === "Enter" && !event.nativeEvent.isComposing) { event.preventDefault(); void attachWebsite(); }
-              }} /></label>
-            <button type="button" disabled={!rights || !webUrl.trim() || selected.length >= 5 || webPending}
-              onClick={() => void attachWebsite()}>{webPending ? "Checking link…" : "Attach text link"}</button>
-          </div>}
-          <p>Attach text, Markdown, PDF, Word or PowerPoint text{vision ? ", or up to two images per message" : ""}. For {vision ? "scans and recordings" : "images, scans and recordings"}, you can attach authorized notes.</p>
-          {visualDerivatives && <p>{ocr ? "Up to four scanned PDF pages can be read as text." : "Image-only PDFs can contribute up to two page images."} Short MP4 or WebM clips can contribute sampled, timestamped visual evidence. {audio ? "If your browser can read the audio track of a clip up to 90 seconds and 8 MB, it can also be transcribed." : "You can attach authorized video notes for spoken content."}</p>}
-          {audio && <p>Audio transcription accepts mono 16 kHz, 16-bit PCM WAV clips up to 90 seconds.</p>}
-        </details>
+        <input ref={fileInput} type="file" hidden multiple onChange={event => {
+          if (event.currentTarget.files) addFiles(event.currentTarget.files);
+          event.currentTarget.value = "";
+        }} />
         <label className="sr-only" htmlFor="cwv2-message">Message Study Co-Writer</label>
         <textarea id="cwv2-message" ref={composer} value={draft} maxLength={3000} onChange={event => setDraft(event.target.value)} placeholder="Message Study Co-Writer"
-          onKeyDown={event => { if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing && event.keyCode !== 229) {
+          onKeyDown={event => { if (event.key === "Enter" && !event.shiftKey && !matchMedia("(pointer: coarse)").matches && !event.nativeEvent.isComposing && event.keyCode !== 229) {
             event.preventDefault(); event.currentTarget.form?.requestSubmit();
           } }} />
-        <div className="actions">
+        <div className="cwv2-composer-actions">
+          <div ref={contextMenu} className="cwv2-source-anchor">
+            <button ref={plus} type="button" className="cwv2-icon" aria-label="Add attachments or context" title="Add attachments or context"
+              aria-expanded={sourceMenu || Boolean(sourcePicker)} onClick={() => {
+                setSourceMenu(value => !value && !sourcePicker);
+                setSourcePicker(null);
+              }}>+</button>
+            {sourceMenu && <div className="cwv2-popover" role="group" aria-label="Attachment options">
+              {[
+                ...(vision ? [{ label: "Photos and images", icon: "▧", accept: ".jpg,.jpeg,.png,.webp" }] : []),
+                { label: "Documents and files", icon: "▤", accept: ".txt,.md,.pdf,.docx,.pptx" },
+                ...(visualDerivatives ? [{ label: "Upload video", icon: "▷", accept: ".mp4,.webm" }] : []),
+                ...(audio ? [{ label: "Upload audio recording", icon: "♪", accept: ".wav" }] : []),
+              ].map(item => <button key={item.label} type="button" disabled={pendingFile || selected.length >= 5}
+                onClick={() => {
+                  setSourceMenu(false);
+                  if (fileInput.current) { fileInput.current.accept = item.accept; fileInput.current.click(); }
+                }}><span aria-hidden="true">{item.icon}</span>{item.label}</button>)}
+              {([
+                ...(nativeSources ? [["youtube", "▶", "Add YouTube link"], ["sermon", "♪", "Choose a reviewed sermon"]] : []),
+                ...(website ? [["website", "↗", "Add website link"]] : []),
+                ["study", "▤", "Reference a church study"], ["scripture", "✝", "Reference Scripture"],
+                ...(thread?.sources.some(source => !selected.includes(source.id)) ? [["reuse", "↻", "Reuse a conversation source"]] : []),
+              ] as [NonNullable<typeof sourcePicker>, string, string][]).map(([picker, icon, label]) =>
+                <button key={picker} type="button" onClick={() => {
+                  setSourceMenu(false); setSourcePicker(picker);
+                  if (picker === "sermon") void api<{ items: typeof sermons }>(prefix + "/reviewed-sermons")
+                    .then(result => setSermons(result.data.items)).catch(error => setError(failureMessage(error)));
+                }}><span aria-hidden="true">{icon}</span>{label}</button>)}
+            </div>}
+            {sourcePicker && <div className="cwv2-popover cwv2-picker">
+              {sourcePicker === "study" && <label>Church study <select autoFocus value={studyId} onChange={event => {
+                setStudyId(event.target.value); setBlock(null); setSourcePicker(null); composer.current?.focus();
+              }}><option value="">Choose a study</option>
+                {data.content.filter(study => data.slots.some(slot => slot.id === study.slotId && slot.assigneeIds.includes(session.user.id))).map(study =>
+                  <option key={study.id} value={study.id}>{String(study.head?.payload.title ?? "Untitled study")}</option>)}
+              </select></label>}
+              {sourcePicker === "scripture" && <><label>Scripture passage <input autoFocus value={scripture} placeholder="Psalm 23"
+                maxLength={100} onChange={event => setScripture(event.target.value)} onKeyDown={event => {
+                  if (event.key === "Enter") event.preventDefault();
+                }} /></label><button type="button" disabled={!scripture.trim()} onClick={() => {
+                  setDraft(current => [current, scripture.trim()].filter(Boolean).join(" ")); setScripture(""); setSourcePicker(null); composer.current?.focus();
+                }}>Add passage to message</button></>}
+              {sourcePicker === "reuse" && thread?.sources.filter(source => !selected.includes(source.id)).map(source =>
+                <button key={source.id} type="button" disabled={selected.length >= 5} onClick={() => {
+                  setSelected(current => [...current, source.id]); setSourcePicker(null);
+                }}>{source.name}</button>)}
+              {sourcePicker === "sermon" && <label>Reviewed sermon <select autoFocus defaultValue="" disabled={selected.length >= 5}
+                onChange={event => { void attachNative("sermon", event.target.value); setSourcePicker(null); }}>
+                <option value="">{sermons.length ? "Choose a reviewed sermon" : "No reviewed sermons available yet"}</option>
+                {sermons.map(sermon => <option key={sermon.id} value={sermon.id}>{sermon.date} · {sermon.name}</option>)}
+              </select></label>}
+              {videoOpen && <VideoSourcePanel key={videoHint} initialUrl={videoHint} controller={video} csrf={session.csrfToken} open
+                onToggle={value => { if (!value) setSourcePicker(null); }} selectionLimitReached={selected.length >= 5}
+                selectedIds={thread?.sources.filter(source => selected.includes(source.id)).map(source => source.nativeId ?? "")}
+                onSelect={(id, checked) => {
+                  if (checked) { void attachNative("youtube", id); setSourcePicker(null); }
+                  else setSelected(current => current.filter(sourceId => thread?.sources.find(source => source.id === sourceId)?.nativeId !== id));
+                }} />}
+              {sourcePicker === "website" && <><label>Public text or Markdown link <input autoFocus type="url" value={webUrl} maxLength={1500}
+                onChange={event => setWebUrl(event.target.value)} onKeyDown={event => {
+                  if (event.key === "Enter" && !event.nativeEvent.isComposing) { event.preventDefault(); void attachWebsite(); }
+                }} /></label><button type="button" disabled={!webUrl.trim() || selected.length >= 5 || webPending}
+                onClick={() => void attachWebsite()}>{webPending ? "Checking link…" : "Attach text link"}</button></>}
+            </div>}
+          </div>
           {suggestedVideo && <button type="button" onClick={() => {
-            setVideoHint(suggestedVideo);
-            setVideoOpen(true);
-            if (contextMenu.current) contextMenu.current.open = true;
-          }}>Use YouTube link in message</button>}
-          {unsure ? <button type="button" className="primary" onClick={() => void send(unsure)} disabled={sending}>Recover last send</button>
-            : <button type="submit" className="primary" disabled={!draft.trim() || Boolean(running) || sending || loading || pendingFile}>Send</button>}
+            setVideoHint(suggestedVideo); setSourceMenu(false); setSourcePicker("youtube");
+          }}>Use YouTube link</button>}
+          {unsure ? <button type="button" onClick={() => void send(unsure)} disabled={sending}>Recover last send</button>
+            : running || live ? <button type="button" className="cwv2-icon cwv2-send" aria-label="Stop reply" title="Stop reply"
+              onClick={() => void turnAction(running ?? live!, "cancel")}>■</button>
+            : <button type="submit" className="cwv2-icon cwv2-send" aria-label="Send" title="Send"
+              disabled={!draft.trim() || sending || loading || pendingFile}>↑</button>}
           {expanded && lastPlan?.kind === "plan.v1" && <button type="button" aria-pressed={preview} onClick={() => setPreview(value => !value)}>Plan preview</button>}
         </div>
       </form>

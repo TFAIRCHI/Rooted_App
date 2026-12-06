@@ -19,7 +19,7 @@ const proposalSchema = z.object({
 
 export type StudyEdit = z.infer<typeof proposalSchema>;
 
-const canRevise = new Set(['introduction', 'key_truth', 'reflection', 'discussion', 'application', 'prayer', 'resource']);
+const canRevise = new Set(['introduction', 'key_truth', 'reflection', 'discussion', 'application', 'prayer', 'resource', 'activity']);
 const schema = JSON.parse(JSON.stringify(z.toJSONSchema(proposalSchema, { target: 'draft-7' }), (key, value) =>
   ['$schema', 'minLength', 'maxLength', 'minimum', 'maxItems', 'pattern'].includes(key) ? undefined : value));
 
