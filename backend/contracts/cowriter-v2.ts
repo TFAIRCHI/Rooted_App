@@ -48,9 +48,13 @@ export const decision = z.discriminatedUnion('kind', [
 ]);
 export type TurnInput = z.infer<typeof turnInput>;
 export type SourceInput = z.infer<typeof sourceInput>;
+const videoTime = z.number().int().min(0).max(180_000);
 export const visualAnchor = z.discriminatedUnion('kind', [
   z.strictObject({ kind: z.literal('scanned_page'), page: z.number().int().min(1).max(20) }),
-  z.strictObject({ kind: z.literal('video_frame'), atMs: z.number().int().min(0).max(180_000) }),
+  z.strictObject({ kind: z.literal('video_frame'), atMs: videoTime,
+    sampleTimesMs: z.tuple([videoTime, videoTime, videoTime]).optional(),
+  }).refine(value => !value.sampleTimesMs || value.atMs === value.sampleTimesMs[0]
+    && value.sampleTimesMs[0] < value.sampleTimesMs[1] && value.sampleTimesMs[1] < value.sampleTimesMs[2]),
 ]);
 export type VisualAnchor = z.infer<typeof visualAnchor>;
 export type Plan = z.infer<typeof plan>;

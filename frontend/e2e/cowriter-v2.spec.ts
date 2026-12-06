@@ -92,6 +92,7 @@ test("conversation persists across compact, expanded and mobile Studio views", a
     const clip = await readFile("research/Product Experience Initiative 20261031/mockups/media/studio-workflow.webm");
     await page.locator("input[type=file]").setInputFiles({ name: "Clip.webm", mimeType: "video/webm", buffer: clip });
     await expect(page.getByRole("button", { name: /Remove Clip\.webm · \d+\.\ds from message/ })).toHaveCount(2);
+    await expect(page.getByText(/video frame samples at \d+\.\d, \d+\.\d, \d+\.\d seconds/)).toHaveCount(2);
   }
 
   const chunks = await page.evaluate(async () => {
@@ -169,6 +170,7 @@ test("a synthetic MP4 supplies visual frames and aligned audio evidence through 
   await page.goto("/api/v1/auth/login?persona=contributor");
   await page.waitForURL(url => !url.pathname.startsWith("/api/"));
   await page.goto(`/cowriter?church=${church}`);
+  await page.getByRole("button", { name: "New chat" }).click();
   await page.getByText("＋ Add context", { exact: true }).click();
   await page.getByRole("checkbox", { name: /permission to use/ }).check();
   const clip = await readFile("frontend/e2e/fixtures/cowriter-synthetic-clip.mp4");

@@ -729,7 +729,7 @@ function Conversation({ data, prefix, session, expanded, stream, textStreaming, 
               onClick={() => void attachWebsite()}>{webPending ? "Checking link…" : "Attach text link"}</button>
           </div>}
           <p>Attach text, Markdown, PDF, Word or PowerPoint text{vision ? ", or up to two images per message" : ""}. For {vision ? "scans and recordings" : "images, scans and recordings"}, you can attach authorized notes.</p>
-          {visualDerivatives && <p>{ocr ? "Up to four scanned PDF pages can be read as text." : "Image-only PDFs can contribute up to two page images."} Short MP4 or WebM clips can contribute two timestamped stills. {audio ? "If your browser can read the audio track of a clip up to 90 seconds and 8 MB, it can also be transcribed." : "You can attach authorized video notes for spoken content."}</p>}
+          {visualDerivatives && <p>{ocr ? "Up to four scanned PDF pages can be read as text." : "Image-only PDFs can contribute up to two page images."} Short MP4 or WebM clips can contribute sampled, timestamped visual evidence. {audio ? "If your browser can read the audio track of a clip up to 90 seconds and 8 MB, it can also be transcribed." : "You can attach authorized video notes for spoken content."}</p>}
           {audio && <p>Audio transcription accepts mono 16 kHz, 16-bit PCM WAV clips up to 90 seconds.</p>}
         </details>
         <label className="sr-only" htmlFor="cwv2-message">Message Study Co-Writer</label>

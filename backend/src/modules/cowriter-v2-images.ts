@@ -27,7 +27,10 @@ export function imageAvailable(source: ImageSource) {
 }
 export function visualLocation(source: ImageSource) {
   if (source.anchor?.kind === 'scanned_page') return `Scanned page ${source.anchor.page} – ${source.ocr?.status === 'ready' ? 'OCR text' : 'visual reading'}`;
-  if (source.anchor?.kind === 'video_frame') return `Contributor-supplied video frame at ${(source.anchor.atMs / 1000).toFixed(1)} seconds – visual only`;
+  if (source.anchor?.kind === 'video_frame') {
+    const times = (source.anchor.sampleTimesMs ?? [source.anchor.atMs]).map(ms => (ms / 1000).toFixed(1));
+    return `Contributor-supplied video frame${times.length > 1 ? ' samples' : ''} at ${times.join(', ')} seconds – visual only`;
+  }
   return 'Submitted image';
 }
 export function imageStatus(source: ImageSource) {

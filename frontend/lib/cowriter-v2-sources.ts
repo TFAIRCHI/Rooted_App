@@ -174,17 +174,39 @@ export async function extractVideoFrames(file: File, signal: AbortSignal, includ
     if (!Number.isFinite(video.duration) || video.duration <= 0 || video.duration > 180) {
       throw new Error("Use a clip under three minutes with a readable duration.");
     }
-    const canvas = thumbnail(video.videoWidth, video.videoHeight);
+    const storyboard = video.duration >= 8;
+    const sampleGroups = storyboard ? [[0.08, 0.25, 0.42], [0.58, 0.75, 0.92]] : [[0.25], [0.75]];
+    const frame = thumbnail(video.videoWidth, video.videoHeight, storyboard ? 420 : 768);
+    const canvas = document.createElement("canvas");
+    const labelHeight = storyboard ? 20 : 0;
+    canvas.width = frame.width;
+    const rowHeight = frame.height + labelHeight;
+    canvas.height = rowHeight * (storyboard ? 3 : 1);
     const context = canvas.getContext("2d");
     if (!context) throw new Error("This browser cannot capture the video frames.");
     const images: ImageDerivative[] = [];
-    for (const at of [video.duration * 0.25, video.duration * 0.75]) {
-      const sought = wait("seeked");
-      video.currentTime = at;
-      await sought;
-      context.drawImage(video, 0, 0, canvas.width, canvas.height);
+    for (const group of sampleGroups) {
+      const timestamps: number[] = [];
+      for (const [index, fraction] of group.entries()) {
+        const sought = wait("seeked");
+        video.currentTime = video.duration * fraction;
+        await sought;
+        const atMs = Math.round(video.currentTime * 1000);
+        timestamps.push(atMs);
+        const top = rowHeight * index;
+        context.drawImage(video, 0, top, frame.width, frame.height);
+        if (storyboard) {
+          context.fillStyle = "#171717";
+          context.fillRect(0, top + frame.height, frame.width, labelHeight);
+          context.fillStyle = "white";
+          context.font = "bold 15px sans-serif";
+          context.fillText(`${(atMs / 1000).toFixed(1)}s`, 6, top + frame.height + 15);
+        }
+      }
+      const [first, second, third] = timestamps;
       images.push({ bytes: canvas.toDataURL("image/jpeg", 0.86).split(",")[1]!,
-        anchor: { kind: "video_frame", atMs: Math.round(video.currentTime * 1000) } });
+        anchor: { kind: "video_frame", atMs: first!,
+          ...(second !== undefined && third !== undefined ? { sampleTimesMs: [first!, second, third] } : {}) } });
     }
     if (!includeAudio) return { images };
     const audio = await videoAudio(file, video.duration, signal);

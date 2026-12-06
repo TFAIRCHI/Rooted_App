@@ -9,6 +9,7 @@ import { relevantExcerpts } from '../../src/modules/cowriter-v2-source-retrieval
 import { converse } from '../../src/modules/cowriter-v2-orchestrator.js';
 import { ApiError } from '../../src/api/errors.js';
 import { readScannedPage } from '../../src/integrations/cowriter-ocr.js';
+import { visualAnchor } from '../../contracts/cowriter-v2.js';
 
 test('provider SSE preserves split bytes, line endings, partial JSON and the final receipt', async () => {
   const deltas = ['{"kind":"respond","text":"Try a **quiet minute**. ', 'Pause and pray. ', 'I saved it. More text."}'];
@@ -52,6 +53,31 @@ test('an unavailable action yields a bounded safe alternative with no saved effe
   assert.match(result.result.text, /draft a note/);
   assert.equal(dispatches, 1);
   assert.equal(rounds, 2);
+});
+
+test('two grounded reads leave room for one pure plan proposal in the final model response', async () => {
+  const tools = ['scripture.resolve', 'study.search', 'plan.propose'];
+  const observed: string[] = [];
+  const result = await converse(async input => {
+    const name = tools[observed.length]!;
+    if (name === 'plan.propose') assert.match(JSON.stringify(input.context), /finalPlanProposals/);
+    return { text: JSON.stringify({ kind: 'capability', name, input: {} }), usage: { inputTokens: 2, outputTokens: 2 } };
+  }, { task: 'Build on those two sources', history: [], context: {}, sourceCitations: [] }, async name => {
+    observed.push(name);
+    if (name !== 'plan.propose') return { facts: { grounded: true } };
+    return { facts: null, artifact: { visible: { kind: 'plan.v1', plan: {
+      title: 'Study plan', audience: 'Adults', days: [{ date: '2026-12-07', title: 'Prayer', objective: 'Reflect', discussion: 'What helps?', references: [] }],
+    } } } };
+  });
+  assert.deepEqual(observed, tools);
+  assert.equal(result.result.effectState, 'staged');
+  assert.equal(result.usage.calls, 3);
+});
+
+test('visual timeline accepts ordered anchors and preserves existing single-frame inputs', () => {
+  assert.ok(visualAnchor.safeParse({ kind: 'video_frame', atMs: 500 }).success);
+  assert.ok(visualAnchor.safeParse({ kind: 'video_frame', atMs: 500, sampleTimesMs: [500, 900, 1300] }).success);
+  assert.equal(visualAnchor.safeParse({ kind: 'video_frame', atMs: 500, sampleTimesMs: [500, 1300, 900] }).success, false);
 });
 
 test('OCR reads lines and marks uncertain text as partial', async () => {
