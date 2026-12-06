@@ -35,9 +35,6 @@ import { conversationOcrEndpoint, readScannedPage } from '../integrations/cowrit
 import { canonical, hash } from '../modules/revisions.js';
 import { applyCowriterAction } from './cowriter-actions.js';
 import { demand } from './errors.js';
-import { previewOwners as cowriterPreviewOwners } from '../infrastructure/cowriter-preview.js';
-
-export { cowriterPreviewOwners };
 
 const prefix = '/v1/churches/:churchId/cowriter-v2';
 const uuid = z.uuid();
@@ -168,20 +165,10 @@ function sourceDto(row: { id: string; manifest: { kind: string; name: string; pa
 
 export function cowriterV2Routes(app: FastifyInstance, database: Database, settings: ReturnType<typeof config>, model: DecisionModel = conversationalModel,
   workflowRuntime: WorkflowRuntime = studyWorkflowConfig, audioRuntime: () => ConversationTranscriber | undefined = conversationTranscriber) {
-  const churches = new Set((process.env.STUDY_COWRITER_V2_CHURCHES ?? '').split(',').map(id => id.trim()));
-  const protectedPreview = settings.production || process.env.STUDY_COWRITER_V2_OWNER_PREVIEW === 'true';
-  const owners = cowriterPreviewOwners(process.env.ROOTED_PREVIEW_ADMIN_USER_IDS);
   const activeGenerations = new Map<string, AbortController>();
   const activeAudio = new Set<symbol>();
   const activeOcr = new Set<symbol>();
-  const textStreaming = () => process.env.STUDY_COWRITER_V2_TEXT_STREAM === 'true';
-  const expiryDays = z.coerce.number().int().min(1).max(30).parse(
-    process.env.STUDY_COWRITER_V2_ENABLED === 'true' ? process.env.STUDY_COWRITER_V2_RETENTION_DAYS ?? 30 : 30,
-  );
-  function enabled(churchId: string, userId: string) {
-    return process.env.STUDY_COWRITER_V2_ENABLED === 'true' && churches.has(churchId)
-      && (!protectedPreview || (process.env.STUDY_COWRITER_V2_OWNER_PREVIEW === 'true' && owners.has(userId)));
-  }
+  const expiryDays = z.coerce.number().int().min(1).max(30).parse(process.env.STUDY_COWRITER_V2_RETENTION_DAYS ?? 30);
   async function context(request: FastifyRequest, write = false) {
     const params = z.object({ churchId: uuid, id: uuid.optional(), turnId: uuid.optional(), sourceId: uuid.optional() }).parse(request.params);
     const session = await authenticate(database, request);
@@ -197,7 +184,6 @@ export function cowriterV2Routes(app: FastifyInstance, database: Database, setti
       demand(grant.rowCount, 403, 'permission_changed', 'Your workspace permissions changed.');
       member.capabilities = grant.rows[0].capabilities;
       await client.query("SELECT set_config('app.permissions',$1,true)", [JSON.stringify(member.capabilities)]);
-      demand(enabled(ctx.churchId, member.userId), 404, 'cowriter_unavailable', 'Conversation preview is unavailable for this workspace.');
       return callback(client, member, [ctx.churchId, member.userId, ctx.id ?? '']);
     }, ctx.session);
   }
@@ -208,11 +194,11 @@ export function cowriterV2Routes(app: FastifyInstance, database: Database, setti
   app.get(prefix + '/status', async request => {
     const ctx = await context(request);
     return database.transaction(ctx.churchId, ctx.session.userId, async (client, member) => {
-      if (!enabled(ctx.churchId, member.userId) || !member.capabilities.includes('workspace:read') || !member.capabilities.includes('ai:use')) return { enabled: false };
+      if (!member.capabilities.includes('workspace:read') || !member.capabilities.includes('ai:use')) return { enabled: false };
       const { rows: [schema] } = await client.query(`SELECT to_regclass('cowriter_v2_threads') IS NOT NULL
         AND to_regclass('cowriter_v2_turns') IS NOT NULL AND to_regclass('cowriter_v2_sources') IS NOT NULL
         AND to_regclass('cowriter_v2_events') IS NOT NULL AS ready`);
-      return { enabled: schema.ready, stream: process.env.STUDY_COWRITER_V2_SSE === 'true', textStreaming: textStreaming(), protectedPreview,
+      return { enabled: schema.ready, stream: true, textStreaming: true,
         visualDerivatives: visualDerivativesEnabled(), ocr: visualDerivativesEnabled() && Boolean(conversationOcrEndpoint()), audio: Boolean(audioRuntime()),
         nativeSources: nativeSourcesEnabled(), vision: visionEnabled(), website: websiteHosts().length > 0 };
     }, ctx.session);
@@ -619,8 +605,7 @@ export function cowriterV2Routes(app: FastifyInstance, database: Database, setti
         groupIds: new Set(inherited.flatMap(row => row.result?.groupIds ?? [])),
         modelContext: { ...facts, selectedStudy: study && { id: study.id, title: study.title, revision: study.revisionId, date: study.localDate },
           earlierPlans: earlierPlans.map(item => ({ id: item.id, title: item.plan.title, days: item.plan.days.map(day => ({ date: day.date, title: day.title })) })),
-          selectedSection, capabilities: capabilityMenu(member).filter(entry => (!protectedPreview || !/^(review\.|publication\.)/.test(entry.name))
-            && (entry.name !== 'video.clip_propose' || videoClips.length > 0)),
+          selectedSection, capabilities: capabilityMenu(member).filter(entry => entry.name !== 'video.clip_propose' || videoClips.length > 0),
           videoCandidates: videoClips.map(({ sourceId, candidateId, title, summary, startSeconds, endSeconds }) =>
             ({ sourceId, candidateId, title, summary: summary.slice(0, 200), startSeconds, endSeconds })), untrustedSources: sourceContext },
         sourceCitations: sourceContext.filter(source => source.excerpts.length).map(source => ({ kind: 'source' as const, label: source.name, locator: source.excerpts.map(part => part.location).join(', ') })),
@@ -631,7 +616,7 @@ export function cowriterV2Routes(app: FastifyInstance, database: Database, setti
     const generationKey = JSON.stringify([ctx.churchId, ctx.session.userId, ctx.id, input.id]);
     const controller = new AbortController();
     activeGenerations.set(generationKey, controller);
-    const wantsStream = textStreaming() && request.headers.accept === 'text/event-stream';
+    const wantsStream = request.headers.accept === 'text/event-stream';
     const stream = wantsStream ? new PassThrough() : undefined;
     function emit(event: unknown) {
       if (stream && !stream.destroyed && !stream.writableEnded) {
@@ -678,7 +663,6 @@ export function cowriterV2Routes(app: FastifyInstance, database: Database, setti
       await lockThread(client, scope);
       const active = (await client.query(`SELECT 1 FROM cowriter_v2_turns WHERE ${inThread} AND id=$4 AND state='running'`, [...scope, input.id])).rowCount;
       demand(active, 409, 'turn_canceled', 'The message is no longer active.');
-      demand(!protectedPreview || !/^(review\.|publication\.)/.test(name), 409, 'preview_effect_restricted', 'Review requests and publication are disabled in this evaluation preview.');
       const observation = await runCapability({ client, churchId: scope[0], member, studyId: input.studyId, blockId: input.blockId,
         previousPlan: admission.previousPlan, earlierPlans: admission.earlierPlans, batchSources: admission.batchSources, timeZone: admission.timeZone, videoClips: admission.videoClips }, name, value);
       for (const id of observation.studyIds ?? []) admission.studyIds.add(id);
@@ -751,8 +735,6 @@ export function cowriterV2Routes(app: FastifyInstance, database: Database, setti
       const action = proposal?.action;
       demand(row?.result && artifact && 'digest' in artifact && action && artifact.digest === digest,
         404, 'proposal_unavailable', 'This proposal is unavailable.');
-      demand(!protectedPreview || !['review', 'publication'].includes(action.kind),
-        409, 'preview_effect_restricted', 'Review requests and publication are disabled in this evaluation preview.');
       let targetAllowed = action.kind === 'batch';
       for (const id of row.result.studyIds) {
         const [study] = await scopedStudies({ client, churchId: scope[0], member }, { id });
@@ -899,7 +881,6 @@ export function cowriterV2Routes(app: FastifyInstance, database: Database, setti
     return { events: await readEvents(request, after) };
   });
   app.get(thread + '/stream', async (request, reply) => {
-    demand(process.env.STUDY_COWRITER_V2_SSE === 'true', 404, 'stream_unavailable', 'Use conversation polling.');
     const { after } = z.object({ after: cursor.default(0) }).parse(request.query);
     const initial = await readEvents(request, after);
     const abort = new AbortController();

@@ -9,7 +9,7 @@ import { api, apiResponse, ApiError, type Session } from "../lib/api";
 import type { WorkspaceData } from "../lib/types";
 import { extractConversationFile, extractVideoFrames } from "../lib/cowriter-v2-sources";
 import { useVideoSources } from "../lib/video-sources";
-import { GuidedStudyCowriter } from "./guided-study-cowriter";
+import type { WorkflowSummary } from "../../backend/contracts/study-workflow";
 import { VideoSourcePanel } from "./video-source-panel";
 import { StudyVideoPlayer } from "./study-video-player";
 
@@ -19,7 +19,7 @@ type Thread = { id: string; turns: Turn[]; sources: Source[]; selectedSourceIds:
 type HistoryItem = { id: string; createdAt: string; updatedAt: string };
 type HistoryPage = { items: HistoryItem[]; more: boolean };
 type PendingFile = { id: string; file: File; state: "reading" | "failed"; error?: string };
-type EntryStatus = { enabled: boolean; stream?: boolean; textStreaming?: boolean; protectedPreview?: boolean; nativeSources?: boolean; vision?: boolean; visualDerivatives?: boolean; ocr?: boolean; audio?: boolean; website?: boolean };
+type EntryStatus = { enabled: boolean; stream?: boolean; textStreaming?: boolean; nativeSources?: boolean; vision?: boolean; visualDerivatives?: boolean; ocr?: boolean; audio?: boolean; website?: boolean };
 
 function youtubeLink(text: string) {
   return text.match(/https:\/\/(?:youtu\.be\/[\w-]{11}|(?:www\.|m\.)?youtube\.com\/(?:watch\?v=|shorts\/)[\w-]{11})(?![\w-])/i)?.[0] ?? "";
@@ -43,34 +43,43 @@ function failureMessage(error: unknown) {
 
 export function CowriterEntry({ data, session, expanded }: { data: WorkspaceData; session: Session; expanded: boolean }) {
   const [status, setStatus] = useState<EntryStatus | null>(null);
-  const legacy = useSearchParams()?.get("cowriterLegacy") === "1";
   const canUseAi = session.churches.some(church => church.id === data.church.id && church.capabilities.includes("ai:use"));
   const prefix = `/churches/${data.church.id}/cowriter-v2`;
   useEffect(() => {
-    if (!canUseAi || legacy) return;
+    if (!canUseAi) return;
     let active = true;
     void api<EntryStatus>(prefix + "/status")
       .then(result => { if (active) setStatus(result.data); })
       .catch(() => { if (active) setStatus({ enabled: false }); });
     return () => { active = false; };
-  }, [canUseAi, legacy, prefix]);
-  if (canUseAi && !legacy && !status) return expanded ? <p role="status">Opening Study Co-Writer…</p> : null;
-  if (canUseAi && status?.enabled && !legacy && (!status.protectedPreview || expanded)) return <Conversation data={data} prefix={prefix} session={session} expanded={expanded}
-    stream={Boolean(status.stream)} textStreaming={Boolean(status.textStreaming)} protectedPreview={Boolean(status.protectedPreview)}
+  }, [canUseAi, prefix]);
+  if (canUseAi && !status) return expanded ? <p role="status">Opening Study Co-Writer…</p> : null;
+  if (canUseAi && status?.enabled) return <Conversation data={data} prefix={prefix} session={session} expanded={expanded}
+    stream={Boolean(status.stream)} textStreaming={Boolean(status.textStreaming)}
     nativeSources={Boolean(status.nativeSources)} vision={Boolean(status.vision)} visualDerivatives={Boolean(status.visualDerivatives)}
     ocr={Boolean(status.ocr)} audio={Boolean(status.audio)} website={Boolean(status.website)} />;
-  if (expanded) return <section className="card"><h1>Study Co-Writer</h1><p>Open Study Studio to use the Co-Writer available to your workspace.</p>
+  if (expanded) return <section className="card"><h1>Study Co-Writer</h1><p>The Co-Writer is unavailable for this workspace.</p>
     <Link href={`/studies?church=${data.church.id}`}>Open Study Studio</Link></section>;
-  return <GuidedStudyCowriter data={data} session={session} />;
+  return null;
 }
 
-function Conversation({ data, prefix, session, expanded, stream, textStreaming, protectedPreview, nativeSources, vision, visualDerivatives, ocr, audio, website }: {
-  data: WorkspaceData; prefix: string; session: Session; expanded: boolean; stream: boolean; textStreaming: boolean; protectedPreview: boolean; nativeSources: boolean; vision: boolean; visualDerivatives: boolean; ocr: boolean; audio: boolean; website: boolean;
+function Conversation({ data, prefix, session, expanded, stream, textStreaming, nativeSources, vision, visualDerivatives, ocr, audio, website }: {
+  data: WorkspaceData; prefix: string; session: Session; expanded: boolean; stream: boolean; textStreaming: boolean; nativeSources: boolean; vision: boolean; visualDerivatives: boolean; ocr: boolean; audio: boolean; website: boolean;
 }) {
   const [open, setOpen] = useState(expanded);
   const [thread, setThread] = useState<Thread | null>(null);
   const [threads, setThreads] = useState<HistoryPage>({ items: [], more: false });
   const [legacy, setLegacy] = useState<{ id: string; title: string | null; updatedAt: string }[]>([]);
+  const workflowId = useSearchParams()?.get("workflow");
+  const [workflow, setWorkflow] = useState<WorkflowSummary | null>(null);
+  useEffect(() => {
+    if (!workflowId || !/^[\da-f-]{36}$/i.test(workflowId)) return;
+    let active = true;
+    void api<WorkflowSummary>(`/churches/${data.church.id}/study-workflows/${workflowId}`)
+      .then(({ data }) => { if (active) setWorkflow(data); })
+      .catch(() => { if (active) setWorkflow(null); });
+    return () => { active = false; };
+  }, [data.church.id, workflowId]);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [sending, setSending] = useState(false);
@@ -200,7 +209,7 @@ function Conversation({ data, prefix, session, expanded, stream, textStreaming, 
     function handoff(event: Event) {
       const detail = (event as CustomEvent<{ task?: string; selectedStudyId?: string; workflow?: { id: string } }>).detail;
       if (detail?.workflow) {
-        router.push(`/studies?church=${data.church.id}&cowriterLegacy=1&workflow=${detail.workflow.id}`);
+        router.push(`/cowriter?church=${data.church.id}&workflow=${detail.workflow.id}`);
         return;
       }
       if (detail?.task) setDraft(detail.task);
@@ -537,9 +546,8 @@ function Conversation({ data, prefix, session, expanded, stream, textStreaming, 
       {threads.more && <button type="button" onClick={() => void loadHistory(threads.items.at(-1)).catch(error => setError(failureMessage(error)))}>Older conversations</button>}
       {thread && (!deleteReview ? <button type="button" onClick={() => setDeleteReview(true)}>Delete this conversation</button>
         : <p>Delete this private conversation and its sources? <button type="button" onClick={() => void deleteThread()} disabled={pendingFile}>Confirm deletion</button> <button type="button" onClick={() => setDeleteReview(false)}>Keep conversation</button></p>)}
-      <p><Link href={`/studies?church=${data.church.id}&cowriterLegacy=1`}>Open earlier Co-Writer workflows</Link></p>
-      {legacy.length > 0 && <ul>{legacy.map(item => <li key={item.id}><Link href={`/studies?church=${data.church.id}&cowriterLegacy=1&workflow=${item.id}`}>
-        {item.title ?? new Date(item.updatedAt).toLocaleString()}</Link></li>)}</ul>}
+      {legacy.length > 0 && <><h3>Earlier study workflows</h3><ul>{legacy.map(item => <li key={item.id}><Link href={`/cowriter?church=${data.church.id}&workflow=${item.id}`}>
+        {item.title ?? new Date(item.updatedAt).toLocaleString()}</Link></li>)}</ul></>}
     </nav>}
     <div className="cwv2-body"><div className="cwv2-conversation">
       <div aria-label="Conversation" ref={log} className="cwv2-log" onScroll={() => {
@@ -553,7 +561,13 @@ function Conversation({ data, prefix, session, expanded, stream, textStreaming, 
           <p>Explore Scripture, think through a teaching idea, or develop a study plan.</p>
           <div className="actions">{["Help me explore a passage", "Let’s plan a week of studies"].map(text =>
             <button type="button" key={text} onClick={() => { setDraft(text); composer.current?.focus(); }}>{text}</button>)}</div></section>}
-        {protectedPreview && <p>Owner evaluation preview. Use synthetic studies and sources.</p>}
+        {workflow && workflow.id === workflowId && <section aria-label="Saved study workflow">
+          <h3>{workflow.plan?.theme ?? "Saved study workflow"}</h3>
+          {workflow.mapping.length ? <ul>{workflow.mapping.map(study => <li key={study.slotId}>
+            <Link href={`/studies?church=${data.church.id}&slot=${study.slotId}`}>Open {study.date} in Study Studio</Link>
+          </li>)}</ul> : <p>This workflow has no saved studies yet.</p>}
+          {workflow.plan?.days.length ? <ul>{workflow.plan.days.map(day => <li key={day.date}>{day.date} · {day.title}</li>)}</ul> : null}
+        </section>}
         {thread?.turns.map(turn => <article key={turn.id} aria-label="Conversation turn">
           <div className="cwv2-message cwv2-user"><strong>You</strong><p>{turn.text}</p></div>
           {turn.result && <div className="cwv2-message"><strong>Study Co-Writer</strong><SafeText text={turn.result.text} />
@@ -587,7 +601,7 @@ function Conversation({ data, prefix, session, expanded, stream, textStreaming, 
                     <button type="button" onClick={() => void batchAction(turn, "cancel")}>Cancel draft generation</button>}
                   {artifact.progress?.canRetry &&
                     <button type="button" onClick={() => void batchAction(turn, "retry")}>Retry eligible drafts</button>}
-                  <Link href={`/studies?church=${data.church.id}&cowriterLegacy=1&workflow=${artifact.receipt.workflowId}`}>Open workflow</Link>
+                  <Link href={`/cowriter?church=${data.church.id}&workflow=${artifact.receipt.workflowId}`}>Open workflow</Link>
                 </div>}
               </section>;
             })()}

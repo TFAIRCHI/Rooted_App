@@ -6,8 +6,6 @@ import { collectResponsesStream } from '../../src/integrations/responses-stream.
 import { CowriterAdapter } from '../../src/integrations/cowriter.js';
 import { inspectPcmWav } from '../../src/modules/cowriter-v2-audio.js';
 import { relevantExcerpts } from '../../src/modules/cowriter-v2-source-retrieval.js';
-import { cowriterPreviewOwners } from '../../src/api/cowriter-v2-routes.js';
-import { previewRoute } from '../../src/infrastructure/cowriter-preview.js';
 import { converse } from '../../src/modules/cowriter-v2-orchestrator.js';
 import { ApiError } from '../../src/api/errors.js';
 import { readScannedPage } from '../../src/integrations/cowriter-ocr.js';
@@ -36,21 +34,6 @@ test('provider SSE preserves split bytes, line endings, partial JSON and the fin
 
   const truncated = new Response('data: {"type":"response');
   await assert.rejects(async () => { for await (const _event of sseData(truncated.body!)) { /* No complete frame. */ } }, /Incomplete/);
-});
-
-test('explicit owner preview uses the established canonical Entra grant only', () => {
-  const subject = 'entra:10000000-0000-4000-8000-000000000001:10000000-0000-4000-8000-000000000002';
-  assert.deepEqual([...cowriterPreviewOwners(JSON.stringify([subject]))], [subject]);
-  for (const value of [undefined, subject, '["admin"]', JSON.stringify([subject, 1])]) assert.equal(cowriterPreviewOwners(value).size, 0);
-});
-
-test('isolated preview route policy admits private conversation and denies delivery and generic writes', () => {
-  assert.equal(previewRoute('/v1/auth/callback', 'GET'), 'public');
-  assert.equal(previewRoute('/v1/churches/:churchId/workspace', 'GET'), 'owner');
-  assert.equal(previewRoute('/v1/churches/:churchId/cowriter-v2/threads/:id/turns', 'POST'), 'owner');
-  for (const route of ['sms/intents', 'email-invitations', 'studies/:id/publish', 'study-workflows', 'workspace']) {
-    assert.equal(previewRoute('/v1/churches/:churchId/' + route, 'POST'), 'denied');
-  }
 });
 
 test('an unavailable action yields a bounded safe alternative with no saved effect', async () => {

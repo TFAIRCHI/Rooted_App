@@ -1,4 +1,3 @@
-import { ManagedIdentityCredential } from '@azure/identity';
 import { OpenAIResponsesAdapter, type OpenAIConfig, type AIRequest } from './ai.js';
 import { IntegrationError, hasDisallowedControls } from './errors.js';
 import { object, providerJson } from './http.js';
@@ -19,19 +18,9 @@ export function cowriterConfig(env: NodeJS.ProcessEnv = process.env): OpenAIConf
   const deployment = env.AZURE_OPENAI_ROUTINE_DEPLOYMENT ?? env.AZURE_OPENAI_DEPLOYMENT;
   if (!deployment || !/^[a-zA-Z0-9][a-zA-Z0-9._-]{0,99}$/.test(deployment)) throw new IntegrationError('AZURE_CONFIGURATION', 'Configure an approved Azure deployment on the server', 503);
   const config = { provider: 'azure' as const, baseUrl: azureBaseUrl(env.AZURE_OPENAI_ENDPOINT ?? ''), model: deployment, timeoutMs: 45_000 };
-  if (env.ROOTED_ISOLATED_COWRITER_PREVIEW === 'true') {
-    return { ...config, fetch: async (url, init) => {
-      const token = await previewCredential.getToken('https://cognitiveservices.azure.com/.default', { abortSignal: init?.signal ?? undefined });
-      const headers = new Headers(init?.headers);
-      headers.delete('api-key');
-      headers.set('Authorization', `Bearer ${token.token}`);
-      return fetch(url, { ...init, headers, redirect: 'error' });
-    } };
-  }
   if (!env.AZURE_OPENAI_API_KEY) throw new IntegrationError('AZURE_CONFIGURATION', 'Configure an approved Azure API key on the server', 503);
   return { ...config, apiKey: env.AZURE_OPENAI_API_KEY };
 }
-const previewCredential = new ManagedIdentityCredential();
 
 export function transcriptText(text: string): string {
   if (!text.trim() || Buffer.byteLength(text, 'utf8') > 6 * 1024 * 1024 || hasDisallowedControls(text) || text.includes('\uFFFD') || text.includes('\u007f')) throw new IntegrationError('INVALID_TRANSCRIPT', 'Use nonempty UTF-8 text up to 6 MB without binary/control characters', 422);

@@ -58,6 +58,9 @@ DO $$ DECLARE name text; BEGIN
     EXECUTE format('ALTER TABLE %I ENABLE ROW LEVEL SECURITY',name);
     EXECUTE format('ALTER TABLE %I FORCE ROW LEVEL SECURITY',name);
     EXECUTE format('CREATE POLICY private_contributor ON %I USING (church_id=nullif(current_setting(''app.church_id'',true),'''')::uuid AND actor_id=current_setting(''app.user_id'',true))',name);
+    -- The dedicated schema owner runs the audited SECURITY DEFINER privacy and
+    -- retention routines even on managed PostgreSQL, where it cannot bypass RLS.
+    EXECUTE format('CREATE POLICY schema_owner_maintenance ON %I TO %I USING (true) WITH CHECK (true)',name,current_user);
   END LOOP;
 END $$;
 

@@ -6,7 +6,7 @@ import multipart from '@fastify/multipart';
 import { ZodError } from 'zod';
 import { Database } from './infrastructure/database.js';
 import { config } from './infrastructure/config.js';
-import { authenticate, authRoutes } from './auth/routes.js';
+import { authRoutes } from './auth/routes.js';
 import { coreRoutes } from './api/core-routes.js';
 import { registerProviderRoutes } from './api/provider-routes.js';
 import { communityRoutes } from './api/community-routes.js';
@@ -29,24 +29,16 @@ import { studyAudioRoutes } from './api/study-audio-routes.js';
 import { videoSourceRoutes, type VideoSourceRuntime } from './api/video-source-routes.js';
 import { videoUsePolicyRoutes } from './api/video-use-policy-routes.js';
 import type { WorkflowRuntime } from './modules/study-workflows.js';
-import { assertPreviewEnvironment, isolatedCowriterPreview, previewRoute, requirePreviewOwner } from './infrastructure/cowriter-preview.js';
-import { demand } from './api/errors.js';
 
 export interface AppOptions { database?: Database; settings?: ReturnType<typeof config>; clock?: () => Date; videoSourcesRuntime?: VideoSourceRuntime; workflowRuntime?: WorkflowRuntime; cowriterV2Model?: DecisionModel; cowriterV2Audio?: () => ConversationTranscriber | undefined }
 
 export async function buildApp(options: AppOptions = {}) {
   const settings = options.settings ?? config();
-  assertPreviewEnvironment(settings.production);
   const database = options.database ?? new Database(settings.databaseUrl);
   await database.assertRuntime();
   const app = Fastify({logger:{level:process.env.LOG_LEVEL ?? 'warn',redact:['req.headers.authorization','req.headers.cookie','res.headers.set-cookie','body']},bodyLimit:6*1024*1024});
   await app.register(cookie);
   await app.register(multipart, { limits: { files: 1, fileSize: 5_000_000, parts: 2 } });
-  if (isolatedCowriterPreview()) app.addHook('preHandler', async request => {
-    const access = previewRoute(request.routeOptions.url ?? '', request.method);
-    demand(access !== 'denied', 404, 'preview_route_unavailable', 'That destination is unavailable in the evaluation preview.');
-    if (access === 'owner') requirePreviewOwner((await authenticate(database, request)).userId);
-  });
   app.addHook('onSend',async (_request,reply,payload) => {
     const eventStream=String(reply.getHeader('Content-Type')).startsWith('text/event-stream');
     reply.header('Cache-Control',eventStream?'no-store, no-transform':'no-store');

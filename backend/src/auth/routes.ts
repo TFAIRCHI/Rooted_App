@@ -10,7 +10,6 @@ import { safeContinuation } from './continuation.js';
 import { verificationDiagnostic } from './verification-diagnostic.js';
 import { verifyIdentityToken } from './verify-identity-token.js';
 import { identitySubject, MEMBER_COOKIE_SECONDS, PRIVILEGED_SESSION_SECONDS, requireMfa, type Session } from './session.js';
-import { isolatedCowriterPreview, requirePreviewOwner } from '../infrastructure/cowriter-preview.js';
 export type { Session } from './session.js';
 
 const digest = (input: string) => createHash('sha256').update(input).digest('hex');
@@ -137,10 +136,6 @@ export async function authRoutes(app: FastifyInstance, database: Database, setti
       const now = Date.now()/1000;
       demand(typeof authenticatedAt === 'number' && Number.isFinite(authenticatedAt) && authenticatedAt <= now + 60 && authenticatedAt + PRIVILEGED_SESSION_SECONDS > now,403,'mfa_required','Sign in again to verify contributor access');
       mfaUntil = new Date(Math.min(authenticatedAt,now)*1000 + PRIVILEGED_SESSION_SECONDS*1000);
-    }
-    if (isolatedCowriterPreview()) {
-      requirePreviewOwner(userId);
-      demand(contributor && mfaUntil, 403, 'mfa_required', 'Sign in with contributor verification to use the evaluation preview.');
     }
     if (flow.prior_user_id) {
       demand(request.cookies.gather_session && digest(request.cookies.gather_session) === flow.prior_session_hash,401,'identity_session_changed','Your reading session changed; start contributor sign-in again');

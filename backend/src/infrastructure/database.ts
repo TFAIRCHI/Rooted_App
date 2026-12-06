@@ -1,7 +1,6 @@
 import pg, { type PoolClient } from 'pg';
 import { ApiError } from '../api/errors.js';
 import type { Session } from '../auth/session.js';
-import { isolatedCowriterPreview, previewDatabase, previewRole } from './cowriter-preview.js';
 
 export interface Membership { userId: string; capabilities: string[] }
 
@@ -14,15 +13,9 @@ export class Database {
   }
 
   async assertRuntime() {
-    const result = await this.pool.query('SELECT rolname, rolsuper, rolbypassrls, rolcreatedb, rolcreaterole, current_database() AS database FROM pg_roles WHERE rolname = current_user');
+    const result = await this.pool.query('SELECT rolname, rolsuper, rolbypassrls FROM pg_roles WHERE rolname = current_user');
     const role = result.rows[0];
-    const preview = isolatedCowriterPreview();
-    if (role.rolsuper || role.rolbypassrls || role.rolcreatedb || role.rolcreaterole
-      || role.rolname !== (preview ? previewRole : 'gather_runtime') || preview && role.database !== previewDatabase) throw new Error('Unsafe runtime database role or target');
-    if (preview) {
-      const membership = await this.pool.query('SELECT 1 FROM pg_auth_members WHERE member=(SELECT oid FROM pg_roles WHERE rolname=current_user)');
-      if (membership.rowCount) throw new Error('Preview database role must have no inherited or settable cluster roles');
-    }
+    if (role.rolsuper || role.rolbypassrls || role.rolname !== 'gather_runtime') throw new Error('Unsafe runtime database role');
     const owned = await this.pool.query("SELECT 1 FROM pg_tables WHERE schemaname='public' AND tableowner=current_user LIMIT 1");
     if (owned.rowCount) throw new Error('Runtime cannot own application tables');
     await this.assertSchema();

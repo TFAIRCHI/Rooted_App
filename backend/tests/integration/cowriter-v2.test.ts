@@ -117,7 +117,6 @@ test('canonical Co-Writer on restricted PostgreSQL', async t => {
     return { text: JSON.stringify(reply), usage: { inputTokens: 64, outputTokens: 32 } };
   };
   const flags = {
-    STUDY_COWRITER_V2_ENABLED: 'true', STUDY_COWRITER_V2_CHURCHES: graceId, STUDY_COWRITER_V2_SSE: 'true',
     STUDY_COWRITER_V2_BATCH_ENABLED: 'true', STUDY_COWRITER_V2_VISION_ENABLED: 'true', STUDY_COWRITER_V2_NATIVE_SOURCES: 'true',
     STUDY_COWRITER_V2_REVIEW_ENABLED: 'true', STUDY_COWRITER_V2_GROUPS_ENABLED: 'true',
     STUDY_COWRITER_V2_PUBLICATION_ENABLED: 'true',
@@ -446,37 +445,15 @@ test('canonical Co-Writer on restricted PostgreSQL', async t => {
   assert.match(audioReply.json().result?.citations[0]?.locator ?? '', /no cue timestamps/, audioReply.body);
   assert.equal(audioCalls, 1);
 
-  const owner = `entra:${randomUUID()}:${randomUUID()}`;
-  const ownerToken = randomUUID();
-  const ownerHash = createHash('sha256').update(ownerToken).digest('hex');
-  await admin.query(`INSERT INTO memberships(church_id,user_id,display_name,capabilities)
-    SELECT church_id,$3,'Synthetic preview owner',capabilities FROM memberships WHERE church_id=$1 AND user_id=$2`, [graceId, actor, owner]);
-  await admin.query(`INSERT INTO auth_sessions(token_hash,user_id,display_name,csrf_token,expires_at,mfa_verified_until)
-    VALUES($1,$2,'Synthetic owner','fixture-csrf',now()+interval '1 hour',now()+interval '1 hour')`, [ownerHash, owner]);
-  await admin.query(`UPDATE auth_sessions SET mfa_verified_until=now()+interval '1 hour' WHERE user_id=$1`, [approver]);
-  const previewFlags = { STUDY_COWRITER_V2_OWNER_PREVIEW: 'true', ROOTED_PREVIEW_ADMIN_USER_IDS: JSON.stringify([owner]) };
-  const priorPreviewFlags = Object.fromEntries(Object.keys(previewFlags).map(key => [key, process.env[key]]));
-  Object.assign(process.env, previewFlags);
-  const previewApp = await buildApp({ database, settings: { ...config(), production: true }, cowriterV2Model: model });
+  await admin.query("UPDATE auth_sessions SET mfa_verified_until=now()+interval '1 hour' WHERE user_id=$1", [actor]);
+  const productionApp = await buildApp({ database, settings: { ...config(), production: true }, cowriterV2Model: model });
   try {
-    const status = (token: string, church = graceId) => previewApp.inject({
-      method: 'GET', url: `/v1/churches/${church}/cowriter-v2/status`, headers: { cookie: `gather_session=${token}` },
+    const status = (church = graceId) => productionApp.inject({
+      method: 'GET', url: `/v1/churches/${church}/cowriter-v2/status`, headers: { cookie: `gather_session=${tokens[actor]}` },
     });
-    const approverToken = tokens[approver];
-    assert.ok(approverToken);
-    assert.equal((await status(ownerToken)).json().protectedPreview, true);
-    assert.equal((await status(approverToken)).json().enabled, false);
-    assert.equal((await status(ownerToken, riversideId)).statusCode, 404);
-    await admin.query(`UPDATE auth_sessions SET mfa_verified_until=now()-interval '1 minute' WHERE token_hash=$1`, [ownerHash]);
-    assert.equal((await status(ownerToken)).json().code, 'mfa_required');
-  } finally {
-    await previewApp.close();
-    for (const [key, value] of Object.entries(priorPreviewFlags)) {
-      if (value === undefined) delete process.env[key];
-      else process.env[key] = value;
-    }
-  }
-
-  process.env.STUDY_COWRITER_V2_ENABLED = 'false';
-  assert.equal((await call('GET', prefix + '/status')).json().enabled, false);
+    assert.equal((await status()).json().enabled, true);
+    assert.equal((await status(riversideId)).statusCode, 404);
+    await admin.query("UPDATE auth_sessions SET mfa_verified_until=now()-interval '1 minute' WHERE user_id=$1", [actor]);
+    assert.equal((await status()).json().code, 'mfa_required');
+  } finally { await productionApp.close(); }
 });

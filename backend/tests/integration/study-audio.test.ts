@@ -113,9 +113,12 @@ test('published audio is generated once, budgeted, range-readable, isolated and 
       assert.equal((await app.inject({url:path+'?part=1'})).statusCode,404);
       assert.equal((await app.inject({url:path+'?part=0'})).statusCode,200);
       assert.equal((await app.inject({url:path+'?part=2'})).statusCode,200);
-      assert.match(synthesized[1],/Before the video/);
-      assert.doesNotMatch(synthesized[1],/After the video/);
-      assert.match(synthesized[2],/After the video/);
+      const before = synthesized[1];
+      const after = synthesized[2];
+      assert.ok(before && after);
+      assert.match(before,/Before the video/);
+      assert.doesNotMatch(before,/After the video/);
+      assert.match(after,/After the video/);
       assert.equal((await app.inject({url:path+'?part=2'})).statusCode,200);
       assert.equal(calls,3);
     }

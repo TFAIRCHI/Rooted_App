@@ -6,11 +6,8 @@ import { runProviderWork } from '../api/provider-routes.js';
 import { runStudyWorkflows } from '../modules/study-workflows.js';
 import { runStudyImageTasks, runStudyImageBlobCleanup } from '../modules/study-image-tasks.js';
 import {runVideoSourceWork} from './video-source-worker.js';
-import { assertPreviewEnvironment, isolatedCowriterPreview } from '../infrastructure/cowriter-preview.js';
 
 const settings=config();
-assertPreviewEnvironment(settings.production);
-const preview=isolatedCowriterPreview();
 const database=new Database(settings.databaseUrl);
 await database.assertRuntime();
 let stopping=false;
@@ -29,13 +26,11 @@ while(!stopping) {
       const { rows: [schema] } = await database.pool.query("SELECT to_regprocedure('cowriter_v2_expire()') AS available");
       if (schema.available) await database.pool.query('SELECT cowriter_v2_expire()');
     }
-    if (!preview) {
-      await runLocalWork(database);
-      await runProviderWork(database,settings);
-      await runStudyImageBlobCleanup(database);
-      await runStudyImageTasks(database);
-    }
+    await runLocalWork(database);
+    await runProviderWork(database,settings);
     await runStudyWorkflows(database);
+    await runStudyImageBlobCleanup(database);
+    await runStudyImageTasks(database);
   }catch(error){console.error('Worker iteration failed',error instanceof Error?error.name:'unknown');}
   await setTimeout(1000);
 }
