@@ -101,9 +101,9 @@ test('canonical Co-Writer on restricted PostgreSQL', async t => {
     if (input.task === 'Edit this section') {
       if (!context.observations.length) reply = { kind: 'capability', name: 'study.get', input: {} };
       else {
-        const { sections } = context.observations[0]!.facts as { sections: { index: number; selected: boolean }[] };
+        const { sections } = context.observations[0]!.facts as { sections: { title: string }[] };
         reply = { kind: 'capability', name: 'study.revision_propose', input: {
-          revisionId: context.base.selectedStudy?.revision, section: sections.find(section => section.selected)?.index,
+          revisionId: context.base.selectedStudy?.revision, section: sections.find(section => /reflection/i.test(section.title))?.title,
           text: 'What makes honest prayer difficult this week?',
         } };
       }
@@ -340,7 +340,7 @@ test('canonical Co-Writer on restricted PostgreSQL', async t => {
   assert.equal(conflictLookup.json().result?.status, 'clarification_required', conflictLookup.body);
   const dateLookup = await call('POST', batchThread + '/turns', { id: randomUUID(), text: 'Review the draft on January 18' });
   assert.equal(dateLookup.json().result?.status, 'succeeded', dateLookup.body);
-  const edit = await call('POST', batchThread + '/turns', { id: randomUUID(), text: 'Edit this section', studyId: work.contentId, blockId: section.id });
+  const edit = await call('POST', batchThread + '/turns', { id: randomUUID(), text: 'Edit this section' });
   const diff = edit.json().result?.artifact;
   assert.equal(diff?.kind, 'revision.diff.v1', edit.body);
   assert.equal(diff.before, section.text);

@@ -119,6 +119,15 @@ test("conversation persists across compact, expanded and mobile Studio views", a
   await expect(page.getByText("For young adults, invite each person", { exact: false })).toBeVisible();
   const polling = page.waitForResponse(response => response.url().includes("/events?after=") && response.ok());
   await polling;
+  await page.setViewportSize({ width: 768, height: 1024 });
+  await page.getByRole("button", { name: "Add attachments or context" }).click();
+  const tabletMenu = page.getByRole("group", { name: "Attachment options" });
+  await expect(tabletMenu).toBeVisible();
+  const tablet = await tabletMenu.boundingBox();
+  expect(tablet!.x).toBeGreaterThanOrEqual(0);
+  expect(tablet!.x + tablet!.width).toBeLessThanOrEqual(768);
+  await page.screenshot({ path: info.outputPath("cowriter-v2-tablet.png") });
+  await page.keyboard.press("Escape");
   await page.setViewportSize({ width: 390, height: 844 });
   await page.getByRole("region", { name: "Study Co-Writer", exact: true }).getByRole("link", { name: "Return to Study Studio", exact: true }).click();
   await page.getByRole("button", { name: "Study Co-Writer", exact: true }).click();
