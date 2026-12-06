@@ -241,14 +241,15 @@ export function cowriterV2Routes(app: FastifyInstance, database: Database, setti
   });
   app.post(prefix + '/threads', async (request, reply) => {
     const ctx = await context(request, true);
-    return authorized(ctx, async (client, _member, scope) => {
+    const created = await authorized(ctx, async (client, _member, scope) => {
       await client.query('SELECT pg_advisory_xact_lock(hashtextextended($1,0))', [`cowriter-v2-threads:${scope[0]}:${scope[1]}`]);
       const { rows: [count] } = await client.query(`SELECT count(*)::integer AS total FROM cowriter_v2_threads WHERE ${identity} AND expires_at>now()`, scope.slice(0, 2));
       demand(count.total < 40, 429, 'thread_limit', 'Delete an older conversation before starting another.');
       const id = randomUUID();
       await client.query("INSERT INTO cowriter_v2_threads(church_id,actor_id,id,expires_at) VALUES($1,$2,$3,now()+$4*interval '1 day')", [scope[0], scope[1], id, expiryDays]);
-      return reply.code(201).send({ id });
+      return { id };
     });
+    return reply.code(201).send(created);
   });
   app.get(thread, async request => {
     const ctx = await context(request);
