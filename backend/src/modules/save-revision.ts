@@ -55,6 +55,11 @@ export async function saveRevision(client: PoolClient, aggregate: AggregateRow, 
   const approvalId = aggregate.kind==='content' ? input.planApprovalId ?? old.plan_approval_id : null;
   const calendar = input.calendar ?? old.calendar;
   const revisionId = await insertRevision(client,{churchId:aggregate.church_id,aggregateId:aggregate.id,kind:aggregate.kind,number:old.number+1,authorId:member.userId,payload,calendar,planApprovalId:approvalId,planHash:old.plan_hash,sourceSnapshot:input.sourceSnapshot});
+  if ('image' in payload && payload.image && payload.image.assetId !== contentPayloadSchema.parse(old.payload).image?.assetId) {
+    await client.query("UPDATE study_image_assets SET status='attached' WHERE church_id=$1 AND id=$2 AND content_id=$3",
+      [aggregate.church_id, payload.image.assetId, aggregate.id]);
+    await audit(client, aggregate.church_id, member.userId, 'study_image.attached', payload.image.assetId, { contentId: aggregate.id, revisionId });
+  }
   if('distribution' in payload&&payload.distribution?.mode==='groups')for(const groupId of payload.distribution.groupIds){
     await client.query('INSERT INTO ministry_group_studies(church_id,group_id,content_id,assigned_by) VALUES($1,$2,$3,$4) ON CONFLICT DO NOTHING',[aggregate.church_id,groupId,aggregate.id,member.userId]);
   }

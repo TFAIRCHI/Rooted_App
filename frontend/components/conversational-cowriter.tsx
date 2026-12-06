@@ -545,6 +545,7 @@ function Conversation({ data, prefix, session, expanded, stream, textStreaming, 
     } catch (error) { setError(failureMessage(error)); }
   }
   const selectedStudy = data.content.find(study => study.id === studyId);
+  const latestReviewable = thread?.turns.findLast(turn => turn.state === "completed" || turn.state === "running");
   if (!open) return <button ref={launcher} className="primary cwv2-launcher" type="button" onClick={() => setOpen(true)}>Study Co-Writer</button>;
   return <section className={`cwv2 ${expanded ? "cwv2-expanded" : "cwv2-panel"}`} aria-label="Study Co-Writer"
     onKeyDown={event => { if (event.key !== "Escape" || event.nativeEvent.isComposing) return;
@@ -637,15 +638,33 @@ function Conversation({ data, prefix, session, expanded, stream, textStreaming, 
             })()}
             {turn.result.artifact?.kind === "revision.diff.v1" && <section className="cwv2-artifact" aria-label="Proposed section revision">
               <h3>{turn.result.artifact.studyTitle} · {turn.result.artifact.section}</h3>
-              <details><summary>Compare current and proposed text</summary><h4>Current text</h4><SafeText text={turn.result.artifact.before} /><h4>Proposed text</h4><SafeText text={turn.result.artifact.after} /></details>
-              <p>{turn.result.artifact.receipt ? "Saved as a private draft revision." : "This revision changes only the section shown above."}</p>
-              {!turn.result.artifact.receipt && turn.id === thread.turns.at(-1)?.id && <div className="actions">
+              {turn.result.artifact.changes ? <>
+                <ul>{turn.result.artifact.changes.map((change, index) => <li key={index}>
+                  <details><summary>{change.label}</summary>
+                    {change.before !== undefined && <><h4>Before</h4><SafeText text={change.before} /></>}
+                    {change.after !== undefined && <><h4>After</h4><SafeText text={change.after} /></>}
+                  </details>
+                </li>)}</ul>
+                {turn.result.artifact.baseRevisionId && <details><summary>Base revision</summary><code>{turn.result.artifact.baseRevisionId}</code></details>}
+              </> : <details><summary>Compare current and proposed text</summary><h4>Current text</h4><SafeText text={turn.result.artifact.before} /><h4>Proposed text</h4><SafeText text={turn.result.artifact.after} /></details>}
+              <p>{turn.result.artifact.receipt ? "Saved as a private draft revision." : turn.result.artifact.changes ? "Apply these changes together as one private revision." : "This revision changes only the section shown above."}</p>
+              {!turn.result.artifact.receipt && turn.id === latestReviewable?.id && <div className="actions">
                 <button type="button" className="primary"
                   onClick={() => { const artifact = turn.result?.artifact; if (artifact?.kind === "revision.diff.v1") void turnAction(turn, "confirm", artifact.digest); }}>Apply revision</button>
                 <button type="button" onClick={() => { setDraft("Refine this proposal: "); composer.current?.focus(); }}>Refine</button>
                 <button type="button" onClick={() => void turnAction(turn, "dismiss")}>Dismiss</button>
               </div>}
             </section>}
+            {turn.result.artifact?.kind === "image.task.v1" && (() => {
+              const artifact = turn.result.artifact;
+              return <section className="cwv2-artifact" aria-label="Study image request">
+                <h3>{artifact.studyTitle} · Image candidate</h3>
+                <SafeText text={artifact.prompt} />
+                {artifact.receipt ? <Link href={`/studies?church=${data.church.id}&slot=${artifact.slotId}`}>Follow image progress in Study Studio</Link>
+                  : turn.id === thread.turns.at(-1)?.id && <button type="button" className="primary"
+                    onClick={() => void turnAction(turn, "confirm", artifact.digest)}>Generate private image</button>}
+              </section>;
+            })()}
             {turn.result.artifact?.kind === "review.request.v1" && (() => {
               const artifact = turn.result.artifact;
               return <section aria-label="Review request">

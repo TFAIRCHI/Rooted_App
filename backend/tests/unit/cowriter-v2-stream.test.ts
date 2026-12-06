@@ -11,6 +11,52 @@ import { ApiError } from '../../src/api/errors.js';
 import { IntegrationError } from '../../src/integrations/errors.js';
 import { readScannedPage } from '../../src/integrations/cowriter-ocr.js';
 import { visualAnchor } from '../../contracts/cowriter-v2.js';
+import { z } from 'zod';
+import { capabilityRegistry } from '../../src/modules/intelligence-capabilities.js';
+
+test('a domain registers a typed authorized capability and can expand discovery without orchestrator changes', async () => {
+  const registry = capabilityRegistry<{ capabilities: string[] }, { member: { capabilities: string[] } }, { facts: { total: number } }>(
+    z.object({ facts: z.object({ total: z.number().int() }) }),
+  );
+  registry.register('test-domain', 'synthetic.count', {
+    description: 'Count a bounded synthetic list.', effect: 'read', confirmation: 'none',
+    input: z.object({ values: z.array(z.string()).max(2) }),
+    run: async (_scope, input) => ({ facts: { total: input.values.length } }),
+  }, { permissions: ['test:read'] });
+  const member = { capabilities: ['test:read'] };
+  assert.equal(registry.menu({ capabilities: [] }).length, 0);
+  await assert.rejects(registry.execute({ member: { capabilities: [] } }, 'synthetic.count', { values: [] }), { code: 'capability_restricted' });
+  await assert.rejects(registry.execute({ member }, 'synthetic.count', { values: [1] }), { code: 'capability_input' });
+  let round = 0;
+  const result = await converse(async input => {
+    const context = input.context as { observations: { facts: unknown }[] };
+    const decision = [() => ({ kind: 'discover', domain: 'test-domain' }),
+      () => ({ kind: 'capability', name: 'synthetic.count', input: { values: ['one'] } }),
+      () => {
+        assert.deepEqual(context.observations[0]?.facts, { total: 1 });
+        return { kind: 'respond', text: 'The list has one item.' };
+      }][round++]!();
+    return { text: JSON.stringify(decision), usage: { inputTokens: 1, outputTokens: 1 } };
+  }, { task: 'Count this list', context: {}, history: [], sourceCitations: [], catalog: registry.menu(member) },
+  (name, input) => registry.execute({ member }, name, input));
+  assert.equal(result.result.status, 'succeeded');
+  assert.deepEqual(result.usage.discovered, ['test-domain']);
+  assert.deepEqual(result.usage.selected, [{ name: 'synthetic.count', outcome: 'read' }]);
+});
+
+test('budget exhaustion retains verified discovery without re-running an operation', async () => {
+  const result = await converse(async () => ({
+    text: '{"kind":"capability","name":"synthetic.read","input":{}}', usage: { inputTokens: 1, outputTokens: 1 },
+  }), { task: 'Review the data', context: {}, history: [], sourceCitations: [],
+    catalog: [{ name: 'synthetic.read', nameForPeople: 'Read', description: 'Read safe data', domain: 'example', version: 1,
+      effect: 'read', confirmation: 'none' }], domains: ['example'] },
+  async () => ({ facts: { count: 3 } }));
+  assert.equal(result.result.status, 'recoverable_failure');
+  assert.equal(result.result.effectState, 'none');
+  assert.match(result.result.text, /Retry this message/);
+  assert.equal(result.usage.selected?.length, 2);
+  assert.deepEqual(result.usage.offered?.at(-1), []);
+});
 
 test('an interrupted provider reply is retried inside the original turn', async () => {
   let calls = 0;

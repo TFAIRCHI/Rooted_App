@@ -46,6 +46,8 @@ export const decision = z.discriminatedUnion('kind', [
   z.strictObject({ kind: z.literal('respond'), text: z.string().trim().min(1).max(4000) }),
   z.strictObject({ kind: z.literal('clarify'), text: z.string().trim().min(1).max(500) }),
   z.strictObject({ kind: z.literal('capability'), name: z.string().max(60), input: z.unknown() }),
+  z.strictObject({ kind: z.literal('discover'), domain: z.string().min(1).max(60) }),
+  z.strictObject({ kind: z.literal('unsupported'), alternative: z.string().trim().max(400).optional() }),
 ]);
 export type TurnInput = z.infer<typeof turnInput>;
 export type SourceInput = z.infer<typeof sourceInput>;
@@ -71,7 +73,9 @@ export type Artifact = DraftBatch | { kind: 'plan.v1'; plan: Plan; basedOn?: str
   { kind: 'publication.proposal.v1'; digest: string; mode: 'now' | 'schedule'; studyTitle: string; revisionId: string; audience: string; localDate: string; localTime: string; timeZone: string; expiresAt: string; receipt?: { publicationId?: string; scheduleId?: string; dueAt?: string } } |
   { kind: 'group.assignment.v1'; digest: string; studyTitle: string; groupName: string; revisionId: string; expiresAt: string; receipt?: { groupId: string; contentId: string } } |
   { kind: 'review.request.v1'; digest: string; studyTitle: string; revisionId: string; approverName: string; note: string; expiresAt: string; receipt?: { requestId: string; revisionId: string } } |
-  { kind: 'revision.diff.v1'; digest: string; studyTitle: string; section: string; before: string; after: string; expiresAt: string; receipt?: { revisionId: string } } |
+  { kind: 'revision.diff.v1'; digest: string; studyTitle: string; section: string; before: string; after: string; expiresAt: string;
+    baseRevisionId?: string; changes?: { label: string; before?: string; after?: string }[]; receipt?: { revisionId: string } } |
+  { kind: 'image.task.v1'; digest: string; studyTitle: string; slotId: string; prompt: string; expiresAt: string; receipt?: { taskId: string } } |
   { kind: 'calendar.proposal.v1'; digest: string; from: string; to: string; localTime: string; timeZone: string; expiresAt: string; receipt?: { slotId: string; etag: string } };
 export type TurnResult = {
   status: 'succeeded' | 'clarification_required' | 'confirmation_required' | 'unsupported' | 'conflict' | 'recoverable_failure' | 'partial';

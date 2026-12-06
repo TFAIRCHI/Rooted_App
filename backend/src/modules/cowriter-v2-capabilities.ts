@@ -8,6 +8,11 @@ import { resolveKjv } from '../integrations/kjv.js';
 import { etagFor, loadAggregate, requireEditor } from './editorial.js';
 import type { StudyContent } from './cowriter-video-evidence.js';
 import { conversationalSections, replaceConversationalSection, studyTitleSection } from './cowriter-v2-revision.js';
+import { prepareStructure, structuralInput } from './cowriter-v2-structural.js';
+import { validateVideoRevision } from './study-video-segments.js';
+import { listVideoSources, studyVideoSource } from './video-sources.js';
+import { studyImageQueueEnabled } from '../integrations/study-images.js';
+import { studyImageStorageConfig } from '../integrations/study-image-storage.js';
 import { stageBatch, type BatchAction, type BatchSource } from './cowriter-v2-batch.js';
 import { workflowPermission, profileSnapshot } from './study-workflows.js';
 import { manageableGroups } from './study-group-assignment.js';
@@ -15,8 +20,10 @@ import { resolveCivilTime } from '../integrations/time.js';
 import { nativeSourcesEnabled, reviewedSermons, storedNativeSource, type ConversationClip, type NativeVersion } from './cowriter-v2-native-sources.js';
 import { relevantExcerpts } from './cowriter-v2-source-retrieval.js';
 import { checkConversationDate } from './cowriter-v2-calendar.js';
+import { capabilityRegistry } from './intelligence-capabilities.js';
 
-export type RevisionAction = { kind: 'revision'; contentId: string; baseRevisionId: string; blockId: string; index: number; title: string; text: string };
+export type RevisionAction = { kind: 'revision'; contentId: string; baseRevisionId: string; blockId: string; index: number; title: string; text: string }
+  | { kind: 'structural_revision'; contentId: string; baseRevisionId: string; payload: StudyContent };
 type MoveAction = Extract<CowriterAction, {kind: 'move'}> & { contentId: string; baseRevisionId: string };
 type ReviewAction = { kind: 'review'; contentId: string; baseRevisionId: string; etag: string; approverId: string; approverName: string; note: string };
 type GroupAction = { kind: 'group'; contentId: string; baseRevisionId: string; groupId: string; groupVersion: number; groupName: string };
@@ -24,7 +31,8 @@ type PublicationAction = {
   kind: 'publication'; contentId: string; baseRevisionId: string; approvalId: string; etag: string;
   mode: 'now' | 'schedule'; localDate: string; localTime: string; timeZone: string;
 };
-export type StoredArtifact = { visible: Artifact; action?: MoveAction | RevisionAction | ReviewAction | GroupAction | PublicationAction | BatchAction };
+type ImageAction = { kind: 'image_generation'; contentId: string; baseRevisionId: string; prompt: string };
+export type StoredArtifact = { visible: Artifact; action?: MoveAction | RevisionAction | ReviewAction | GroupAction | PublicationAction | BatchAction | ImageAction };
 type Scope = {
   client: PoolClient;
   churchId: string;
@@ -66,7 +74,7 @@ type ScopedStudy = {
   id: string; revisionId: string; slotId: string; localDate: string; localTime: string;
   timeZone: string; etag: string; title: string; status: string; references: string[]; excerpt: string;
 };
-export async function scopedStudies(scope: Scope, filters: { text?: string; title?: string; status?: string; id?: string; date?: string; passage?: string; from?: string; to?: string; editedOn?: string; group?: string; latestPublished?: boolean } = {}) {
+export async function scopedStudies(scope: Scope, filters: { text?: string; title?: string; status?: string; id?: string; date?: string; passage?: string; from?: string; to?: string; editedOn?: string; group?: string; audience?: string; latestPublished?: boolean } = {}) {
   const { client, churchId, member } = scope;
   const chapterOnly = filters.passage && /\s\d{1,3}$/.test(filters.passage);
   const passage = filters.passage ? resolveKjv(chapterOnly ? filters.passage + ':1' : filters.passage) : null;
@@ -101,10 +109,11 @@ export async function scopedStudies(scope: Scope, filters: { text?: string; titl
       AND ($13::text IS NULL OR EXISTS (SELECT 1 FROM ministry_groups g WHERE g.church_id=a.church_id
         AND strpos(lower(g.name),lower($13))>0 AND coalesce(r.payload#>'{distribution,groupIds}','[]'::jsonb) ? g.id::text))
       AND (NOT $14::boolean OR a.live_publication_id IS NOT NULL)
+      AND ($15::text IS NULL OR strpos(lower(coalesce(r.payload->>'audience','')),lower($15))>0)
     ORDER BY p.published_at DESC NULLS LAST,ts_rank(terms.document,websearch_to_tsquery('english',$5)) DESC NULLS LAST,s.local_date DESC,a.id LIMIT $7`,
   [churchId, member.userId, filters.id ?? null, filters.date ?? null, filters.text ?? null, book ?? null, passage ? 50 : 5,
     filters.from ?? null, filters.to ?? null, filters.status ?? null, filters.title ?? null, filters.editedOn ?? null, filters.group ?? null,
-    Boolean(filters.latestPublished)])).rows;
+    Boolean(filters.latestPublished), filters.audience ?? null])).rows;
   if (!passage) return filters.latestPublished ? rows.slice(0, 1) : rows;
   const chapter = passage.reference.split(':')[0]!.toLowerCase().replace(/^psalms /, 'psalm ');
   const verses = new Set(passage.verses.map(verse => verse.number));
@@ -128,13 +137,12 @@ async function readStudy(scope: Scope, studies: ScopedStudy[]): Promise<Observat
   const study = studies[0]!;
   const row = (await scope.client.query('SELECT payload FROM revisions WHERE church_id=$1 AND id=$2',
     [scope.churchId, study.revisionId])).rows[0];
-  const sections = conversationalSections(row.payload as StudyContent).slice(0, 100)
-    .map((block, index) => ({ index, selected: scope.blockId === block.id, title: block.title, type: block.type }))
-    .sort((left, right) => Number(right.selected) - Number(left.selected)).slice(0, 30);
   const blocks = conversationalSections(row.payload as StudyContent);
+  const sections = blocks.map((block, index) => ({ id: block.id, index, selected: scope.blockId === block.id, title: block.title, type: block.type }))
+    .sort((left, right) => Number(right.selected) - Number(left.selected)).slice(0, 22);
   return { ...observation, studyFocus: study.id, facts: { study: { id: study.id, title: study.title, revisionId: study.revisionId, date: study.localDate, status: study.status, references: study.references },
-    sections: [...sections.map(({ index, title, selected }) => ({ index, title: title?.slice(0, 55), ...(selected ? { selected } : {}),
-      ...(index < 12 || selected ? { text: blocks[index]!.text.slice(0, 190) } : {}) })),
+    sections: [...sections.map(({ id, index, title, type, selected }) => ({ id, index, title: title.slice(0, 90), type, ...(selected ? { selected } : {}),
+      ...(index < 12 || selected ? { text: blocks[index]!.text.slice(0, blocks.length > 12 ? 100 : 225) } : {}) })),
       { index: studyTitleSection.index, title: studyTitleSection.title, text: study.title }] } };
 }
 
@@ -202,11 +210,11 @@ const entries = {
       }],
     } : { facts: { available: false, reason: 'The exact verse or range could not be verified in the available KJV corpus.' } };
   }),
-  'study.search': read('Find authorized studies and read a unique match. Input {title?,text?,date?,status?,passage?,from?,to?,group?,editedOn?,latestPublished?}. Use church-local today for relative dates, editedOn for when the contributor edited it, title for a name, text for a topic. For a draft use status draft.', z.strictObject({
+  'study.search': read('Find authorized studies and read a unique match. Input {title?,text?,date?,status?,passage?,from?,to?,group?,audience?,editedOn?,latestPublished?}. Use church-local today for relative dates, editedOn for when the contributor edited it, title for a name, text for a topic. For a draft use status draft.', z.strictObject({
     text: z.string().trim().min(2).max(120).optional(), date: z.iso.date().optional(), passage: z.string().trim().min(3).max(100).optional(),
     title: z.string().trim().min(2).max(120).optional(), status: z.enum(['draft', 'changes_requested', 'published']).optional(),
     from: z.iso.date().optional(), to: z.iso.date().optional(),
-    group: z.string().trim().min(2).max(120).optional(), editedOn: z.iso.date().optional(), latestPublished: z.boolean().optional(),
+    group: z.string().trim().min(2).max(120).optional(), audience: z.string().trim().min(2).max(120).optional(), editedOn: z.iso.date().optional(), latestPublished: z.boolean().optional(),
   }).refine(({ from, to }) => !from || !to || from <= to), async (scope, filters) => {
     const matches = await scopedStudies(scope, filters);
     if (matches.length || !filters.title || !filters.date) return readStudy(scope, matches);
@@ -366,6 +374,94 @@ const entries = {
     demand(scope.pendingRevision?.digest === digest, 409, 'proposal_unavailable', 'There is no current section proposal to apply. Ask me to prepare a fresh one.');
     return { facts: null, acceptRevision: scope.pendingRevision };
   }),
+  'study.revisions': read('List earlier versions of the authorized study and optionally compare two versions. Input {studyId?,compare?:[revisionId,revisionId]}.', z.strictObject({
+    studyId: z.uuid().optional(), compare: z.tuple([z.uuid(), z.uuid()]).optional(),
+  }), async (scope, { studyId, compare }) => {
+    const id = studyId ?? scope.studyId;
+    const [study] = id ? await scopedStudies(scope, { id }) : [];
+    demand(study, 404, 'study_unavailable', 'I couldn’t find a study assigned to you that matches that request.');
+    const history = await scope.client.query<{ id: string; number: number; created_at: Date; title: string }>(
+      `SELECT id,number,created_at,left(payload->>'title',150) AS title FROM revisions
+       WHERE church_id=$1 AND aggregate_id=$2 AND ($3::uuid[] IS NULL OR id=ANY($3)) ORDER BY number DESC LIMIT 8`,
+      [scope.churchId, study.id, compare ?? null]);
+    const details = compare ? await scope.client.query<{ id: string; payload: StudyContent }>(
+      'SELECT id,payload FROM revisions WHERE church_id=$1 AND aggregate_id=$2 AND id=ANY($3::uuid[])', [scope.churchId, study.id, compare]) : null;
+    demand(!details || details.rows.length === new Set(compare).size, 404, 'study_unavailable', 'I couldn’t verify both versions of this study.');
+    return { studyIds: [study.id], studyFocus: study.id, facts: { currentRevisionId: study.revisionId, versions: history.rows,
+      comparison: details?.rows.map(row => ({ id: row.id, sections: conversationalSections(row.payload).slice(0, 9)
+        .map(({ id, title, text }) => ({ id, title, excerpt: text.slice(0, 100) })) })) } };
+  }),
+  'video.study_assets': read('Find existing image assets and verified YouTube candidate ranges attached to an assigned study. Input {studyId?}.', z.strictObject({
+    studyId: z.uuid().optional(),
+  }), async (scope, { studyId }) => {
+    const id = studyId ?? scope.studyId;
+    const [study] = id ? await scopedStudies(scope, { id }) : [];
+    demand(study, 404, 'study_unavailable', 'Choose a study you can access.');
+    const images = await scope.client.query("SELECT id,status,created_at FROM study_image_assets WHERE church_id=$1 AND content_id=$2 AND status IN ('proposed','attached') ORDER BY created_at DESC LIMIT 5",
+      [scope.churchId, study.id]);
+    const videos = await listVideoSources(scope.client, scope.churchId, scope.member, study.id);
+    const imageTasks = await scope.client.query('SELECT id,state,asset_id FROM study_image_tasks WHERE church_id=$1 AND content_id=$2 AND actor_id=$3 ORDER BY created_at DESC LIMIT 5',
+      [scope.churchId, study.id, scope.member.userId]);
+    return { facts: { study: { id: study.id, revisionId: study.revisionId }, images: images.rows, imageTasks: imageTasks.rows,
+      videos: videos.filter(source => source.playbackAvailable).slice(0, 4).map(source => ({
+        sourceId: source.id, title: source.title, candidates: source.analysis?.candidates.slice(0, 3)
+          .map(({ id: candidateId, startSeconds, endSeconds, summary }) => ({ candidateId, startSeconds, endSeconds, summary: summary.slice(0, 125) })),
+      })) }, studyIds: [study.id], studyFocus: study.id };
+  }),
+  'video.image_propose': propose('Prepare a private image generation request for an already identified draft. Input {studyId?,revisionId,prompt}. This only previews generation and does not attach an image.', z.strictObject({
+    studyId: z.uuid().optional(), revisionId: z.uuid(), prompt: z.string().trim().min(10).max(2000),
+  }), async (scope, input) => {
+    const id = input.studyId ?? scope.studyId;
+    const [study] = id ? await scopedStudies(scope, { id }) : [];
+    demand(study, 404, 'study_unavailable', 'Choose a draft assigned to you.');
+    const aggregate = await loadAggregate(scope.client, scope.churchId, study.id, 'content');
+    await requireEditor(scope.client, aggregate, scope.member);
+    demand(study.revisionId === input.revisionId && ['draft', 'changes_requested'].includes(aggregate.status) && !aggregate.live_publication_id,
+      409, 'stale_revision', 'Choose the current version of a private draft.');
+    return { facts: null, studyIds: [study.id], studyFocus: study.id, artifact: {
+      action: { kind: 'image_generation', contentId: study.id, baseRevisionId: study.revisionId, prompt: input.prompt },
+      visible: { kind: 'image.task.v1', digest: '', studyTitle: study.title, slotId: study.slotId, prompt: input.prompt,
+        expiresAt: new Date(Date.now() + 15 * 60_000).toISOString() },
+    } };
+  }),
+  'study.structure_propose': propose('Stage one coherent study revision. Read the assigned draft first. Input {studyId?,revisionId,operations}. Ops: {op:"add",type,title,text,at?}, {op:"update",component,text?,title?}, {op:"remove",component}, {op:"move",component,at}, {op:"metadata",title?,audience?,outboundPreview?,featuredVerse?}, {op:"restore",revisionId:"previous" or verified ID}, {op:"image",assetId,altText?}, {op:"video",sourceId,candidateId,at?,replace?}. Use verified study asset IDs. component is a stable ID or exact title. at is "start", "end", {before:component}, or {after:component}. Types: scripture, introduction, key_truth, discussion, reflection, application, activity, quiz, media, prayer, resource. Only change what was requested.', structuralInput, async (scope, input) => {
+    const id = input.studyId ?? scope.studyId;
+    const [study] = id ? await scopedStudies(scope, { id }) : [];
+    demand(study, 404, 'study_unavailable', 'I couldn’t find an assigned study you can edit.');
+    const aggregate = await loadAggregate(scope.client, scope.churchId, study.id, 'content');
+    await requireEditor(scope.client, aggregate, scope.member);
+    demand(study.revisionId === input.revisionId, 409, 'stale_revision', 'The study changed while I was preparing the proposal. Ask me to review the current draft.');
+    demand(['draft', 'changes_requested'].includes(aggregate.status) && !aggregate.live_publication_id, 409, 'study_not_editable', 'This study needs to be an unpublished draft before I can prepare edits.');
+    const current = (await scope.client.query<{ payload: StudyContent; number: number }>(
+      'SELECT payload,number FROM revisions WHERE church_id=$1 AND aggregate_id=$2 AND id=$3',
+      [scope.churchId, study.id, study.revisionId])).rows[0]!;
+    const restore = input.operations.find(operation => operation.op === 'restore');
+    const recovered = restore && (await scope.client.query<{ payload: StudyContent }>(
+      `SELECT payload FROM revisions WHERE church_id=$1 AND aggregate_id=$2 AND number<$3
+       AND ($4::uuid IS NULL OR id=$4) ORDER BY number DESC LIMIT 1`,
+      [scope.churchId, study.id, current.number, restore.revisionId === 'previous' ? null : restore.revisionId])).rows[0]?.payload;
+    const videos = new Map<string, NonNullable<NonNullable<StudyContent['blocks']>[number]['video']>>();
+    for (const operation of input.operations) {
+      if (operation.op !== 'video') continue;
+      const source = await studyVideoSource(scope.client, scope.churchId, study.id, operation.sourceId);
+      const candidate = source.analysis?.candidates.find(item => item.id === operation.candidateId);
+      demand(source.playbackAvailable && candidate, 422, 'structural_input', 'Choose an available video candidate from this study.');
+      videos.set(`${operation.sourceId}:${operation.candidateId}`, { sourceId: source.id, videoId: source.videoId, candidateId: candidate.id,
+        startSeconds: candidate.startSeconds, endSeconds: candidate.endSeconds, reviewStatus: 'pending' });
+    }
+    const { payload, changes } = prepareStructure(current.payload, input.operations, recovered, videos);
+    await validateVideoRevision(scope.client, scope.churchId, study.id, payload, current.payload);
+    if (payload.image?.assetId !== current.payload.image?.assetId && payload.image) {
+      const asset = await scope.client.query("SELECT 1 FROM study_image_assets WHERE church_id=$1 AND id=$2 AND content_id=$3 AND status IN ('proposed','attached')",
+        [scope.churchId, payload.image.assetId, study.id]);
+      demand(asset.rowCount, 422, 'structural_input', 'Choose an image proposed for this study.');
+    }
+    return { facts: null, studyIds: [study.id], studyFocus: study.id, artifact: {
+      action: { kind: 'structural_revision', contentId: study.id, baseRevisionId: study.revisionId, payload },
+      visible: { kind: 'revision.diff.v1', digest: '', studyTitle: study.title, section: 'Study revision', before: '',
+        after: changes.map(change => change.label).join(' · '), changes, baseRevisionId: study.revisionId, expiresAt: new Date(Date.now() + 15 * 60_000).toISOString() },
+    } };
+  }),
   'calendar.move_propose': propose('Preview moving an assigned study. Input {studyId?,date}. Ask for clarification when scope is ambiguous.', z.strictObject({
     studyId: z.uuid().optional(), date: z.iso.date(),
   }), async (scope, { studyId, date }) => {
@@ -386,30 +482,40 @@ const entries = {
   }),
 };
 
-export function capabilityMenu(member: Pick<Membership, 'capabilities'>) {
-  return Object.entries(entries).filter(([name]) => {
-    if (name === 'calendar.move_propose') return member.capabilities.includes('series:manage');
-    if (name === 'sermon.search') return nativeSourcesEnabled();
-    if (name === 'study.revision_propose' || name === 'study.revision_accept') return member.capabilities.includes('content:edit');
-    if (name === 'publication.propose') return process.env.STUDY_COWRITER_V2_PUBLICATION_ENABLED === 'true' && member.capabilities.includes('publication:schedule');
-    if (name === 'group.assignment_propose') return process.env.STUDY_COWRITER_V2_GROUPS_ENABLED === 'true' && member.capabilities.includes('content:edit');
-    if (name.startsWith('review.')) return process.env.STUDY_COWRITER_V2_REVIEW_ENABLED === 'true' && member.capabilities.includes('content:edit');
-    if (name === 'study.generate_batch_propose') {
-      return process.env.STUDY_COWRITER_V2_BATCH_ENABLED === 'true'
-        && ['plans:edit', 'content:edit', 'series:manage'].every(cap => member.capabilities.includes(cap));
-    }
-    return true;
-  })
-    .map(([name, entry]) => ({ name, description: entry.description }));
+const registry = capabilityRegistry<Pick<Membership, 'capabilities'>, Scope, Observation>(
+  z.custom<Observation>(value => {
+    if (!value || typeof value !== 'object' || !('facts' in value)) return false;
+    const item = value as Observation;
+    if ([item.studyIds, item.groupIds].some(ids => ids?.some(id => !z.uuid().safeParse(id).success))) return false;
+    if (item.artifact && !item.artifact.visible?.kind) return false;
+    return !item.acceptRevision || /^[a-f0-9]{64}$/.test(item.acceptRevision.digest);
+  }),
+);
+const gates: Partial<Record<keyof typeof entries, { permissions?: string[]; enabled?: () => boolean }>> = {
+  'video.image_propose': { permissions: ['content:edit'], enabled: () => {
+    try { studyImageQueueEnabled(); studyImageStorageConfig(); return true; } catch { return false; }
+  } },
+  'study.revision_propose': { permissions: ['content:edit'] },
+  'study.structure_propose': { permissions: ['content:edit'] },
+  'study.revision_accept': { permissions: ['content:edit'] },
+  'study.generate_batch_propose': { permissions: ['plans:edit', 'content:edit', 'series:manage'], enabled: () => process.env.STUDY_COWRITER_V2_BATCH_ENABLED === 'true' },
+  'calendar.move_propose': { permissions: ['series:manage'] },
+  'group.assignment_propose': { permissions: ['content:edit'], enabled: () => process.env.STUDY_COWRITER_V2_GROUPS_ENABLED === 'true' },
+  'review.approvers': { permissions: ['content:edit'], enabled: () => process.env.STUDY_COWRITER_V2_REVIEW_ENABLED === 'true' },
+  'review.request_propose': { permissions: ['content:edit'], enabled: () => process.env.STUDY_COWRITER_V2_REVIEW_ENABLED === 'true' },
+  'publication.propose': { permissions: ['publication:schedule'], enabled: () => process.env.STUDY_COWRITER_V2_PUBLICATION_ENABLED === 'true' },
+  'sermon.search': { enabled: nativeSourcesEnabled },
+};
+const domains = {
+  study: 'study', plan: 'study', scripture: 'scripture', guidance: 'church-guidance',
+  group: 'people-and-groups', calendar: 'calendar', sermon: 'sermons', video: 'media',
+  review: 'editorial-review', approval: 'editorial-review', publication: 'publishing',
+} as const;
+for (const name of Object.keys(entries) as (keyof typeof entries)[]) {
+  const prefix = name.split('.')[0] as keyof typeof domains;
+  // The registration pairs each schema with its own handler before erasing heterogeneous input types.
+  registry.register(domains[prefix], name, entries[name] as { description: string; effect: 'read' | 'proposal';
+    confirmation: 'none' | 'before_saved_change'; input: z.ZodType<unknown>; run: (scope: Scope, input: unknown) => Promise<Observation> }, gates[name]);
 }
-
-export async function runCapability(scope: Scope, name: string, input: unknown): Promise<Observation> {
-  demand(Object.hasOwn(entries, name) && capabilityMenu(scope.member).some(entry => entry.name === name),
-    422, 'unsupported_capability', 'I can help prepare the next step. Use Study Studio for that action.');
-  const entry = entries[name as keyof typeof entries];
-  const parsed = entry.input.safeParse(input);
-  if (!parsed.success) throw new ApiError(422, 'capability_input', 'I need a little more detail to look that up or prepare it.');
-  // The selected entry validates its own input before invocation. TypeScript loses the
-  // pairing between the schema and handler when indexing a heterogeneous registry.
-  return entry.run(scope, parsed.data as never);
-}
+export const capabilityMenu = registry.menu;
+export const runCapability = registry.execute;

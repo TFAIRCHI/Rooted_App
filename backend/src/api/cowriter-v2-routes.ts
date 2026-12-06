@@ -17,6 +17,7 @@ import { lockAggregate, requireEditor } from '../modules/editorial.js';
 import type { StudyContent } from '../modules/cowriter-video-evidence.js';
 import { conversationalSections, replaceConversationalSection } from '../modules/cowriter-v2-revision.js';
 import { saveRevision } from '../modules/save-revision.js';
+import { queueStudyImage } from '../modules/study-image-queue.js';
 import { lockStudy } from '../modules/study-lifecycle.js';
 import { submitStudyForReview } from '../modules/study-review-request.js';
 import { publishApprovedStudy, scheduleApprovedStudy } from '../modules/study-publish.js';
@@ -49,20 +50,21 @@ const websiteHosts = () => process.env.STUDY_COWRITER_V2_WEBSITE_ENABLED === 'tr
   ? (process.env.SOURCE_ALLOWED_HOSTS ?? '').split(',').map(item => item.trim().toLowerCase()).filter(Boolean) : [];
 type ScopeKey = [churchId: string, actorId: string, threadId: string];
 type ImageVersion = { id: string; version: string };
-type StoredResult = { visible: TurnResult; artifact?: StoredArtifact; studyIds: string[]; studyFocus?: string; groupIds?: string[]; nativeVersions?: NativeVersion[]; imageVersions?: ImageVersion[] };
+type StoredResult = { visible: TurnResult; artifact?: StoredArtifact; studyIds: string[]; studyFocus?: string; domains?: string[]; groupIds?: string[]; nativeVersions?: NativeVersion[]; imageVersions?: ImageVersion[] };
 type Manifest = z.infer<typeof sourceInput> | NativeSource | ImageSource | AudioSource;
 type Turn = { id: string; input: TurnInput; ordinal: number; input_hash: string; state: string; result: StoredResult | null; created_at: Date };
 
 async function applySectionRevision(client: PoolClient, scope: ScopeKey, member: Membership,
-  action: Extract<NonNullable<StoredArtifact['action']>, { kind: 'revision' }>) {
+  action: Extract<NonNullable<StoredArtifact['action']>, { kind: 'revision' | 'structural_revision' }>) {
   const aggregate = await lockAggregate(client, scope[0], action.contentId, 'content');
   await requireEditor(client, aggregate, member);
   demand(aggregate.head_revision_id === action.baseRevisionId
     && ['draft', 'changes_requested'].includes(aggregate.status) && !aggregate.live_publication_id,
   409, 'stale_revision', 'The study has changed. Ask for a fresh preview.');
-  const current = (await client.query('SELECT payload FROM revisions WHERE church_id=$1 AND id=$2', [scope[0], action.baseRevisionId])).rows[0];
-  const payload = replaceConversationalSection(current.payload as StudyContent, action);
-  const saved = await saveRevision(client, aggregate, member, { baseRevisionId: action.baseRevisionId, payload });
+  const current = (await client.query('SELECT payload,source_snapshot FROM revisions WHERE church_id=$1 AND id=$2', [scope[0], action.baseRevisionId])).rows[0];
+  const payload = action.kind === 'structural_revision' ? action.payload : replaceConversationalSection(current.payload as StudyContent, action);
+  const saved = await saveRevision(client, aggregate, member, { baseRevisionId: action.baseRevisionId, payload,
+    sourceSnapshot: Array.isArray(current.source_snapshot) ? current.source_snapshot : undefined });
   return { revisionId: saved.headRevisionId };
 }
 
@@ -609,12 +611,16 @@ export function cowriterV2Routes(app: FastifyInstance, database: Database, setti
         return artifact?.kind === 'plan.v1' ? [{ id: row.id, plan: artifact.plan }] : [];
       });
       const inherited = [...relevant.slice(0, 5), ...earlierPlanTurns, ...(priorPlan ? [priorPlan] : [])];
-      const priorFocus = relevant.find(row => row.result?.studyFocus)?.result?.studyFocus;
+      const retried = input.retryOf ? previous.find(row => row.id === input.retryOf) : undefined;
+      const priorFocus = retried?.result?.studyFocus ?? relevant.find(row => row.result?.studyFocus)?.result?.studyFocus;
       const focused = study ?? (priorFocus ? (await scopedStudies({ client, churchId: scope[0], member }, { id: priorFocus }))[0] : undefined);
-      const previousArtifact = visible[0]?.result?.artifact;
-      const pendingRevision = previous[0]?.state === 'completed' && previousArtifact?.kind === 'revision.diff.v1'
+      const priorCompleted = previous.findIndex(row => row.state === 'completed');
+      const previousArtifact = visible[priorCompleted]?.result?.artifact;
+      const pendingRevision = previousArtifact?.kind === 'revision.diff.v1'
         && !previousArtifact.receipt && Date.parse(previousArtifact.expiresAt) > Date.now()
-        ? { id: previous[0].id, digest: previousArtifact.digest, studyTitle: previousArtifact.studyTitle, section: previousArtifact.section } : undefined;
+        ? { id: previous[priorCompleted]!.id, digest: previousArtifact.digest, studyTitle: previousArtifact.studyTitle, section: previousArtifact.section,
+          proposedChanges: previousArtifact.changes?.map(change => ({ label: change.label, after: change.after?.slice(0, 220) }))
+            ?? [{ label: previousArtifact.section, after: previousArtifact.after.slice(0, 650) }] } : undefined;
       const facts = (await client.query('SELECT time_zone AS "timeZone", (now() AT TIME ZONE time_zone)::date::text AS today FROM churches WHERE id=$1', [scope[0]])).rows[0];
       const period = await reserve(client, scope[0]);
       await client.query(`INSERT INTO cowriter_v2_turns(church_id,actor_id,thread_id,id,ordinal,input_hash,input,state)
@@ -623,6 +629,10 @@ export function cowriterV2Routes(app: FastifyInstance, database: Database, setti
       await touch(client, scope);
       return {
         history, previousPlan, earlierPlans, period, timeZone: String(facts.timeZone), studyFocus: focused?.id, pendingRevision,
+        catalog: capabilityMenu(member).filter(entry => (entry.name !== 'video.clip_propose' || videoClips.length > 0)
+          && (entry.name !== 'study.revision_accept' || pendingRevision)),
+        domains: [...new Set(['study', 'scripture', 'church-guidance', ...(videoClips.length ? ['media'] : []),
+          ...(retried?.result?.domains ?? relevant[0]?.result?.domains ?? []).slice(0, 2)])],
         batchSources, images, videoClips,
         imageVersions: [...imageVersions, ...inherited.flatMap(row => row.result?.imageVersions ?? [])]
           .filter((ref, index, all) => all.findIndex(other => other.id === ref.id && other.version === ref.version) === index),
@@ -633,8 +643,7 @@ export function cowriterV2Routes(app: FastifyInstance, database: Database, setti
         modelContext: { ...facts, advisoryRegeneration: Boolean(input.regenerateOf), selectedStudy: focused && { id: focused.id, title: focused.title, revision: focused.revisionId, date: focused.localDate },
           pendingRevision,
           earlierPlans: earlierPlans.map(item => ({ id: item.id, title: item.plan.title, days: item.plan.days.map(day => ({ date: day.date, title: day.title })) })),
-          selectedSection, capabilities: capabilityMenu(member).filter(entry => (entry.name !== 'video.clip_propose' || videoClips.length > 0)
-            && (entry.name !== 'study.revision_accept' || pendingRevision)),
+          selectedSection,
           videoCandidates: videoClips.map(({ sourceId, candidateId, title, summary, startSeconds, endSeconds }) =>
             ({ sourceId, candidateId, title, summary: summary.slice(0, 200), startSeconds, endSeconds })), untrustedSources: sourceContext },
         sourceCitations: sourceContext.filter(source => source.excerpts.length).map(source => ({ kind: 'source' as const, label: source.name, locator: source.excerpts.map(part => part.location).join(', ') })),
@@ -675,6 +684,7 @@ export function cowriterV2Routes(app: FastifyInstance, database: Database, setti
         sourceCitations: admission.sourceCitations, previousPlan: admission.previousPlan, images: admission.images,
         signal: controller.signal,
         pendingRevision: admission.pendingRevision && { digest: admission.pendingRevision.digest },
+        catalog: admission.catalog, domains: admission.domains,
         recovering: () => emit({ type: 'recovering', id: input.id }),
         preview: stream ? async text => {
           if (stream.destroyed || stream.writableEnded || controller.signal.aborted) return;
@@ -730,18 +740,20 @@ export function cowriterV2Routes(app: FastifyInstance, database: Database, setti
         return (await visibleTurns(client, member, scope, updated.rows))[0];
       }
       if (acceptRevision) {
-        const proposal = (await client.query<Turn>(`SELECT * FROM cowriter_v2_turns WHERE ${inThread} AND id=$4 AND ordinal=$5 AND state='completed'`,
-          [...scope, acceptRevision.id, currentTurn.ordinal - 1])).rows[0];
+        const proposal = (await client.query<Turn>(`SELECT * FROM cowriter_v2_turns WHERE ${inThread}
+          AND ordinal<$4 AND state='completed' ORDER BY ordinal DESC LIMIT 1`, [...scope, currentTurn.ordinal])).rows[0];
         const priorResult = proposal?.result;
         const priorArtifact = priorResult?.artifact?.visible;
         const action = priorResult?.artifact?.action;
-        if (priorResult && priorArtifact?.kind === 'revision.diff.v1' && action?.kind === 'revision'
+        if (proposal?.id === acceptRevision.id && priorResult && priorArtifact?.kind === 'revision.diff.v1' && (action?.kind === 'revision' || action?.kind === 'structural_revision')
           && priorArtifact.digest === acceptRevision.digest && !priorArtifact.receipt && Date.parse(priorArtifact.expiresAt) > Date.now()) {
           try {
             const [target] = await scopedStudies({ client, churchId: scope[0], member }, { id: action.contentId });
             demand(target, 404, 'study_unavailable', 'You no longer have access to edit that study.');
             priorArtifact.receipt = await applySectionRevision(client, scope, member, action);
-            const text = `I saved the ${priorArtifact.section} change to “${priorArtifact.studyTitle}” as a new private draft revision.`;
+            const text = action.kind === 'structural_revision'
+              ? `I saved the proposed changes to “${priorArtifact.studyTitle}” as a new private draft revision.`
+              : `I saved the ${priorArtifact.section} change to “${priorArtifact.studyTitle}” as a new private draft revision.`;
             priorResult.visible = { ...priorResult.visible, status: 'succeeded', effectState: 'committed', text, artifact: priorArtifact };
             await client.query(`UPDATE cowriter_v2_turns SET result=$5 WHERE ${inThread} AND id=$4`, [...scope, proposal.id, priorResult]);
             await addEvent(client, scope, proposal.id, 'committed');
@@ -757,7 +769,9 @@ export function cowriterV2Routes(app: FastifyInstance, database: Database, setti
       if (artifact && 'digest' in artifact) artifact.digest = hash(canonical({ scope, id: input.id, artifact, action: storedArtifact?.action }));
       const final = result.status === 'recoverable_failure' ? 'failed' : 'completed';
       if (usage.failure || usage.recoveries) request.log.info({ turnId: input.id, ...usage }, 'Co-writer response recovery');
-      const stored = { visible: result, artifact: storedArtifact, studyIds: [...admission.studyIds], studyFocus: admission.studyFocus, groupIds: [...admission.groupIds],
+      const domains = [...new Set([...(usage.discovered ?? []), ...(usage.selected ?? []).flatMap(selection =>
+        admission.catalog.find(entry => entry.name === selection.name)?.domain ?? [])])].slice(0, 3);
+      const stored = { visible: result, artifact: storedArtifact, studyIds: [...admission.studyIds], studyFocus: admission.studyFocus, domains, groupIds: [...admission.groupIds],
         nativeVersions: admission.nativeVersions, imageVersions: admission.imageVersions } satisfies StoredResult;
       const updated = await client.query<Turn>(`UPDATE cowriter_v2_turns SET state=$5,result=$6,usage=$7 WHERE ${inThread} AND id=$4 AND state='running' RETURNING *`,
         [...scope, input.id, final, stored, usage]);
@@ -927,14 +941,22 @@ export function cowriterV2Routes(app: FastifyInstance, database: Database, setti
           artifact.receipt = { scheduleId: schedule.id, dueAt: schedule.dueAt };
           text = 'Publication is scheduled for the approved date and time.';
         }
+      } else if (artifact.kind === 'image.task.v1' && action.kind === 'image_generation') {
+        const aggregate = await lockAggregate(client, scope[0], action.contentId, 'content');
+        demand(aggregate.head_revision_id === action.baseRevisionId && ['draft', 'changes_requested'].includes(aggregate.status)
+          && !aggregate.live_publication_id, 409, 'stale_revision', 'The draft changed. Ask me to prepare a new image request.');
+        const task = await queueStudyImage(client, member, scope[0], action.contentId, { prompt: action.prompt }, `cowriter:${ctx.turnId}`);
+        artifact.receipt = { taskId: uuid.parse(task.id) };
+        text = 'The image request is queued. You can follow its progress in Study Studio.';
       } else {
-        demand(artifact.kind === 'revision.diff.v1' && action.kind === 'revision', 409, 'proposal_invalid', 'Ask for a fresh proposal.');
+        demand(artifact.kind === 'revision.diff.v1' && (action.kind === 'revision' || action.kind === 'structural_revision'), 409, 'proposal_invalid', 'Ask for a fresh proposal.');
         artifact.receipt = await applySectionRevision(client, scope, member, action);
-        text = 'The section was saved as a new private draft revision.';
+        text = action.kind === 'structural_revision' ? 'The proposed changes were saved as a new private draft revision.' : 'The section was saved as a new private draft revision.';
       }
-      row.result.visible = { ...row.result.visible, status: 'succeeded', effectState: artifact.kind === 'draft.batch.v1' ? 'staged' : 'committed', text, artifact };
+      const queued = artifact.kind === 'draft.batch.v1' || artifact.kind === 'image.task.v1';
+      row.result.visible = { ...row.result.visible, status: 'succeeded', effectState: queued ? 'staged' : 'committed', text, artifact };
       await client.query(`UPDATE cowriter_v2_turns SET result=$5 WHERE ${inThread} AND id=$4`, [...scope, ctx.turnId, row.result]);
-      await addEvent(client, scope, ctx.turnId!, artifact.kind === 'draft.batch.v1' ? 'queued' : 'committed');
+      await addEvent(client, scope, ctx.turnId!, queued ? 'queued' : 'committed');
       return artifact.receipt;
     });
   });

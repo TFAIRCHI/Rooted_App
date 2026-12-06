@@ -151,8 +151,10 @@ test("conversation persists across compact, expanded and mobile Studio views", a
       status: "confirmation_required", effectState: "staged", citations: [],
       text: "Here’s a proposed closing prayer for the study.",
       artifact: { kind: "revision.diff.v1", digest: "a".repeat(64), studyTitle: "Learning to Pray with Hope",
-        section: "Closing Prayer", before: "God, help us this week. Amen.",
-        after: "Father, when words fail us, teach us to rely on your Spirit. Help us bring one honest prayer to you this week. Amen.",
+        section: "Study revision", before: "", after: "Two changes",
+        changes: [{ label: "Add Opening Overview", after: "Explore how prayer makes room for hope." },
+          { label: "Update Closing Prayer", before: "God, help us this week. Amen.",
+            after: "Father, when words fail us, teach us to rely on your Spirit." }],
         expiresAt: new Date(Date.now() + 900_000).toISOString() },
     };
     await route.fulfill({ response: upstream, json: thread });
@@ -160,8 +162,9 @@ test("conversation persists across compact, expanded and mobile Studio views", a
   await page.reload();
   const proposal = page.getByRole("region", { name: "Proposed section revision" });
   await expect(proposal.getByRole("button", { name: "Apply revision" })).toBeVisible();
-  await proposal.getByText("Compare current and proposed text").click();
-  await proposal.screenshot({ path: info.outputPath("actionable-revision.png") });
+  await proposal.getByText("Update Closing Prayer").click();
+  await expect(proposal.getByText("Father, when words fail us, teach us to rely on your Spirit.")).toBeVisible();
+  await proposal.screenshot({ path: info.outputPath("structural-revision.png") });
 });
 
 test("an interrupted text connection recovers its original turn and an explicit cancel settles once", async ({ page }) => {

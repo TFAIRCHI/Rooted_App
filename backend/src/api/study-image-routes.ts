@@ -69,9 +69,7 @@ export async function studyImageRoutes(app:FastifyInstance,database:Database,set
       const aggregate=await loadAggregate(client,ctx.churchId,ctx.contentId,'content',true);matchVersion(aggregate,request.headers['if-match']);await requireEditor(client,aggregate,member);
       const asset=(await client.query("SELECT id FROM study_image_assets WHERE church_id=$1 AND id=$2 AND content_id=$3 AND status IN ('proposed','attached')",[ctx.churchId,ctx.assetId,ctx.contentId])).rows[0];demand(asset,404,'image_not_found','Image proposal not found for this study');
       const head=(await client.query('SELECT payload FROM revisions WHERE church_id=$1 AND id=$2',[ctx.churchId,aggregate.head_revision_id])).rows[0];
-      const saved=await saveRevision(client,aggregate,member,{baseRevisionId:aggregate.head_revision_id,payload:{...head.payload,image:{assetId:asset.id,altText:body.altText}}});
-      await client.query("UPDATE study_image_assets SET status='attached' WHERE church_id=$1 AND id=$2",[ctx.churchId,ctx.assetId]);
-      await audit(client,ctx.churchId,ctx.actorId,'study_image.attached',asset.id,{contentId:ctx.contentId,revisionId:saved.headRevisionId});return saved;
+      return saveRevision(client,aggregate,member,{baseRevisionId:aggregate.head_revision_id,payload:{...head.payload,image:{assetId:asset.id,altText:body.altText}}});
     });return reply.code(201).send(result);
   });
 

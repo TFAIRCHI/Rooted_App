@@ -14,6 +14,8 @@ import { runStudyWorkflows, type WorkflowRuntime } from '../../src/modules/study
 import { workflowFixtureFetch } from '../../src/testing/workflow-model.js';
 import type { StudyContent } from '../../src/modules/cowriter-video-evidence.js';
 import { conversationalSections } from '../../src/modules/cowriter-v2-revision.js';
+import { saveRevision } from '../../src/modules/save-revision.js';
+import { CowriterAdapter } from '../../src/integrations/cowriter.js';
 
 test('canonical Co-Writer on restricted PostgreSQL', async t => {
   const template = new URL(process.env.TEST_MIGRATION_DATABASE_URL!);
@@ -59,16 +61,31 @@ test('canonical Co-Writer on restricted PostgreSQL', async t => {
   let started: () => void = () => {};
   const held = new Promise<void>(resolve => { release = resolve; });
   const entered = new Promise<void>(resolve => { started = resolve; });
-  const model: DecisionModel = async input => {
+  const structuralPrompt = 'Improve the structure of this study, add an opening overview, move the illustration after the theological explanation, and complete the closing prayer.';
+  const applyPrompt = 'That looks great. Go ahead and apply those changes.';
+  const restorePrompt = 'Actually, go back to the version we had before those changes.';
+  const crossDomainPrompt = 'Look up the Synthetic group and use the verified name to propose two studies for December 15 and 17, 2026 on prayer from John 6:68.';
+  const live = process.env.COWRITER_SYNTHETIC_LIVE_KEY ? new CowriterAdapter({ apiKey: process.env.COWRITER_SYNTHETIC_LIVE_KEY,
+    provider: 'azure', baseUrl: 'https://rooted-ai-components.services.ai.azure.com/openai/v1', model: 'gpt-5.6-luna' }) : undefined;
+  let liveCalls = 0;
+  const model: DecisionModel = async (input, prompt, options) => {
     calls++;
+    const liveTasks = process.env.COWRITER_SYNTHETIC_LIVE_CASE === 'cross-domain' ? [crossDomainPrompt] : [structuralPrompt, applyPrompt, restorePrompt, crossDomainPrompt];
+    if (live && liveTasks.includes(input.task)) {
+      assert.ok(++liveCalls <= 15);
+      const response = await live.chat(input, prompt, options);
+      t.diagnostic('Synthetic model reply ' + JSON.stringify({ call: liveCalls, model: response.model, usage: response.usage, decision: response.text.slice(0, 1600) }));
+      return response;
+    }
     const approval = (input.context as { pendingRevision?: { digest: string } }).pendingRevision;
-    if (approval && input.task === 'That looks great. Go ahead and apply it.') return {
+    if (approval && [applyPrompt, 'That looks great. Go ahead and apply it.'].includes(input.task)) return {
       text: JSON.stringify({ kind: 'capability', name: 'study.revision_accept', input: { digest: approval.digest } }),
       usage: { inputTokens: 64, outputTokens: 32 },
     };
     const context = input.context as {
       observations: { facts: unknown }[];
       base: { untrustedSources: unknown[]; selectedStudy?: { revision: string }; earlierPlans?: { id: string }[] };
+      otherDomains?: string[];
       currentPlan?: { plan: { days: unknown[] } };
     };
     let reply: unknown = { kind: 'respond', text: 'Start with honest prayer. Try inviting the group to name what feels difficult to bring before God.' };
@@ -98,6 +115,26 @@ test('canonical Co-Writer on restricted PostgreSQL', async t => {
     if (input.task === 'Send for review') reply = { kind: 'capability', name: 'review.request_propose', input: { revisionId: context.base.selectedStudy?.revision, approverId: approver, note: 'Please review the questions.' } };
     if (input.task === 'Publish it') reply = { kind: 'capability', name: 'publication.propose', input: { mode: 'now' } };
     if (input.task === 'Schedule it') reply = { kind: 'capability', name: 'publication.propose', input: { mode: 'schedule' } };
+    if (input.task === structuralPrompt || input.task === restorePrompt) {
+      if (!context.observations.length) reply = { kind: 'capability', name: 'study.get', input: {} };
+      else reply = { kind: 'capability', name: 'study.structure_propose', input: {
+        revisionId: context.base.selectedStudy?.revision,
+        operations: input.task === restorePrompt ? [{ op: 'restore', revisionId: 'previous' }] : [
+          { op: 'add', type: 'introduction', title: 'Opening Overview', text: 'Explore what it means to pray in hope.', at: 'start' },
+          { op: 'move', component: 'Illustration', at: { after: 'Theological Explanation' } },
+          { op: 'update', component: 'Closing Prayer', text: 'Father, teach us to bring our weakness to you in hope. Amen.' },
+        ],
+      } };
+    }
+    if (input.task === crossDomainPrompt) {
+      if (context.otherDomains?.includes('people-and-groups')) reply = { kind: 'discover', domain: 'people-and-groups' };
+      else if (!context.observations.length) reply = { kind: 'capability', name: 'group.lookup', input: { text: 'Synthetic group' } };
+      else {
+        assert.match(JSON.stringify(context.observations[0]!.facts), /Synthetic group/);
+        reply = { kind: 'capability', name: 'plan.propose', input: { title: 'Prayer in Hope', audience: 'Synthetic group',
+          days: ['2026-12-15','2026-12-17'].map(date => ({ date, title: 'Prayer', objective: 'Reflect on trust', discussion: 'What helps you pray?', references: ['John 6:68'] })) } };
+      }
+    }
     if (input.task === 'Edit this section') {
       if (!context.observations.length) reply = { kind: 'capability', name: 'study.get', input: {} };
       else {
@@ -470,6 +507,67 @@ test('canonical Co-Writer on restricted PostgreSQL', async t => {
   const audioReply = await call('POST', failedThread + '/turns', { id: randomUUID(), text: 'What does this clip say?', sourceIds: [audioInput.id] });
   assert.match(audioReply.json().result?.citations[0]?.locator ?? '', /no cue timestamps/, audioReply.body);
   assert.equal(audioCalls, 1);
+
+  await admin.query("UPDATE cowriter_daily_allowance SET requests=0, church_requests='{}'::jsonb WHERE day=(now() AT TIME ZONE 'UTC')::date");
+  await admin.query('UPDATE slots SET assignee_ids=ARRAY[$3]::text[] WHERE church_id=$1 AND id=$2', [graceId, planRow.slot_id, actor]);
+  const structureThread = prefix + '/threads/' + (await call('POST', prefix + '/threads', {})).json().id;
+  const initial = await database.transaction(graceId, actor, async (client, member) => {
+    const aggregate = await loadAggregate(client, graceId, study.id, 'content');
+    const current = (await client.query('SELECT payload FROM revisions WHERE church_id=$1 AND id=$2', [graceId, aggregate.head_revision_id])).rows[0].payload as StudyContent;
+    return saveRevision(client, aggregate, member, { baseRevisionId: aggregate.head_revision_id, payload: { ...current,
+      title: 'Praying with Hope', blocks: [
+        ['scripture', 'Scripture', 'John 6:68'], ['resource', 'Illustration', 'A listener sits quietly beside a friend.'],
+        ['key_truth', 'Theological Explanation', 'Christ is the source of life and hope.'],
+        ['discussion', 'Discussion Questions', 'Where do you look for hope?'],
+        ['prayer', 'Closing Prayer', 'Lord, teach us to'],
+      ].map(([type,title,text])=>({ id:randomUUID(), type,title,text })) } });
+  });
+  const initialContent = (await admin.query('SELECT payload FROM revisions WHERE church_id=$1 AND id=$2', [graceId, initial.headRevisionId])).rows[0].payload as StudyContent;
+  const scenario = (text: string, extra = {}) => call('POST', structureThread + '/turns', { id: randomUUID(), text, ...extra });
+  const draftReview = await scenario('Review this draft', { studyId: study.id });
+  assert.equal(draftReview.json().result?.status, 'succeeded', draftReview.body);
+  const proposalResponse = await scenario(structuralPrompt);
+  const sectionProposal = proposalResponse.json().result?.artifact;
+  assert.equal(sectionProposal?.changes?.length, 3, proposalResponse.body);
+  assert.equal(sectionProposal.baseRevisionId, initial.headRevisionId);
+  const appliedStructure = await scenario(applyPrompt);
+  assert.equal(appliedStructure.json().result?.effectState, 'committed', appliedStructure.body);
+  const savedId = appliedStructure.json().result.artifact.receipt.revisionId;
+  const updatedStructure = (await admin.query('SELECT payload FROM revisions WHERE church_id=$1 AND id=$2', [graceId, savedId])).rows[0].payload as StudyContent;
+  const ordered = updatedStructure.blocks!.map(block => block.title);
+  assert.match(ordered[0]!, /overview/i);
+  assert.equal(ordered.indexOf('Illustration'), ordered.indexOf('Theological Explanation') + 1);
+  assert.deepEqual(updatedStructure.blocks!.find(block => block.title === 'Discussion Questions'), initialContent.blocks!.find(block => block.title === 'Discussion Questions'));
+  assert.notEqual(updatedStructure.blocks!.find(block => block.title === 'Closing Prayer')?.text, 'Lord, teach us to');
+  const undo = await scenario(restorePrompt);
+  assert.equal(undo.json().result?.status, 'confirmation_required', undo.body);
+  const reverted = await call('POST', structureThread + '/turns/' + undo.json().id + '/confirm',
+    { digest: undo.json().result.artifact.digest, confirmed: true });
+  assert.equal(reverted.statusCode, 200, reverted.body);
+  assert.notEqual(reverted.json().revisionId, initial.headRevisionId);
+  const restoredContent = (await admin.query('SELECT payload FROM revisions WHERE church_id=$1 AND id=$2', [graceId, reverted.json().revisionId])).rows[0].payload as StudyContent;
+  assert.deepEqual(restoredContent, initialContent);
+  const crossDomain = await scenario(crossDomainPrompt);
+  if (live) {
+    const observed = (await admin.query('SELECT usage FROM cowriter_v2_turns WHERE thread_id=$1 AND usage->>\'model\' IS NOT NULL ORDER BY ordinal',
+      [structureThread.split('/').at(-1)])).rows;
+    t.diagnostic('Bounded synthetic Azure orchestration ' + JSON.stringify({ liveCalls, observed }));
+  }
+  assert.equal(crossDomain.json().result?.artifact?.kind, 'plan.v1', crossDomain.body);
+  const noAccess = prefix + '/threads/' + (await call('POST', prefix + '/threads', {}, 'second')).json().id;
+  const restricted = await call('POST', noAccess + '/turns', { id: randomUUID(), text: 'Review this draft', studyId: study.id }, 'second');
+  assert.equal(restricted.statusCode, 404, restricted.body);
+  assert.doesNotMatch(restricted.body, /Praying with Hope/);
+  const staleProposal = await scenario(restorePrompt);
+  assert.equal(staleProposal.json().result?.status, 'confirmation_required', staleProposal.body);
+  await database.transaction(graceId, actor, async (client, member) => {
+    const aggregate = await loadAggregate(client, graceId, study.id, 'content');
+    await saveRevision(client, aggregate, member, { baseRevisionId: aggregate.head_revision_id, payload: { ...restoredContent, title: 'Concurrent edit' } });
+  });
+  const staleConfirmation = await call('POST', structureThread + '/turns/' + staleProposal.json().id + '/confirm',
+    { digest: staleProposal.json().result.artifact.digest, confirmed: true });
+  assert.equal(staleConfirmation.statusCode, 409, staleConfirmation.body);
+  assert.equal(staleConfirmation.json().code, 'stale_revision');
 
   await admin.query("UPDATE auth_sessions SET mfa_verified_until=now()+interval '1 hour' WHERE user_id=$1", [actor]);
   const productionApp = await buildApp({ database, settings: { ...config(), production: true }, cowriterV2Model: model });
