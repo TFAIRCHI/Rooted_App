@@ -63,7 +63,7 @@ test('canonical Co-Writer on restricted PostgreSQL', async t => {
     calls++;
     const context = input.context as {
       observations: { facts: unknown }[];
-      base: { untrustedSources: unknown[]; selectedStudy?: { revision: string } };
+      base: { untrustedSources: unknown[]; selectedStudy?: { revision: string }; earlierPlans?: { id: string }[] };
       currentPlan?: { plan: { days: unknown[] } };
     };
     let reply: unknown = { kind: 'respond', text: 'Start with honest prayer. Try inviting the group to name what feels difficult to bring before God.' };
@@ -77,14 +77,16 @@ test('canonical Co-Writer on restricted PostgreSQL', async t => {
       }
     }
     if (input.task === 'Move it') reply = { kind: 'capability', name: 'calendar.move_propose', input: { date: '2027-01-14' } };
+    if (input.task === 'Move to occupied date') reply = { kind: 'capability', name: 'calendar.move_propose', input: { date: '2027-01-13' } };
     if (input.task === 'Plan three days') reply = { kind: 'capability', name: 'plan.propose', input: {
       title: 'Honest prayer', audience: 'Adults', days: ['2027-01-18', '2027-01-20', '2027-01-22'].map(date => ({
         date, title: 'Faith through questions', objective: 'Explore prayer in uncertainty', discussion: 'What could you pray about today?', references: ['John 6:68'],
       })),
     } };
     if (input.task === 'Revise Wednesday') reply = { kind: 'capability', name: 'plan.revise_day', input: {
-      date: '2027-01-20', day: { date: '2027-01-20', title: 'Make room for questions', objective: 'Explore doubts with young adults', discussion: 'What is hard to ask?', references: ['John 6:68'] },
+      position: 2, day: { title: 'Make room for questions', objective: 'Explore doubts with young adults', discussion: 'What is hard to ask?' },
     } };
+    if (input.task === 'Restore my earlier plan') reply = { kind: 'capability', name: 'plan.restore', input: { id: context.base.earlierPlans?.[0]?.id } };
     if (input.task === 'Draft the plan at 08:00') reply = { kind: 'capability', name: 'study.generate_batch_propose', input: { localTime: '08:00' } };
     if (input.task === 'Use linked sermon') assert.match(JSON.stringify(context.base.untrustedSources), /synthetic sermon evidence/);
     if (input.task === 'Assign to my group') reply = { kind: 'capability', name: 'group.assignment_propose', input: { groupId } };
@@ -200,6 +202,15 @@ test('canonical Co-Writer on restricted PostgreSQL', async t => {
   assert.doesNotMatch(fail.body, /fixture secret/);
   assert.equal((await call('GET', thread + '/turns/' + fail.json().id + '/retry-input')).json().text, 'Fail');
 
+  const busy = randomUUID();
+  await admin.query(`INSERT INTO slots(church_id,id,series_id,local_date,local_time,time_zone,assignee_ids)
+    SELECT church_id,$3,series_id,'2027-01-13',local_time,time_zone,ARRAY['second'] FROM slots WHERE church_id=$1 AND id=$2`,
+  [graceId, planRow.slot_id, busy]);
+  const conflict = await send('Move to occupied date', { studyId: study.id });
+  assert.equal(conflict.json().result.status, 'conflict', conflict.body);
+  assert.equal(conflict.json().result.effectState, 'none');
+  assert.deepEqual(conflict.json().result.alternativeDates, ['2027-01-14', '2027-01-15', '2027-01-16']);
+  assert.doesNotMatch(conflict.body, new RegExp(busy));
   const proposal = await send('Move it', { studyId: study.id });
   assert.equal(proposal.statusCode, 200, proposal.body);
   const artifact = proposal.json().result.artifact;
@@ -208,6 +219,11 @@ test('canonical Co-Writer on restricted PostgreSQL', async t => {
   assert.equal((await call('POST', confirm, { confirmed: true, digest: artifact.digest }, 'second')).statusCode, 404);
   const denied = await call('POST', confirm, { confirmed: true, digest: '0'.repeat(64) });
   assert.equal(denied.statusCode, 404);
+  await admin.query("UPDATE slots SET local_date='2027-01-14' WHERE church_id=$1 AND id=$2", [graceId, busy]);
+  const changedDate = await call('POST', confirm, { confirmed: true, digest: artifact.digest });
+  assert.equal(changedDate.statusCode, 409, changedDate.body);
+  assert.equal(changedDate.json().code, 'calendar_conflict');
+  await admin.query('DELETE FROM slots WHERE church_id=$1 AND id=$2', [graceId, busy]);
   const receipt = await call('POST', confirm, { confirmed: true, digest: artifact.digest });
   assert.equal(receipt.statusCode, 200, receipt.body);
   assert.deepEqual((await call('POST', confirm, { confirmed: true, digest: artifact.digest })).json(), receipt.json());
@@ -233,8 +249,11 @@ test('canonical Co-Writer on restricted PostgreSQL', async t => {
   await database.pool.query('SELECT cowriter_v2_expire()');
   assert.equal((await admin.query('SELECT id FROM cowriter_v2_threads WHERE id=$1', [expiring])).rowCount, 0);
 
-  const batchThread = prefix + '/threads/' + (await call('POST', prefix + '/threads', {})).json().id;
-  assert.equal((await call('POST', batchThread + '/sources', source)).statusCode, 200);
+  const createdBatchThread = await call('POST', prefix + '/threads', {});
+  assert.equal(createdBatchThread.statusCode, 201, createdBatchThread.body);
+  const batchThread = prefix + '/threads/' + createdBatchThread.json().id;
+  const batchNotes = await call('POST', batchThread + '/sources', source);
+  assert.equal(batchNotes.statusCode, 200, batchNotes.body);
   const createdImage = await sharp({ create: { width: 24, height: 24, channels: 3, background: '#f0c750' } }).png().toBuffer();
   const image = { id: randomUUID(), name: 'Gold sample.png', bytes: createdImage.toString('base64'), rightsConfirmed: true };
   const imageResponse = await call('POST', batchThread + '/images', image);
@@ -276,7 +295,10 @@ test('canonical Co-Writer on restricted PostgreSQL', async t => {
   const revisedDays = revised.json().result.artifact.plan.days;
   assert.deepEqual([revisedDays[0], revisedDays[2]], [originalDays[0], originalDays[2]]);
   assert.notDeepEqual(revisedDays[1], originalDays[1]);
-  const batch = await call('POST', batchThread + '/turns', { id: randomUUID(), text: 'Draft the plan at 08:00', sourceIds: [source.id] });
+  assert.deepEqual(revisedDays[1].references, originalDays[1].references);
+  const restore = await call('POST', batchThread + '/turns', { id: randomUUID(), text: 'Restore my earlier plan', sourceIds: [source.id] });
+  assert.deepEqual(restore.json().result.artifact.plan.days, originalDays, restore.body);
+  const batch = await call('POST', batchThread + '/turns', { id: randomUUID(), text: 'Draft the plan at 08:00', sourceIds: [source.id], planId: revised.json().id });
   assert.equal(batch.statusCode, 200, batch.body);
   const batchArtifact = batch.json().result.artifact;
   assert.equal(batchArtifact.kind, 'draft.batch.v1', batch.body);

@@ -20,17 +20,24 @@ import { saveRevision } from '../modules/save-revision.js';
 import { lockStudy } from '../modules/study-lifecycle.js';
 import { submitStudyForReview } from '../modules/study-review-request.js';
 import { publishApprovedStudy, scheduleApprovedStudy } from '../modules/study-publish.js';
+import { checkConversationDate } from '../modules/cowriter-v2-calendar.js';
 import { assignGroupStudy, manageableGroups } from '../modules/study-group-assignment.js';
 import { batchStatus, queueBatch, type BatchSource } from '../modules/cowriter-v2-batch.js';
 import { cancelWorkflow, retryWorkflow, workflowPermission, workflowRun, type WorkflowRuntime } from '../modules/study-workflows.js';
 import { studyWorkflowConfig } from '../integrations/workflow-runtime.js';
+import { sourceReferences } from '../integrations/study-workflow.js';
+import { resolveKjv } from '../integrations/kjv.js';
 import { nativeSourceInput, nativeSourcesEnabled, reviewedSermons, storedNativeSource, resolveNativeSource, type ConversationClip, type NativeSource, type NativeVersion } from '../modules/cowriter-v2-native-sources.js';
 import { relevantExcerpts } from '../modules/cowriter-v2-source-retrieval.js';
 import { audioSourceInput, audioStatus, conversationTranscriber, inspectPcmWav, type AudioSource, type ConversationTranscriber } from '../modules/cowriter-v2-audio.js';
-import { imageAvailable, imageSourceInput, normalizeImage, visionEnabled, visualDerivativesEnabled, visualLocation, type ImageSource } from '../modules/cowriter-v2-images.js';
+import { imageAvailable, imageSourceInput, imageStatus, normalizeImage, visionEnabled, visualDerivativesEnabled, visualLocation, type ImageSource } from '../modules/cowriter-v2-images.js';
+import { conversationOcrEndpoint, readScannedPage } from '../integrations/cowriter-ocr.js';
 import { canonical, hash } from '../modules/revisions.js';
 import { applyCowriterAction } from './cowriter-actions.js';
 import { demand } from './errors.js';
+import { previewOwners as cowriterPreviewOwners } from '../infrastructure/cowriter-preview.js';
+
+export { cowriterPreviewOwners };
 
 const prefix = '/v1/churches/:churchId/cowriter-v2';
 const uuid = z.uuid();
@@ -60,10 +67,33 @@ async function interruptOldTurn(client: PoolClient, scope: ScopeKey) {
     WHERE ${inThread} AND state='running' AND created_at<now()-interval '90 seconds' RETURNING id`, scope)).rows;
   for (const turn of stale) await addEvent(client, scope, turn.id, 'interrupted');
 }
-async function loadBatchSources(client: PoolClient, scope: ScopeKey, ids: string[]) {
-  const sources = (await client.query<{ id: string; manifest: z.infer<typeof sourceInput> }>(
+function batchEvidence(manifest: Extract<Manifest, { excerpts: unknown }>) {
+  if (manifest.kind === 'audio' && audioStatus(manifest) !== 'ready') return '';
+  const transcript = manifest.excerpts.map(part => manifest.kind === 'audio' ? `[${part.location}] ${part.text}` : part.text).join('\n');
+  if (manifest.kind !== 'audio') return transcript;
+  const canonicalReferences = sourceReferences(transcript.replace(/\bchapter\s+(\d{1,3}),?\s+verses?\s+(\d{1,3})/gi, '$1:$2'))
+    .flatMap(reference => resolveKjv(reference)?.reference ?? []);
+  return transcript + (canonicalReferences.length ? '\nVerified passage references: ' + canonicalReferences.join(', ') : '');
+}
+const nativeBatchEvidence = (source: { excerpts: { location: string; text: string }[] }) =>
+  source.excerpts.slice(0, 8).map(part => `[${part.location}] ${part.text}`).join('\n');
+const ocrBatchEvidence = (image: ImageSource) =>
+  image.ocr?.status === 'ready' && imageAvailable(image) ? `[${visualLocation(image)}] ${image.ocr.text}` : '';
+async function loadBatchSources(client: PoolClient, member: Membership, scope: ScopeKey, ids: string[]) {
+  const sources = (await client.query<{ id: string; manifest: Manifest }>(
     `SELECT id,manifest FROM cowriter_v2_sources WHERE ${inThread} AND id=ANY($4::uuid[]) ORDER BY array_position($4::uuid[],id)`, [...scope, ids])).rows;
-  return sources.map(({ id, manifest }) => ({ id, name: manifest.name, text: manifest.excerpts.map(part => part.text).join('\n') }));
+  const loaded: BatchSource[] = [];
+  for (const { id, manifest } of sources) {
+    if ('nativeId' in manifest) {
+      const source = await storedNativeSource(client, scope[0], member, manifest);
+      if (source?.status === 'ready') loaded.push({ id, name: source.name, text: nativeBatchEvidence(source) });
+    } else if ('excerpts' in manifest) loaded.push({ id, name: manifest.name, text: batchEvidence(manifest) });
+    else if (manifest.kind === 'image') {
+      const text = ocrBatchEvidence(manifest);
+      if (text) loaded.push({ id, name: manifest.name, text });
+    }
+  }
+  return loaded;
 }
 async function reconcileBatches(client: PoolClient, scope: ScopeKey) {
   const { rows } = await client.query<Turn>(`SELECT * FROM cowriter_v2_turns WHERE ${inThread}
@@ -143,6 +173,7 @@ export function cowriterV2Routes(app: FastifyInstance, database: Database, setti
   const owners = cowriterPreviewOwners(process.env.ROOTED_PREVIEW_ADMIN_USER_IDS);
   const activeGenerations = new Map<string, AbortController>();
   const activeAudio = new Set<symbol>();
+  const activeOcr = new Set<symbol>();
   const textStreaming = () => process.env.STUDY_COWRITER_V2_TEXT_STREAM === 'true';
   const expiryDays = z.coerce.number().int().min(1).max(30).parse(
     process.env.STUDY_COWRITER_V2_ENABLED === 'true' ? process.env.STUDY_COWRITER_V2_RETENTION_DAYS ?? 30 : 30,
@@ -182,7 +213,7 @@ export function cowriterV2Routes(app: FastifyInstance, database: Database, setti
         AND to_regclass('cowriter_v2_turns') IS NOT NULL AND to_regclass('cowriter_v2_sources') IS NOT NULL
         AND to_regclass('cowriter_v2_events') IS NOT NULL AS ready`);
       return { enabled: schema.ready, stream: process.env.STUDY_COWRITER_V2_SSE === 'true', textStreaming: textStreaming(), protectedPreview,
-        visualDerivatives: visualDerivativesEnabled(), audio: Boolean(audioRuntime()),
+        visualDerivatives: visualDerivativesEnabled(), ocr: visualDerivativesEnabled() && Boolean(conversationOcrEndpoint()), audio: Boolean(audioRuntime()),
         nativeSources: nativeSourcesEnabled(), vision: visionEnabled(), website: websiteHosts().length > 0 };
     }, ctx.session);
   });
@@ -238,10 +269,12 @@ export function cowriterV2Routes(app: FastifyInstance, database: Database, setti
         } else if (row.manifest.kind === 'image') {
           sourceSummaries.push({ id: row.id, kind: 'image', name: row.manifest.name,
             ...(row.manifest.anchor ? { detail: visualLocation(row.manifest) } : {}),
-            status: imageAvailable(row.manifest) ? 'ready' : 'unavailable' });
+            status: imageStatus(row.manifest) });
         } else if (row.manifest.kind === 'audio') {
           sourceSummaries.push({ id: row.id, name: row.manifest.name, kind: 'audio', status: audioStatus(row.manifest),
-            detail: 'Clip transcript · passage timestamps unavailable' });
+            detail: row.manifest.excerpts.some(part => /\d+\.\d+–\d+\.\d+s$/.test(part.location))
+              ? (row.manifest.videoAudio ? 'Video audio · timestamped transcript' : 'Timestamped clip transcript')
+              : (row.manifest.videoAudio ? 'Video audio transcript' : 'Clip transcript') });
         } else sourceSummaries.push(sourceDto({ id: row.id, manifest: row.manifest }));
       }
       const events = (await client.query<{ cursor: number }>(`SELECT coalesce(max(cursor),0) AS cursor FROM cowriter_v2_events WHERE ${inThread}`, scope)).rows[0]!;
@@ -355,6 +388,7 @@ export function cowriterV2Routes(app: FastifyInstance, database: Database, setti
   app.post(thread + '/audio-sources', { bodyLimit: 4_010_000 }, async (request, reply) => {
     const ctx = await context(request, true);
     const input = audioSourceInput.parse(request.body);
+    demand(!input.videoAudio || visualDerivativesEnabled(), 404, 'video_audio_unavailable', 'Video audio extraction is unavailable.');
     const transcribe = audioRuntime();
     demand(transcribe, 404, 'audio_unavailable', 'Audio transcription is unavailable. Attach authorized transcript text or notes.');
     const bytes = Buffer.from(input.bytes, 'base64');
@@ -381,7 +415,7 @@ export function cowriterV2Routes(app: FastifyInstance, database: Database, setti
         AND charged_transcription_seconds+$2<=transcription_second_limit RETURNING church_id`, [scope[0], Math.ceil(durationSeconds)]);
       demand(charged.rowCount, 422, 'audio_budget', 'Audio rights or the church transcription allowance have not been configured.');
       const manifest: AudioSource = { kind: 'audio', name: input.name, state: 'processing', startedAt: new Date().toISOString(),
-        durationSeconds, excerpts: [], partial: true };
+        durationSeconds, excerpts: [], partial: true, ...(input.videoAudio ? { videoAudio: true } : {}) };
       await client.query(`INSERT INTO cowriter_v2_sources(church_id,actor_id,thread_id,id,input_hash,manifest) VALUES($1,$2,$3,$4,$5,$6)`,
         [...scope, input.id, signature, manifest]);
       await touch(client, scope);
@@ -396,8 +430,11 @@ export function cowriterV2Routes(app: FastifyInstance, database: Database, setti
         try {
           const result = await transcribe(bytes, durationSeconds, input.id);
           const text = transcriptText(result.normalizedText).slice(0, 24_000);
-          manifest = { ...admitted.manifest, state: 'ready', partial: result.normalizedText.length > text.length,
-            excerpts: (text.match(/[\s\S]{1,6000}/g) ?? []).map((part, index) => ({
+          const cues = result.cues?.slice(0, 24);
+          manifest = { ...admitted.manifest, state: 'ready', partial: result.normalizedText.length > text.length || Boolean(result.cues && result.cues.length > 24),
+            excerpts: cues?.length ? cues.map(cue => ({
+              location: `${input.videoAudio ? 'Video audio' : 'Audio'} transcript ${(cue.startMs / 1000).toFixed(2)}–${(cue.endMs / 1000).toFixed(2)}s`, text: cue.text,
+            })) : (text.match(/[\s\S]{1,6000}/g) ?? []).map((part, index) => ({
               location: `Audio transcript excerpt ${index + 1} (no cue timestamps)`, text: part,
             })) };
         } catch { /* Provider errors and submitted audio remain private. */ }
@@ -415,25 +452,53 @@ export function cowriterV2Routes(app: FastifyInstance, database: Database, setti
     const ctx = await context(request, true);
     const input = imageSourceInput.parse(request.body);
     const signature = hash(canonical(input));
-    return authorized(ctx, async (client, _member, scope) => {
+    const endpoint = input.anchor?.kind === 'scanned_page' ? conversationOcrEndpoint() : undefined;
+    const slot = Symbol();
+    const { image, execute } = await authorized(ctx, async (client, _member, scope) => {
       await lockThread(client, scope);
       demand(visionEnabled(), 404, 'vision_unavailable', 'Image understanding is unavailable.');
       const prior = (await client.query(`SELECT input_hash,manifest FROM cowriter_v2_sources WHERE ${inThread} AND id=$4`, [...scope, input.id])).rows[0];
       demand(!prior || prior.input_hash === signature, 409, 'source_conflict', 'This source was already added with different content.');
       let image: ImageSource = prior?.manifest;
+      let execute = false;
       if (!prior) {
         const { rows: [count] } = await client.query(`SELECT count(*)::integer AS total FROM cowriter_v2_sources WHERE ${inThread}`, scope);
         demand(count.total < 25, 422, 'source_limit', 'This conversation can store up to 25 sources.');
-        image = await normalizeImage(input);
+        image = await normalizeImage(input, Boolean(endpoint));
+        if (endpoint && activeOcr.size < 3) {
+          const { rows: [quota] } = await client.query('SELECT reserve_cowriter_allowance() AS allowed');
+          if (quota.allowed && activeOcr.size < 3) {
+            activeOcr.add(slot);
+            image.ocr = { status: 'processing', startedAt: new Date().toISOString() };
+            execute = true;
+          }
+        }
         const manifest = { ...image, origin: 'contributor_upload', rightsConfirmed: true, policyVersion: 'preview-vision-v1',
           allowedUses: ['private_conversation', 'vision_processing'] };
         await client.query('INSERT INTO cowriter_v2_sources(church_id,actor_id,thread_id,id,input_hash,manifest) VALUES($1,$2,$3,$4,$5,$6)',
           [...scope, input.id, signature, manifest]);
         await touch(client, scope);
       }
-      return { id: input.id, name: image.name, kind: 'image', ...(image.anchor ? { detail: visualLocation(image) } : {}),
-        status: imageAvailable(image) ? 'ready' : 'unavailable' };
+      return { image, execute };
+    }).catch(error => {
+      activeOcr.delete(slot);
+      throw error;
     });
+    if (execute && endpoint && image.ocr?.status === 'processing') {
+      const startedAt = image.ocr.startedAt;
+      void (async () => {
+        let ocr: ImageSource['ocr'] = { status: 'failed', startedAt };
+        try { ocr = { status: 'ready', ...await readScannedPage(Buffer.from(image.jpeg!, 'base64'), endpoint) }; }
+        catch { /* The page remains available for visual reading. */ }
+        await authorized(ctx, async (client, _member, scope) => {
+          await lockThread(client, scope);
+          await client.query(`UPDATE cowriter_v2_sources SET manifest=jsonb_set(manifest,'{ocr}',$5::jsonb)
+            WHERE ${inThread} AND id=$4 AND manifest->'ocr'->>'startedAt'=$6`, [...scope, input.id, JSON.stringify(ocr), startedAt]);
+        });
+      })().catch(() => undefined).finally(() => activeOcr.delete(slot));
+    }
+    return { id: input.id, name: image.name, kind: 'image', ...(image.anchor ? { detail: visualLocation(image) } : {}),
+      status: imageStatus(image) };
   });
   app.get(thread + '/images/:sourceId', async (request, reply) => {
     const ctx = await context(request);
@@ -480,20 +545,27 @@ export function cowriterV2Routes(app: FastifyInstance, database: Database, setti
       for (const { id, manifest } of sources) {
         if ('nativeId' in manifest) {
           const source = await storedNativeSource(client, scope[0], member, manifest);
-          if (source?.status === 'ready') nativeVersions.push({ source: manifest, version: source.version });
+          if (source?.status === 'ready') {
+            nativeVersions.push({ source: manifest, version: source.version });
+            batchSources.push({ id, name: source.name, text: nativeBatchEvidence(source) });
+          }
           videoClips.push(...(source?.clips ?? []));
           sourceContext.push({ id, name: source?.name ?? 'Earlier source', kind: manifest.kind,
             partial: true, excerpts: relevantExcerpts(input.text, source?.excerpts ?? []) });
         } else if (manifest.kind === 'image') {
           const ready = imageAvailable(manifest);
+          const ocr = ocrBatchEvidence(manifest);
           if (ready) {
-            images.push({ dataUrl: 'data:image/jpeg;base64,' + manifest.jpeg });
+            if (!ocr && imageStatus(manifest) !== 'processing') images.push({ dataUrl: 'data:image/jpeg;base64,' + manifest.jpeg });
             imageVersions.push({ id, version: manifest.version });
           }
-          sourceContext.push({ id, name: manifest.name, kind: 'image', partial: !ready || Boolean(manifest.anchor),
-            excerpts: ready ? [{ location: visualLocation(manifest), text: '' }] : [] });
+          if (ocr) batchSources.push({ id, name: manifest.name, text: ocr });
+          const label = imageStatus(manifest) === 'processing' ? 'Scanned page text is processing' : visualLocation(manifest);
+          sourceContext.push({ id, name: manifest.name, kind: ocr ? 'scanned-page-ocr' : 'image', partial: !ready || Boolean(manifest.anchor),
+            excerpts: ready ? [{ location: label, text: ocr && manifest.ocr?.status === 'ready' ? manifest.ocr.text.slice(0, 2400) : '' }] : [] });
         } else {
-          batchSources.push({ id, name: manifest.name, text: manifest.excerpts.map(part => part.text).join('\n') });
+          const evidence = batchEvidence(manifest);
+          if (evidence) batchSources.push({ id, name: manifest.name, text: evidence });
           sourceContext.push({ id, name: manifest.name, kind: manifest.kind, partial: manifest.partial,
             excerpts: relevantExcerpts(input.text, manifest.excerpts) });
         }
@@ -523,6 +595,12 @@ export function cowriterV2Routes(app: FastifyInstance, database: Database, setti
       const priorPlan = pinned ?? relevant.find(row => row.result?.visible.artifact?.kind === 'plan.v1');
       const plan = priorPlan?.result?.visible.artifact;
       const previousPlan = priorPlan && plan?.kind === 'plan.v1' ? { id: priorPlan.id, plan: plan.plan } : undefined;
+      const earlierPlanTurns = relevant.filter(row => row.id !== priorPlan?.id && row.result?.visible.artifact?.kind === 'plan.v1').slice(0, 3);
+      const earlierPlans = earlierPlanTurns.flatMap(row => {
+        const artifact = row.result?.visible.artifact;
+        return artifact?.kind === 'plan.v1' ? [{ id: row.id, plan: artifact.plan }] : [];
+      });
+      const inherited = [...relevant.slice(0, 5), ...earlierPlanTurns, ...(priorPlan ? [priorPlan] : [])];
       const facts = (await client.query('SELECT time_zone AS "timeZone", (now() AT TIME ZONE time_zone)::date::text AS today FROM churches WHERE id=$1', [scope[0]])).rows[0];
       const period = await reserve(client, scope[0]);
       await client.query(`INSERT INTO cowriter_v2_turns(church_id,actor_id,thread_id,id,ordinal,input_hash,input,state)
@@ -530,15 +608,16 @@ export function cowriterV2Routes(app: FastifyInstance, database: Database, setti
       await addEvent(client, scope, input.id, 'running');
       await touch(client, scope);
       return {
-        history, previousPlan, period, timeZone: String(facts.timeZone),
+        history, previousPlan, earlierPlans, period, timeZone: String(facts.timeZone),
         batchSources, images, videoClips,
-        imageVersions: [...imageVersions, ...relevant.slice(0, 5).flatMap(row => row.result?.imageVersions ?? []), ...(priorPlan?.result?.imageVersions ?? [])]
+        imageVersions: [...imageVersions, ...inherited.flatMap(row => row.result?.imageVersions ?? [])]
           .filter((ref, index, all) => all.findIndex(other => other.id === ref.id && other.version === ref.version) === index),
-        nativeVersions: [...nativeVersions, ...relevant.slice(0, 5).flatMap(row => row.result?.nativeVersions ?? []), ...(priorPlan?.result?.nativeVersions ?? [])]
+        nativeVersions: [...nativeVersions, ...inherited.flatMap(row => row.result?.nativeVersions ?? [])]
           .filter((ref, index, all) => all.findIndex(other => other.source.nativeId === ref.source.nativeId && other.version === ref.version) === index),
-        studyIds: new Set([...(study ? [study.id] : []), ...relevant.slice(0, 5).flatMap(row => row.result?.studyIds ?? []), ...(priorPlan?.result?.studyIds ?? [])]),
-        groupIds: new Set([...relevant.slice(0, 5).flatMap(row => row.result?.groupIds ?? []), ...(priorPlan?.result?.groupIds ?? [])]),
+        studyIds: new Set([...(study ? [study.id] : []), ...inherited.flatMap(row => row.result?.studyIds ?? [])]),
+        groupIds: new Set(inherited.flatMap(row => row.result?.groupIds ?? [])),
         modelContext: { ...facts, selectedStudy: study && { id: study.id, title: study.title, revision: study.revisionId, date: study.localDate },
+          earlierPlans: earlierPlans.map(item => ({ id: item.id, title: item.plan.title, days: item.plan.days.map(day => ({ date: day.date, title: day.title })) })),
           selectedSection, capabilities: capabilityMenu(member).filter(entry => (!protectedPreview || !/^(review\.|publication\.)/.test(entry.name))
             && (entry.name !== 'video.clip_propose' || videoClips.length > 0)),
           videoCandidates: videoClips.map(({ sourceId, candidateId, title, summary, startSeconds, endSeconds }) =>
@@ -600,9 +679,11 @@ export function cowriterV2Routes(app: FastifyInstance, database: Database, setti
       demand(active, 409, 'turn_canceled', 'The message is no longer active.');
       demand(!protectedPreview || !/^(review\.|publication\.)/.test(name), 409, 'preview_effect_restricted', 'Review requests and publication are disabled in this evaluation preview.');
       const observation = await runCapability({ client, churchId: scope[0], member, studyId: input.studyId, blockId: input.blockId,
-        previousPlan: admission.previousPlan, batchSources: admission.batchSources, timeZone: admission.timeZone, videoClips: admission.videoClips }, name, value);
+        previousPlan: admission.previousPlan, earlierPlans: admission.earlierPlans, batchSources: admission.batchSources, timeZone: admission.timeZone, videoClips: admission.videoClips }, name, value);
       for (const id of observation.studyIds ?? []) admission.studyIds.add(id);
       for (const id of observation.groupIds ?? []) admission.groupIds.add(id);
+      admission.nativeVersions.push(...(observation.nativeVersions ?? []).filter(ref => !admission.nativeVersions.some(other =>
+        other.source.nativeId === ref.source.nativeId && other.version === ref.version)));
       return observation;
     }));
     const finalCtx = await context(request);
@@ -698,13 +779,14 @@ export function cowriterV2Routes(app: FastifyInstance, database: Database, setti
         demand(sourceUseConfirmed, 422, 'batch_rights_required', 'Confirm permission to use the reviewed notes in these private drafts.');
         workflowPermission(member);
         workflowRuntime();
-        const sources = await loadBatchSources(client, scope, action.sourceIds);
+        const sources = await loadBatchSources(client, member, scope, action.sourceIds);
         artifact.receipt = { ...await queueBatch(client, member, scope[0], action, sources), sourceUseConfirmedAt: new Date().toISOString() };
         await client.query(`UPDATE study_workflows SET expires_at=least(expires_at,
           (SELECT expires_at FROM cowriter_v2_threads WHERE ${identity} AND id=$3))
           WHERE church_id=$1 AND actor_id=$2 AND id=$4`, [...scope, artifact.receipt.workflowId]);
         text = 'The private drafts are queued.';
       } else if (artifact.kind === 'calendar.proposal.v1' && action.kind === 'move') {
+        await checkConversationDate(client, scope[0], action.slotId, action.destinationDate, true);
         const { content, slot } = await lockStudy(client, scope[0], action.slotId);
         demand(slot.assignee_ids.includes(member.userId) && content.some(study => study.id === action.contentId && study.head_revision_id === action.baseRevisionId),
           409, 'stale_revision', 'The study changed. Ask for a fresh date change.');
@@ -839,12 +921,4 @@ export function cowriterV2Routes(app: FastifyInstance, database: Database, setti
     }
     return reply.type('text/event-stream; charset=utf-8').header('X-Accel-Buffering', 'no').send(Readable.from(stream()));
   });
-}
-export function cowriterPreviewOwners(raw: string | undefined) {
-  try {
-    const ids: unknown = JSON.parse(raw ?? '[]');
-    const immutable = /^entra:[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}:[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
-    if (!Array.isArray(ids) || !ids.every(id => typeof id === 'string' && immutable.test(id))) return new Set<string>();
-    return new Set<string>(ids);
-  } catch { return new Set<string>(); }
 }

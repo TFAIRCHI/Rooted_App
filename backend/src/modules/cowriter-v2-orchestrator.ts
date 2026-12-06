@@ -12,6 +12,9 @@ When image inputs are present, they follow the order of image source labels. Des
 For scanned pages, read only legible text and say when wording is uncertain. A timestamped video frame is a still, with no audio or evidence about what happened between frames.
 An ordinary conversation needs no study or source. Present suggestions as private proposals. Use plan.revise_day to change only one day. Never say that you have saved, published, approved, sent or scheduled anything.
 Available capabilities are listed in context. If the user asks for an unavailable action such as sending an SMS, respond directly with the nearest useful alternative, such as drafting a short message they can send themselves. Do not call a different capability in place of that action.
+Resolve ordinal references against the current plan. Compare earlierPlans for a request to return to an earlier version. Use the referenced version's ID only when it is clear which version the contributor means. For a comparison or a change to one plan day, preserve all other decisions and use only the changed fields.
+Tool observations can report an unavailable capability or correctable input. Use the supplied menu and schema to correct the request once if you can resolve it from context. Otherwise give one focused question or a brief practical alternative. A tool rejection has no saved effects.
+When the contributor supplies sufficient detail and asks for an actual plan proposal, stage the requested plan before making unrelated lookups. When canCall is false, return the best response or focused clarification from the available context and observations without another capability.
 Return a single JSON object without fences: {"kind":"respond","text":"..."}, {"kind":"clarify","text":"..."} or {"kind":"capability","name":"...","input":{...}}.`;
 
 export type DecisionModel = (input: ChatInput, instructions: string, options?: { onText?: (text: string) => void | Promise<void>; signal?: AbortSignal }) => Promise<{
@@ -39,6 +42,7 @@ export async function converse(model: DecisionModel, input: RunInput, dispatch: 
   const started = performance.now();
   const usage: Usage = { calls: 0, inputTokens: 0, outputTokens: 0, elapsedMs: 0, complete: true };
   const observations: { name: string; facts: unknown }[] = [];
+  let repair: { code: string; message: string } | undefined;
   const citations: Citation[] = [...input.sourceCitations];
   const finish = (result: TurnResult, storedArtifact?: StoredArtifact) => {
     usage.elapsedMs = Math.round(performance.now() - started);
@@ -59,13 +63,33 @@ export async function converse(model: DecisionModel, input: RunInput, dispatch: 
         instructions, { onText, signal: input.signal });
       usage.inputTokens += completion.usage.inputTokens;
       usage.outputTokens += completion.usage.outputTokens;
-      const next = decision.parse(JSON.parse(completion.text));
+      const serialized = completion.text.trim();
+      const wrapped = /^```(?:json)?\s*([\s\S]+?)\s*```$/i.exec(serialized);
+      let decoded: unknown;
+      try { decoded = JSON.parse(wrapped?.[1] ?? serialized); }
+      catch { /* Never treat incomplete or free-form output as a capability. */ }
+      const validated = decision.safeParse(decoded);
+      if (!validated.success) {
+        if (repair) break;
+        repair = { code: 'invalid_decision', message: recovery.text };
+        observations.push({ name: 'response_format', facts: { available: false, reason: 'Return only a valid JSON response or focused clarification. No action was taken.' } });
+        continue;
+      }
+      const next = validated.data;
       if (next.kind !== 'capability') return finish({
         status: next.kind === 'clarify' ? 'clarification_required' : 'succeeded',
         effectState: 'none', text: next.text, citations,
       });
       if (round === 2) break;
-      const read = await dispatch(next.name, next.input);
+      let read;
+      try {
+        read = await dispatch(next.name, next.input);
+      } catch (error) {
+        if (!(error instanceof ApiError) || !['unsupported_capability', 'capability_input', 'plan_day_unavailable', 'plan_unavailable'].includes(error.code) || repair) throw error;
+        repair = { code: error.code, message: error.message };
+        observations.push({ name: next.name, facts: { available: false, ...repair } });
+        continue;
+      }
       citations.push(...read.citations ?? []);
       if (read.artifact) {
         const confirm = Boolean(read.artifact.action);
@@ -93,8 +117,16 @@ export async function converse(model: DecisionModel, input: RunInput, dispatch: 
       } else observations.push({ name: next.name, facts: read.facts });
       if (observations.length > 1 && Buffer.byteLength(JSON.stringify(observations)) > 7500) observations.shift();
     }
+    if (repair?.code === 'invalid_decision') return finish(recovery);
+    if (repair) return finish({
+      status: repair.code === 'unsupported_capability' ? 'unsupported' : 'clarification_required',
+      effectState: 'none', text: repair.message, citations,
+    });
     return finish({ ...recovery, text: 'I reached the lookup limit for this message. We can continue with one study or passage at a time.', citations });
   } catch (error) {
+    if (error instanceof ApiError && error.code === 'calendar_conflict') return finish({
+      status: 'conflict', effectState: 'none', text: error.message, citations, alternativeDates: error.details?.alternativeDates as string[],
+    });
     if (error instanceof ApiError && error.statusCode < 500) return finish({
       status: error.statusCode === 409 ? 'conflict' : 'unsupported',
       effectState: 'none', text: ['plan_day_unavailable', 'study_unavailable', 'unsupported_capability', 'capability_input', 'batch_plan_required', 'batch_source_required', 'batch_reference_required', 'section_unavailable', 'approver_unavailable', 'approval_required', 'audience_requires_studio', 'future_schedule_required', 'clip_unavailable'].includes(error.code)

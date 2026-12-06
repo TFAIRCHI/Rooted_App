@@ -163,3 +163,21 @@ test("an interrupted text connection recovers its original turn and an explicit 
   expect(result.canceled).toEqual({ canceled: true });
   expect(result.states).toEqual(["completed", "canceled"]);
 });
+
+test("a synthetic MP4 supplies visual frames and aligned audio evidence through the composer", async ({ page }) => {
+  test.skip(process.env.ROOTED_COWRITER_V2_AUDIO_FIXTURE !== "true" || process.env.STUDY_COWRITER_V2_VISUAL_DERIVATIVES !== "true");
+  await page.goto("/api/v1/auth/login?persona=contributor");
+  await page.waitForURL(url => !url.pathname.startsWith("/api/"));
+  await page.goto(`/cowriter?church=${church}`);
+  await page.getByText("＋ Add context", { exact: true }).click();
+  await page.getByRole("checkbox", { name: /permission to use/ }).check();
+  const clip = await readFile("frontend/e2e/fixtures/cowriter-synthetic-clip.mp4");
+  await page.locator("input[type=file]").setInputFiles({ name: "Prayer.mp4", mimeType: "video/mp4", buffer: clip });
+  await expect(page.getByRole("button", { name: /Remove Prayer\.mp4 · \d+\.\ds from message/ })).toHaveCount(2);
+  await expect(page.getByText("Prayer.mp4 · Audio track · Video audio · timestamped transcript")).toBeVisible();
+  await page.getByRole("textbox", { name: "Message Study Co-Writer" }).fill("Use the clip’s spoken and visual evidence.");
+  await page.getByRole("button", { name: "Send", exact: true }).click();
+  await page.getByText("References and attached evidence", { exact: true }).click();
+  await expect(page.getByText(/Video audio transcript 0\.27–1\.95s/)).toBeVisible();
+  await expect(page.getByLabel("Conversation", { exact: true }).getByText(/video frame.*visual only/)).toHaveCount(2);
+});

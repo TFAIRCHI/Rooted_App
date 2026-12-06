@@ -71,17 +71,66 @@ async function officeText(bytes: ArrayBuffer, kind: "docx" | "pptx") {
 }
 
 type ImageDerivative = { bytes: string; anchor: VisualAnchor };
-type ConversationFile = { text?: Omit<SourceInput, "id" | "rightsConfirmed">; images: ImageDerivative[] };
+type ConversationFile = {
+  text?: Omit<SourceInput, "id" | "rightsConfirmed">;
+  images: ImageDerivative[];
+  audio?: string;
+  audioUnavailable?: boolean;
+};
 
-function thumbnail(width: number, height: number) {
-  const ratio = Math.min(1, 768 / Math.max(width, height));
+function thumbnail(width: number, height: number, maxSize = 768) {
+  const ratio = Math.min(1, maxSize / Math.max(width, height));
   const canvas = document.createElement("canvas");
   canvas.width = Math.max(1, Math.round(width * ratio));
   canvas.height = Math.max(1, Math.round(height * ratio));
   return canvas;
 }
 
-export async function extractVideoFrames(file: File, signal: AbortSignal): Promise<ConversationFile> {
+async function videoAudio(file: File, duration: number, signal: AbortSignal) {
+  if (duration > 90 || file.size > 8_000_000) return undefined;
+  const decoder = new AudioContext();
+  try {
+    const track = await decoder.decodeAudioData(await file.arrayBuffer());
+    signal.throwIfAborted();
+    if (track.duration <= 0 || track.duration > 90 || Math.abs(track.duration - duration) > 1) return undefined;
+    const samples = Math.ceil(track.duration * 16000);
+    const resampler = new OfflineAudioContext(1, samples, 16000);
+    const source = resampler.createBufferSource();
+    source.buffer = track;
+    source.connect(resampler.destination);
+    source.start();
+    const channel = (await resampler.startRendering()).getChannelData(0);
+    signal.throwIfAborted();
+    const wav = new Uint8Array(44 + samples * 2);
+    const view = new DataView(wav.buffer);
+    wav.set(new TextEncoder().encode("RIFF"), 0);
+    view.setUint32(4, wav.length - 8, true);
+    wav.set(new TextEncoder().encode("WAVEfmt "), 8);
+    view.setUint32(16, 16, true);
+    view.setUint16(20, 1, true);
+    view.setUint16(22, 1, true);
+    view.setUint32(24, 16000, true);
+    view.setUint32(28, 32000, true);
+    view.setUint16(32, 2, true);
+    view.setUint16(34, 16, true);
+    wav.set(new TextEncoder().encode("data"), 36);
+    view.setUint32(40, samples * 2, true);
+    for (let i = 0; i < samples; i++) view.setInt16(44 + i * 2, Math.max(-32768, Math.min(32767, Math.round(channel[i]! * 32768))), true);
+    return await new Promise<string>((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result).split(",")[1] ?? "");
+      reader.onerror = () => reject(reader.error);
+      reader.readAsDataURL(new Blob([wav], { type: "audio/wav" }));
+    });
+  } catch {
+    signal.throwIfAborted();
+    return undefined;
+  } finally {
+    await decoder.close();
+  }
+}
+
+export async function extractVideoFrames(file: File, signal: AbortSignal, includeAudio = false): Promise<ConversationFile> {
   if (!file.size || file.size > 25_000_000) throw new Error("Choose an MP4 or WebM clip up to 25 MB.");
   const header = new Uint8Array(await file.slice(0, 12).arrayBuffer());
   const mp4 = new TextDecoder().decode(header.slice(4, 8)) === "ftyp";
@@ -137,7 +186,9 @@ export async function extractVideoFrames(file: File, signal: AbortSignal): Promi
       images.push({ bytes: canvas.toDataURL("image/jpeg", 0.86).split(",")[1]!,
         anchor: { kind: "video_frame", atMs: Math.round(video.currentTime * 1000) } });
     }
-    return { images };
+    if (!includeAudio) return { images };
+    const audio = await videoAudio(file, video.duration, signal);
+    return { images, audio, audioUnavailable: !audio };
   } finally {
     video.removeAttribute("src");
     video.load();
@@ -145,7 +196,7 @@ export async function extractVideoFrames(file: File, signal: AbortSignal): Promi
   }
 }
 
-export async function extractConversationFile(file: File, includeScans = false, signal?: AbortSignal): Promise<ConversationFile> {
+export async function extractConversationFile(file: File, includeScans = false, signal?: AbortSignal, ocr = false): Promise<ConversationFile> {
   if (!file.size || file.size > maxBytes) throw new Error("Choose a nonempty file up to 10 MB.");
   const extension = file.name.split(".").at(-1)?.toLowerCase();
   const bytes = await file.arrayBuffer();
@@ -174,9 +225,9 @@ export async function extractConversationFile(file: File, includeScans = false, 
         if (text.trim()) excerpts.push({ location: `Page ${page}`, text });
         else {
           partial = true;
-          if (includeScans && images.length < 2) {
+          if (includeScans && images.length < (ocr ? 4 : 2)) {
             const size = pdfPage.getViewport({ scale: 1 });
-            const canvas = thumbnail(size.width, size.height);
+            const canvas = thumbnail(size.width, size.height, ocr ? 1400 : 768);
             const viewport = pdfPage.getViewport({ scale: canvas.width / size.width });
             await pdfPage.render({ canvas, viewport }).promise;
             images.push({ bytes: canvas.toDataURL("image/jpeg", 0.86).split(",")[1]!, anchor: { kind: "scanned_page", page } });

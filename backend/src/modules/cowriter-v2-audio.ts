@@ -1,13 +1,16 @@
 import { z } from 'zod';
 import { demand } from '../api/errors.js';
 import { OpenAITranscriptionAdapter } from '../integrations/transcription.js';
+import { conversationSpeechEndpoint, transcribeConversationSpeech } from '../integrations/cowriter-speech.js';
 
 export const audioSourceInput = z.strictObject({
   id: z.uuid(), name: z.string().trim().min(1).max(160), bytes: z.base64().min(4).max(4_000_000), rightsConfirmed: z.literal(true),
+  videoAudio: z.literal(true).optional(),
 });
 export type AudioSource = {
   kind: 'audio'; name: string; state: 'processing' | 'ready' | 'failed'; startedAt: string;
   durationSeconds: number; excerpts: { location: string; text: string }[]; partial: boolean;
+  videoAudio?: true;
 };
 export function audioStatus(source: AudioSource) {
   if (source.state === 'processing' && Date.now() - Date.parse(source.startedAt) > 75_000) return 'unavailable';
@@ -28,10 +31,17 @@ export function inspectPcmWav(bytes: Buffer) {
   return (bytes.length - 44) / 32000;
 }
 
-export type ConversationTranscriber = (bytes: Buffer, duration: number, sourceId: string) => Promise<{ normalizedText: string }>;
+export type ConversationTranscriber = (bytes: Buffer, duration: number, sourceId: string) => Promise<{
+  normalizedText: string; cues?: { startMs: number; endMs: number; text: string }[];
+}>;
 export function conversationTranscriber(): ConversationTranscriber | undefined {
+  if (process.env.EXTERNAL_SERVICES_ENABLED !== 'true' || process.env.STUDY_COWRITER_V2_AUDIO_ENABLED !== 'true') return undefined;
+  const endpoint = process.env.AZURE_SPEECH_ENDPOINT;
+  if (process.env.STUDY_COWRITER_V2_AUDIO_PROVIDER === 'azure-speech' && endpoint && conversationSpeechEndpoint.test(endpoint)) {
+    return (bytes, duration) => transcribeConversationSpeech(bytes, duration, endpoint);
+  }
   const { OPENAI_API_KEY: apiKey, OPENAI_TRANSCRIPTION_MODEL: model } = process.env;
-  if (process.env.EXTERNAL_SERVICES_ENABLED !== 'true' || process.env.STUDY_COWRITER_V2_AUDIO_ENABLED !== 'true' || !apiKey || !model) return undefined;
+  if (process.env.STUDY_COWRITER_V2_AUDIO_PROVIDER === 'azure-speech' || !apiKey || !model) return undefined;
   const adapter = new OpenAITranscriptionAdapter({ apiKey, model, timeoutMs: 55_000 });
   return (bytes, durationSeconds, sourceRevisionId) => adapter.transcribe({
     bytes, durationSeconds, sourceRevisionId, reservedSeconds: Math.ceil(durationSeconds),

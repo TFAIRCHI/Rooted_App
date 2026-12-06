@@ -16,13 +16,15 @@ export type NativeVersion = { source: NativeSource; version: string };
 export type ConversationClip = { sourceId: string; candidateId: string; videoId: string; title: string; summary: string; startSeconds: number; endSeconds: number };
 export const nativeSourcesEnabled = () => process.env.STUDY_COWRITER_V2_NATIVE_SOURCES === 'true';
 
-export async function reviewedSermons(client: PoolClient, churchId: string) {
+export async function reviewedSermons(client: PoolClient, churchId: string, text?: string) {
   return (await client.query<{ id: string; name: string; date: string }>(`
     SELECT s.id,left(sermons.title,160) AS name,sermons.preached_date::text AS date
     FROM sources s JOIN provider_source_reviews r ON (r.church_id,r.source_id)=(s.church_id,s.id)
     JOIN sermons ON (sermons.church_id,sermons.id)=(s.church_id,s.sermon_id)
     WHERE s.church_id=$1 AND s.rights->'confirmed'='true'::jsonb
-    ORDER BY sermons.preached_date DESC,s.id LIMIT 40`, [churchId])).rows;
+      AND ($2::text IS NULL OR to_tsvector('english',concat_ws(' ',sermons.title,left(s.payload->>'normalizedText',4000)))
+        @@ websearch_to_tsquery('english',$2) OR strpos(lower(sermons.title),lower($2))>0)
+    ORDER BY sermons.preached_date DESC,s.id LIMIT 40`, [churchId, text ?? null])).rows;
 }
 
 const reviewedPayload = z.object({ spans: z.array(z.object({

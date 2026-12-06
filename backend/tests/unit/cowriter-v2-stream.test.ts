@@ -7,6 +7,10 @@ import { CowriterAdapter } from '../../src/integrations/cowriter.js';
 import { inspectPcmWav } from '../../src/modules/cowriter-v2-audio.js';
 import { relevantExcerpts } from '../../src/modules/cowriter-v2-source-retrieval.js';
 import { cowriterPreviewOwners } from '../../src/api/cowriter-v2-routes.js';
+import { previewRoute } from '../../src/infrastructure/cowriter-preview.js';
+import { converse } from '../../src/modules/cowriter-v2-orchestrator.js';
+import { ApiError } from '../../src/api/errors.js';
+import { readScannedPage } from '../../src/integrations/cowriter-ocr.js';
 
 test('provider SSE preserves split bytes, line endings, partial JSON and the final receipt', async () => {
   const deltas = ['{"kind":"respond","text":"Try a **quiet minute**. ', 'Pause and pray. ', 'I saved it. More text."}'];
@@ -38,6 +42,46 @@ test('explicit owner preview uses the established canonical Entra grant only', (
   const subject = 'entra:10000000-0000-4000-8000-000000000001:10000000-0000-4000-8000-000000000002';
   assert.deepEqual([...cowriterPreviewOwners(JSON.stringify([subject]))], [subject]);
   for (const value of [undefined, subject, '["admin"]', JSON.stringify([subject, 1])]) assert.equal(cowriterPreviewOwners(value).size, 0);
+});
+
+test('isolated preview route policy admits private conversation and denies delivery and generic writes', () => {
+  assert.equal(previewRoute('/v1/auth/callback', 'GET'), 'public');
+  assert.equal(previewRoute('/v1/churches/:churchId/workspace', 'GET'), 'owner');
+  assert.equal(previewRoute('/v1/churches/:churchId/cowriter-v2/threads/:id/turns', 'POST'), 'owner');
+  for (const route of ['sms/intents', 'email-invitations', 'studies/:id/publish', 'study-workflows', 'workspace']) {
+    assert.equal(previewRoute('/v1/churches/:churchId/' + route, 'POST'), 'denied');
+  }
+});
+
+test('an unavailable action yields a bounded safe alternative with no saved effect', async () => {
+  let rounds = 0;
+  let dispatches = 0;
+  const result = await converse(async input => {
+    rounds++;
+    if (rounds === 2) assert.match(JSON.stringify(input.context), /unsupported_capability/);
+    return { text: rounds === 1 ? '{"kind":"capability","name":"delivery.external","input":{}}'
+      : '{"kind":"respond","text":"I can draft a note for you to share."}', usage: { inputTokens: 2, outputTokens: 2 } };
+  }, { task: 'Share this by another channel', history: [], context: {}, sourceCitations: [] }, async () => {
+    dispatches++;
+    throw new ApiError(422, 'unsupported_capability', 'This is unavailable.');
+  });
+  assert.equal(result.result.effectState, 'none');
+  assert.match(result.result.text, /draft a note/);
+  assert.equal(dispatches, 1);
+  assert.equal(rounds, 2);
+});
+
+test('OCR reads lines and marks uncertain text as partial', async () => {
+  const result = await readScannedPage(Buffer.from('fixture'), 'https://example.cognitiveservices.azure.com', {
+    token: 'fixture', fetch: async url => {
+      assert.match(String(url), /features=read/);
+      return Response.json({ modelVersion: '2024-02-01', readResult: { blocks: [{ lines: [
+        { text: 'Read Mark 1:35.', words: [{ confidence: 0.95 }] },
+        { text: 'Unreadable words', words: [{ confidence: 0.2 }] },
+      ] }] } });
+    },
+  });
+  assert.deepEqual(result, { model: '2024-02-01', text: 'Read Mark 1:35.', partial: true });
 });
 
 test('provider stream rejection falls back to one settled JSON response', async () => {

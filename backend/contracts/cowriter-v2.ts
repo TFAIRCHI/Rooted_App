@@ -36,6 +36,11 @@ export const plan = z.strictObject({
   audience: z.string().trim().min(1).max(120),
   days: z.array(planDay).min(1).max(7).refine(days => new Set(days.map(day => day.date)).size === days.length),
 });
+export const planDayRevision = z.strictObject({
+  date: z.iso.date().optional(),
+  position: z.number().int().min(1).max(7).optional(),
+  day: planDay.omit({ references: true }).partial().extend({ references: z.array(z.string().trim().min(1).max(100)).max(5).optional() }),
+}).refine(({ date, position }) => Boolean(date) !== Boolean(position), 'Identify one day by date or position.');
 export const decision = z.discriminatedUnion('kind', [
   z.strictObject({ kind: z.literal('respond'), text: z.string().trim().min(1).max(4000) }),
   z.strictObject({ kind: z.literal('clarify'), text: z.string().trim().min(1).max(500) }),
@@ -68,5 +73,6 @@ export type TurnResult = {
   effectState: 'none' | 'staged' | 'committed' | 'partial';
   text: string;
   citations: Citation[];
+  alternativeDates?: string[];
   artifact?: Artifact;
 };

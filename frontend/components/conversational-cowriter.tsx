@@ -19,7 +19,7 @@ type Thread = { id: string; turns: Turn[]; sources: Source[]; selectedSourceIds:
 type HistoryItem = { id: string; createdAt: string; updatedAt: string };
 type HistoryPage = { items: HistoryItem[]; more: boolean };
 type PendingFile = { id: string; file: File; state: "reading" | "failed"; error?: string };
-type EntryStatus = { enabled: boolean; stream?: boolean; textStreaming?: boolean; protectedPreview?: boolean; nativeSources?: boolean; vision?: boolean; visualDerivatives?: boolean; audio?: boolean; website?: boolean };
+type EntryStatus = { enabled: boolean; stream?: boolean; textStreaming?: boolean; protectedPreview?: boolean; nativeSources?: boolean; vision?: boolean; visualDerivatives?: boolean; ocr?: boolean; audio?: boolean; website?: boolean };
 
 function youtubeLink(text: string) {
   return text.match(/https:\/\/(?:youtu\.be\/[\w-]{11}|(?:www\.|m\.)?youtube\.com\/(?:watch\?v=|shorts\/)[\w-]{11})(?![\w-])/i)?.[0] ?? "";
@@ -57,14 +57,15 @@ export function CowriterEntry({ data, session, expanded }: { data: WorkspaceData
   if (canUseAi && !legacy && !status) return expanded ? <p role="status">Opening Study Co-Writer…</p> : null;
   if (canUseAi && status?.enabled && !legacy && (!status.protectedPreview || expanded)) return <Conversation data={data} prefix={prefix} session={session} expanded={expanded}
     stream={Boolean(status.stream)} textStreaming={Boolean(status.textStreaming)} protectedPreview={Boolean(status.protectedPreview)}
-    nativeSources={Boolean(status.nativeSources)} vision={Boolean(status.vision)} visualDerivatives={Boolean(status.visualDerivatives)} audio={Boolean(status.audio)} website={Boolean(status.website)} />;
+    nativeSources={Boolean(status.nativeSources)} vision={Boolean(status.vision)} visualDerivatives={Boolean(status.visualDerivatives)}
+    ocr={Boolean(status.ocr)} audio={Boolean(status.audio)} website={Boolean(status.website)} />;
   if (expanded) return <section className="card"><h1>Study Co-Writer</h1><p>Open Study Studio to use the Co-Writer available to your workspace.</p>
     <Link href={`/studies?church=${data.church.id}`}>Open Study Studio</Link></section>;
   return <GuidedStudyCowriter data={data} session={session} />;
 }
 
-function Conversation({ data, prefix, session, expanded, stream, textStreaming, protectedPreview, nativeSources, vision, visualDerivatives, audio, website }: {
-  data: WorkspaceData; prefix: string; session: Session; expanded: boolean; stream: boolean; textStreaming: boolean; protectedPreview: boolean; nativeSources: boolean; vision: boolean; visualDerivatives: boolean; audio: boolean; website: boolean;
+function Conversation({ data, prefix, session, expanded, stream, textStreaming, protectedPreview, nativeSources, vision, visualDerivatives, ocr, audio, website }: {
+  data: WorkspaceData; prefix: string; session: Session; expanded: boolean; stream: boolean; textStreaming: boolean; protectedPreview: boolean; nativeSources: boolean; vision: boolean; visualDerivatives: boolean; ocr: boolean; audio: boolean; website: boolean;
 }) {
   const [open, setOpen] = useState(expanded);
   const [thread, setThread] = useState<Thread | null>(null);
@@ -361,14 +362,14 @@ function Conversation({ data, prefix, session, expanded, stream, textStreaming, 
         reader.onerror = () => reject(new Error("This image could not be read."));
         reader.onload = () => resolve(String(reader.result).split(",")[1] ?? "");
         reader.readAsDataURL(item.file);
-      }) : clip ? await extractVideoFrames(item.file, controller.signal)
-        : await extractConversationFile(item.file, visualDerivatives, controller.signal);
+      }) : clip ? await extractVideoFrames(item.file, controller.signal, audio)
+        : await extractConversationFile(item.file, visualDerivatives, controller.signal, ocr);
       if (removedFiles.current.has(item.id)) return;
       const id = await ensureThread();
       if (removedFiles.current.has(item.id)) return;
       const name = item.file.name.slice(0, 135);
       const saved: string[] = [];
-      async function store(path: string, body: SourceInput | { id: string; name: string; bytes: string; rightsConfirmed: true; anchor?: unknown }) {
+      async function store(path: string, body: SourceInput | { id: string; name: string; bytes: string; rightsConfirmed: true; anchor?: unknown; videoAudio?: true }) {
         if (controller.signal.aborted || active.current !== id) return;
         await api<Source>(threadPath(id) + path, { method: "POST", csrf: session.csrfToken, body, key: body.id, signal: controller.signal });
         saved.push(body.id);
@@ -381,6 +382,10 @@ function Conversation({ data, prefix, session, expanded, stream, textStreaming, 
           const label = derived.anchor.kind === "scanned_page" ? `page ${derived.anchor.page}` : `${(derived.anchor.atMs / 1000).toFixed(1)}s`;
           await store("/images", { ...derived, id: item.id.slice(0, -1) + slot, name: `${name} · ${label}`, rightsConfirmed: true });
         }
+        if (extracted.audio) await store("/audio-sources", {
+          id: item.id, name: `${name} · Audio track`, bytes: extracted.audio, rightsConfirmed: true, videoAudio: true,
+        });
+        if (extracted.audioUnavailable) setError("I could read the video frames. The browser couldn’t extract a supported audio track. You can attach a short WAV clip or authorized transcript.");
       }
       if (removedFiles.current.has(item.id) || active.current !== id) return;
       setSelected(current => [...new Set([...current, ...saved])].slice(0, 5));
@@ -552,6 +557,11 @@ function Conversation({ data, prefix, session, expanded, stream, textStreaming, 
         {thread?.turns.map(turn => <article key={turn.id} aria-label="Conversation turn">
           <div className="cwv2-message cwv2-user"><strong>You</strong><p>{turn.text}</p></div>
           {turn.result && <div className="cwv2-message"><strong>Study Co-Writer</strong><SafeText text={turn.result.text} />
+            {turn.result.alternativeDates?.length ? <div className="actions" aria-label="Available dates">
+              {turn.result.alternativeDates.map(date => <button key={date} type="button" onClick={() => {
+                setDraft(`Please preview moving the same study to ${date}.`); composer.current?.focus();
+              }}>{date}</button>)}
+            </div> : null}
             {turn.result.citations.length > 0 && <details><summary>References and attached evidence</summary><ul>{turn.result.citations.map((citation, index) =>
               <li key={index}><strong>{citation.label}</strong> · {citation.locator}{citation.quote && <blockquote>{citation.quote}</blockquote>}</li>)}</ul></details>}
             {turn.result.artifact?.kind === "plan.v1" && (() => {
@@ -655,7 +665,7 @@ function Conversation({ data, prefix, session, expanded, stream, textStreaming, 
           {planContext && <li>{planContext.title} <button type="button" onClick={() => setPlanContext(null)}>Remove plan</button></li>}
           {thread?.sources.filter(source => selected.includes(source.id)).map(source => <li key={source.id}>
             {source.kind === "image" && source.status === "ready" && <img className="cwv2-image" alt="" width="40" height="40" src={`/api/v1${threadPath(thread.id)}/images/${source.id}`} />}
-            {source.name} · {source.status === "processing" ? "Transcribing" : source.status === "partial" ? "Partial text" : source.status === "unavailable" ? "Evidence unavailable" : source.detail ?? (source.kind === "image" ? "Available for vision" : "Evidence ready")}
+            {source.name} · {source.status === "processing" ? (source.kind === "audio" ? "Transcribing" : "Reading text") : source.status === "partial" ? (source.kind === "image" ? "Partial evidence" : "Partial text") : source.status === "unavailable" ? "Evidence unavailable" : source.detail ?? (source.kind === "image" ? "Available for vision" : "Evidence ready")}
             <button type="button" aria-label={`Remove ${source.name} from message`} onClick={() => setSelected(current => current.filter(id => id !== source.id))}>×</button></li>)}
           {files.map(item => <li key={item.id} role={item.state === "failed" ? "alert" : "status"}>{item.file.name} · {item.error ?? "Reading file…"}
             {item.state === "failed" && <button type="button" onClick={() => void attachment(item)}>Retry file</button>}
@@ -705,7 +715,7 @@ function Conversation({ data, prefix, session, expanded, stream, textStreaming, 
               onClick={() => void attachWebsite()}>{webPending ? "Checking link…" : "Attach text link"}</button>
           </div>}
           <p>Attach text, Markdown, PDF, Word or PowerPoint text{vision ? ", or up to two images per message" : ""}. For {vision ? "scans and recordings" : "images, scans and recordings"}, you can attach authorized notes.</p>
-          {visualDerivatives && <p>Image-only PDF pages and short MP4 or WebM clips can contribute up to two stills for visual reading. Video stills carry timestamps and no audio.</p>}
+          {visualDerivatives && <p>{ocr ? "Up to four scanned PDF pages can be read as text." : "Image-only PDFs can contribute up to two page images."} Short MP4 or WebM clips can contribute two timestamped stills. {audio ? "If your browser can read the audio track of a clip up to 90 seconds and 8 MB, it can also be transcribed." : "You can attach authorized video notes for spoken content."}</p>}
           {audio && <p>Audio transcription accepts mono 16 kHz, 16-bit PCM WAV clips up to 90 seconds.</p>}
         </details>
         <label className="sr-only" htmlFor="cwv2-message">Message Study Co-Writer</label>

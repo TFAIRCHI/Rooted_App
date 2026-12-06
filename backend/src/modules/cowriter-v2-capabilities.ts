@@ -1,6 +1,6 @@
 import type { PoolClient } from 'pg';
 import { z } from 'zod';
-import { type Artifact, type Citation, type Plan, plan, planDay } from '../../contracts/cowriter-v2.js';
+import { type Artifact, type Citation, type Plan, plan, planDay, planDayRevision } from '../../contracts/cowriter-v2.js';
 import { previewCowriterAction, type CowriterAction } from '../api/cowriter-actions.js';
 import { ApiError, demand } from '../api/errors.js';
 import type { Membership } from '../infrastructure/database.js';
@@ -12,7 +12,9 @@ import { stageBatch, type BatchAction, type BatchSource } from './cowriter-v2-ba
 import { workflowPermission, profileSnapshot } from './study-workflows.js';
 import { manageableGroups } from './study-group-assignment.js';
 import { resolveCivilTime } from '../integrations/time.js';
-import type { ConversationClip } from './cowriter-v2-native-sources.js';
+import { nativeSourcesEnabled, reviewedSermons, storedNativeSource, type ConversationClip, type NativeVersion } from './cowriter-v2-native-sources.js';
+import { relevantExcerpts } from './cowriter-v2-source-retrieval.js';
+import { checkConversationDate } from './cowriter-v2-calendar.js';
 
 export type RevisionAction = { kind: 'revision'; contentId: string; baseRevisionId: string; blockId: string; index: number; title: string; text: string };
 type MoveAction = Extract<CowriterAction, {kind: 'move'}> & { contentId: string; baseRevisionId: string };
@@ -32,9 +34,26 @@ type Scope = {
   batchSources?: BatchSource[];
   timeZone?: string;
   previousPlan?: { id: string; plan: Plan };
+  earlierPlans?: { id: string; plan: Plan }[];
   videoClips?: ConversationClip[];
 };
-type Observation = { facts: unknown; citations?: Citation[]; studyIds?: string[]; groupIds?: string[]; artifact?: StoredArtifact };
+type Observation = { facts: unknown; citations?: Citation[]; studyIds?: string[]; groupIds?: string[]; nativeVersions?: NativeVersion[]; artifact?: StoredArtifact };
+function verifiedReferences(references: string[]) {
+  return references.map(reference => {
+    const passage = resolveKjv(reference);
+    demand(passage, 422, 'capability_input', 'Use a verifiable KJV passage reference for this plan.');
+    return passage.reference;
+  });
+}
+export function revisePlanDay(previousPlan: Scope['previousPlan'], input: z.infer<typeof planDayRevision>) {
+  const { date, position, day } = input;
+  const target = position ? previousPlan?.plan.days[position - 1] : previousPlan?.plan.days.find(item => item.date === date);
+  demand(previousPlan && target && (!day.date || day.date === target.date) && Object.keys(day).some(key => key !== 'date'),
+    409, 'plan_day_unavailable', 'Which day in the plan would you like to change, and what should be different?');
+  const revised = planDay.parse({ ...target, ...day, date: target.date });
+  if (day.references) revised.references = verifiedReferences(day.references);
+  return { ...previousPlan.plan, days: previousPlan.plan.days.map(item => item.date === target.date ? revised : item) };
+}
 function read<Input>(description: string, input: z.ZodType<Input>, run: (scope: Scope, value: Input) => Promise<Observation>) {
   return { description, effect: 'read' as const, confirmation: 'none' as const, input, run };
 }
@@ -46,7 +65,7 @@ type ScopedStudy = {
   id: string; revisionId: string; slotId: string; localDate: string; localTime: string;
   timeZone: string; etag: string; title: string; status: string; references: string[]; excerpt: string;
 };
-export async function scopedStudies(scope: Scope, filters: { text?: string; id?: string; date?: string; passage?: string } = {}) {
+export async function scopedStudies(scope: Scope, filters: { text?: string; id?: string; date?: string; passage?: string; from?: string; to?: string } = {}) {
   const { client, churchId, member } = scope;
   const passage = filters.passage ? resolveKjv(filters.passage) : null;
   if (filters.passage && !passage) return [];
@@ -61,14 +80,20 @@ export async function scopedStudies(scope: Scope, filters: { text?: string; id?:
     FROM aggregates a
     JOIN slots s ON (s.church_id,s.id)=(a.church_id,a.slot_id)
     JOIN revisions r ON (r.church_id,r.id)=(a.church_id,a.head_revision_id)
+    CROSS JOIN LATERAL (SELECT to_tsvector('english',concat_ws(' ',r.payload->>'title',r.payload->>'references',
+      r.payload->>'theme',left(r.payload->>'body',4000))) AS document) terms
     WHERE a.church_id=$1 AND a.kind='content' AND $2=ANY(s.assignee_ids)
       AND s.deleted_at IS NULL AND s.withdrawn_at IS NULL
       AND ($3::uuid IS NULL OR a.id=$3)
       AND ($4::date IS NULL OR s.local_date=$4)
-      AND ($5::text IS NULL OR strpos(lower(concat_ws(' ',r.payload->>'title',r.payload->>'references',left(r.payload->>'body',4000))),lower($5))>0)
+      AND ($5::text IS NULL OR strpos(lower(coalesce(r.payload->>'title','')),lower($5))>0
+        OR terms.document @@ websearch_to_tsquery('english',$5))
       AND ($6::text IS NULL OR strpos(lower(r.payload->>'references'),$6)>0)
-    ORDER BY s.local_date DESC,a.id LIMIT $7`,
-  [churchId, member.userId, filters.id ?? null, filters.date ?? null, filters.text ?? null, book ?? null, passage ? 50 : 5])).rows;
+      AND ($8::date IS NULL OR s.local_date >= $8)
+      AND ($9::date IS NULL OR s.local_date <= $9)
+    ORDER BY ts_rank(terms.document,websearch_to_tsquery('english',$5)) DESC NULLS LAST,s.local_date DESC,a.id LIMIT $7`,
+  [churchId, member.userId, filters.id ?? null, filters.date ?? null, filters.text ?? null, book ?? null, passage ? 50 : 5,
+    filters.from ?? null, filters.to ?? null])).rows;
   if (!passage) return rows;
   const chapter = passage.reference.split(':')[0]!.toLowerCase().replace(/^psalms /, 'psalm ');
   const verses = new Set(passage.verses.map(verse => verse.number));
@@ -150,9 +175,10 @@ const entries = {
       }],
     } : { facts: { available: false, reason: 'The exact verse or range could not be verified in the available KJV corpus.' } };
   }),
-  'study.search': read('Search assigned study revisions by title, passage overlap, topic, or local date. Input {text?,date?,passage?}.', z.strictObject({
+  'study.search': read('Search assigned study revisions. Input {text?,date?,passage?,from?,to?}. Use church-local today for ranges such as last month. Use a short topic or title for text.', z.strictObject({
     text: z.string().trim().min(2).max(120).optional(), date: z.iso.date().optional(), passage: z.string().trim().min(3).max(100).optional(),
-  }), async (scope, filters) => studyObservation(await scopedStudies(scope, filters))),
+    from: z.iso.date().optional(), to: z.iso.date().optional(),
+  }).refine(({ from, to }) => !from || !to || from <= to), async (scope, filters) => studyObservation(await scopedStudies(scope, filters))),
   'study.get': read('Read the selected or previously resolved assigned study. Input {id?}.', z.strictObject({
     id: z.uuid().optional(),
   }), async (scope, { id }) => {
@@ -166,6 +192,20 @@ const entries = {
       .map((block, index) => ({ index, selected: scope.blockId === block.id, title: block.title, type: block.type, text: block.text.slice(0, 140) }))
       .sort((left, right) => Number(right.selected) - Number(left.selected)).slice(0, 12);
     return { ...observation, facts: { study: observation.facts, sections } };
+  }),
+  'sermon.search': read('Find church-reviewed sermons and time-anchored excerpts. Input {text?} with a short title or topic.', z.strictObject({
+    text: z.string().trim().min(2).max(120).optional(),
+  }), async (scope, { text }) => {
+    const sermons = await reviewedSermons(scope.client, scope.churchId, text);
+    const candidates = await Promise.all(sermons.slice(0, 3).map(async sermon => {
+      const source = { kind: 'sermon' as const, nativeId: sermon.id, rightsConfirmed: true as const };
+      return { ref: source, evidence: await storedNativeSource(scope.client, scope.churchId, scope.member, source), date: sermon.date };
+    }));
+    const matches = candidates.flatMap(({ evidence, date }) => evidence ? [{
+      sourceId: evidence.id, title: evidence.name, date, excerpts: relevantExcerpts(text ?? '', evidence.excerpts, 1),
+    }] : []);
+    return { facts: { sermons: matches }, nativeVersions: candidates.flatMap(({ ref, evidence }) => evidence ? [{ source: ref, version: evidence.version }] : []),
+      citations: matches.flatMap(item => item.excerpts.map(part => ({ kind: 'source' as const, label: item.title, locator: part.location }))) };
   }),
   'guidance.get': read('Read the church teaching guidance. Input {}.', z.strictObject({}), async scope => {
     const profile = await profileSnapshot(scope.client, scope.churchId);
@@ -242,17 +282,19 @@ const entries = {
     } };
   }),
   'plan.propose': propose('Stage a private plan. Input {title,audience,days:[{date,title,objective,discussion,references}]}.', plan, async (_scope, value) => ({
-    facts: null, artifact: { visible: { kind: 'plan.v1', plan: value } },
+    facts: null, artifact: { visible: { kind: 'plan.v1', plan: { ...value,
+      days: value.days.map(day => ({ ...day, references: verifiedReferences(day.references) })) } } },
   })),
-  'plan.revise_day': propose('Revise only one existing day, leaving omitted fields intact. Input {date,day:{title?,objective?,discussion?,references?}}.', z.strictObject({
-    date: z.iso.date(), day: planDay.omit({ references: true }).partial().extend({ references: z.array(z.string().trim().min(1).max(100)).max(5).optional() }),
-  }), async ({ previousPlan }, { date, day }) => {
-    const target = previousPlan?.plan.days.find(item => item.date === date);
-    demand(previousPlan && target && (!day.date || day.date === date) && Object.keys(day).some(key => key !== 'date'),
-      409, 'plan_day_unavailable', 'Choose one day in the current plan and identify what should change.');
-    const revised = planDay.parse({ ...target, ...day, date });
-    return { facts: null, artifact: { visible: { kind: 'plan.v1', basedOn: previousPlan.id, plan: { ...previousPlan.plan, days: previousPlan.plan.days.map(item => item.date === date ? revised : item) } } } };
-  }),
+  'plan.revise_day': propose('Revise one current plan day. Input {date OR position (1-based),day:{title?,objective?,discussion?,references?}}. Include only fields to change.',
+    planDayRevision, async ({ previousPlan }, input) => ({
+      facts: null, artifact: { visible: { kind: 'plan.v1', basedOn: previousPlan?.id, plan: revisePlanDay(previousPlan, input) } },
+    })),
+  'plan.restore': propose('Reopen an exact earlier private plan as a new proposal. Input {id} from earlierPlans. Clarify which version when ambiguous.',
+    z.strictObject({ id: z.uuid() }), async ({ earlierPlans }, { id }) => {
+      const earlier = earlierPlans?.find(item => item.id === id);
+      demand(earlier, 409, 'plan_unavailable', 'Which earlier plan would you like to return to?');
+      return { facts: null, artifact: { visible: { kind: 'plan.v1', basedOn: earlier.id, plan: earlier.plan } } };
+    }),
   'study.generate_batch_propose': propose('Prepare private draft creation from the current plan and attached reviewed notes. Use this only upon a request to create drafts. Input {localTime} as HH:mm. Ask for the time if the contributor has not picked it.', z.strictObject({
     localTime: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/),
   }), async (scope, { localTime }) => {
@@ -290,6 +332,7 @@ const entries = {
     const action = { kind: 'move' as const, slotId: study.slotId, slotEtag: study.etag, destinationDate: date,
       contentId: study.id, baseRevisionId: study.revisionId };
     await previewCowriterAction(scope.client, scope.member, scope.churchId, action);
+    await checkConversationDate(scope.client, scope.churchId, study.slotId, date);
     return {
       facts: null, studyIds: [study.id],
       artifact: { action, visible: {
@@ -303,6 +346,7 @@ const entries = {
 export function capabilityMenu(member: Pick<Membership, 'capabilities'>) {
   return Object.entries(entries).filter(([name]) => {
     if (name === 'calendar.move_propose') return member.capabilities.includes('series:manage');
+    if (name === 'sermon.search') return nativeSourcesEnabled();
     if (name === 'study.revision_propose') return member.capabilities.includes('content:edit');
     if (name === 'publication.propose') return process.env.STUDY_COWRITER_V2_PUBLICATION_ENABLED === 'true' && member.capabilities.includes('publication:schedule');
     if (name === 'group.assignment_propose') return process.env.STUDY_COWRITER_V2_GROUPS_ENABLED === 'true' && member.capabilities.includes('content:edit');
