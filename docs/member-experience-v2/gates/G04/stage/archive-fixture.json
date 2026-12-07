@@ -1,0 +1,33 @@
+{
+  "createdAtUtc": "2026-12-01T02:08:09.048Z",
+  "slotId": "8c82fd81-78e0-407d-a962-4b6ed8d73843",
+  "date": "2026-10-23",
+  "assigneeIds": [
+    "contributor",
+    "anna.contributor"
+  ],
+  "contentId": "9f330860-54c3-41f8-aa1c-44ab89a05fa8",
+  "publicationId": "567b3ce7-ddd7-4728-af26-48283ec5d362",
+  "title": "Hope beside still waters",
+  "references": [
+    "Psalm 23:1–3",
+    "John 10:11"
+  ],
+  "archive": [
+    {
+      "publicationId": "567b3ce7-ddd7-4728-af26-48283ec5d362",
+      "publishedAt": "2026-12-01T02:08:08.749Z",
+      "references": [
+        "Psalm 23:1–3",
+        "John 10:11"
+      ]
+    },
+    {
+      "publicationId": "69adb123-5bb6-4b01-b8a7-a5a4a197484b",
+      "publishedAt": "2026-11-28T12:33:36.990Z",
+      "references": [
+        "John 6:68"
+      ]
+    }
+  ]
+}

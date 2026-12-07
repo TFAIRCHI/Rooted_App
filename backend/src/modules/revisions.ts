@@ -5,10 +5,10 @@ export const blankPlan = () => ({ schemaVersion: 1, title: '', primaryScripture:
 export const blankContent = () => ({ schemaVersion: 1, title: '', body: '', reflection: '', discussionQuestion: '', application: '', references: [], outboundPreview: '' });
 
 export function canonical(value: unknown): string {
-  if (value === null || typeof value !== 'object') return JSON.stringify(value);
-  if (Array.isArray(value)) return `[${value.map(canonical).join(',')}]`;
+  if (value === null || typeof value !== 'object') {const encoded=JSON.stringify(value);if(encoded===undefined)throw new Error('Canonical values must be JSON-serializable');return encoded;}
+  if (Array.isArray(value)) return `[${Array.from(value,item=>canonical(item===undefined?null:item)).join(',')}]`;
   const record = value as Record<string, unknown>;
-  return `{${Object.keys(record).sort().map(key => `${JSON.stringify(key)}:${canonical(record[key])}`).join(',')}}`;
+  return `{${Object.keys(record).filter(key=>record[key]!==undefined).sort().map(key => `${JSON.stringify(key)}:${canonical(record[key])}`).join(',')}}`;
 }
 export const hash = (value: string) => createHash('sha256').update(value, 'utf8').digest('hex');
 

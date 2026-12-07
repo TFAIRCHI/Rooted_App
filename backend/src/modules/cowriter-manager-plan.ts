@@ -21,24 +21,24 @@ export const proposedManagerTask = z.object({
 export const proposedManagerPlan = z.object({
   intent:managerIntent,
   desiredEndState:z.string().trim().min(1).max(500),
-  tasks:z.array(proposedManagerTask).min(1).max(24),
+  tasks:z.array(proposedManagerTask).min(1).max(64),
   assumptions:z.array(z.string().trim().min(1).max(250)).max(5),
 }).strict();
 export type ProposedManagerPlan = z.infer<typeof proposedManagerPlan>;
 export type ManagerAction = z.infer<typeof managerAction>;
 export const managerLedgerSchema=z.object({
   rounds:z.number().int().min(0).max(12),stalls:z.number().int().min(0).max(3),
-  completed:z.array(z.string().regex(/^[a-z][a-z0-9_]{0,39}$/)).max(24),
-  canceled:z.array(z.string().regex(/^[a-z][a-z0-9_]{0,39}$/)).max(24).optional(),
-  failed:z.array(z.object({taskId:z.string().regex(/^[a-z][a-z0-9_]{0,39}$/),code:z.string().regex(/^[a-z0-9_]{1,80}$/)}).strict()).max(24).optional(),
-  artifacts:z.array(z.object({taskId:z.string(),artifactId:z.string()}).strict()).max(50).optional(),
+  completed:z.array(z.string().regex(/^[a-z][a-z0-9_]{0,39}$/)).max(64),
+  canceled:z.array(z.string().regex(/^[a-z][a-z0-9_]{0,39}$/)).max(64).optional(),
+  failed:z.array(z.object({taskId:z.string().regex(/^[a-z][a-z0-9_]{0,39}$/),code:z.string().regex(/^[a-z0-9_]{1,80}$/)}).strict()).max(64).optional(),
+  artifacts:z.array(z.object({taskId:z.string(),artifactId:z.string()}).strict()).max(150).optional(),
   synthesis:z.object({
     status:z.enum(['pending','completed','partially_completed','canceled']),
-    completed:z.array(z.string().regex(/^[a-z][a-z0-9_]{0,39}$/)).max(24),
-    failed:z.array(z.string().regex(/^[a-z][a-z0-9_]{0,39}$/)).max(24),
-    canceled:z.array(z.string().regex(/^[a-z][a-z0-9_]{0,39}$/)).max(24),
-    pending:z.array(z.string().regex(/^[a-z][a-z0-9_]{0,39}$/)).max(24),
-    artifactCount:z.number().int().min(0).max(50),
+    completed:z.array(z.string().regex(/^[a-z][a-z0-9_]{0,39}$/)).max(64),
+    failed:z.array(z.string().regex(/^[a-z][a-z0-9_]{0,39}$/)).max(64),
+    canceled:z.array(z.string().regex(/^[a-z][a-z0-9_]{0,39}$/)).max(64),
+    pending:z.array(z.string().regex(/^[a-z][a-z0-9_]{0,39}$/)).max(64),
+    artifactCount:z.number().int().min(0).max(150),
   }).strict().optional(),
 }).strict();
 export type ManagerLedger=z.infer<typeof managerLedgerSchema>;
@@ -50,6 +50,16 @@ export function synthesizeManagerLedger(plan:ProposedManagerPlan,ledger:ManagerL
   const failed=[...new Set((ledger.failed??[]).map(item=>item.taskId))].filter(id=>taskIds.has(id)&&!completed.includes(id));
   const canceled=[...new Set(ledger.canceled??[])].filter(id=>taskIds.has(id)&&!completed.includes(id)&&!failed.includes(id));
   const terminal=new Set([...completed,...failed,...canceled]);
+  // A failed optional action must not leave its dependents waiting forever.
+  // Independent tasks stay runnable; blocked tasks are explicitly reported as canceled.
+  const blocked=new Set([...failed,...canceled]);
+  for(let pass=0;pass<plan.tasks.length;pass++){
+    let changed=false;
+    for(const task of plan.tasks)if(!terminal.has(task.id)&&task.dependsOn.some(id=>blocked.has(id))){
+      canceled.push(task.id);terminal.add(task.id);blocked.add(task.id);changed=true;
+    }
+    if(!changed)break;
+  }
   const pending=plan.tasks.map(task=>task.id).filter(id=>!terminal.has(id));
   const status=pending.length?'pending':failed.length?'partially_completed':canceled.length?'canceled':'completed';
   return {status,completed,failed,canceled,pending,artifactCount:ledger.artifacts?.filter(item=>taskIds.has(item.taskId)).length??0};

@@ -1,3 +1,4 @@
+import { studyReader } from "../auth/study-reader.js";
 import { randomUUID } from 'node:crypto';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import type { PoolClient } from 'pg';
@@ -10,8 +11,10 @@ import { idempotentCommand, type CommandResult } from './commands.js';
 import { aggregateDto, audit, createContent, etagFor, loadAggregate, lockAggregate, matchVersion, notify, requireEditor, revisionDto, verifyCanonical, type AggregateRow } from '../modules/editorial.js';
 import { blankPlan, insertRevision } from '../modules/revisions.js';
 import { saveRevision } from '../modules/save-revision.js';
-import { requestStudyReview } from '../modules/study-review-request.js';
-import { publishApprovedStudy } from '../modules/study-publish.js';
+import { requestStudyReview, submitStudyForReview } from '../modules/study-review-request.js';
+import { publishApprovedStudy, scheduleApprovedStudy } from '../modules/study-publish.js';
+import { resolveMemoryVerses, studyMemoryVerses } from '../modules/study-memory-verses.js';
+import { memberPlaybackSources, memberVideoPayload, videoPublicationIssue } from '../modules/study-video-segments.js';
 import { resolveCivilTime } from '../integrations/time.js';
 import { IANAZone } from 'luxon';
 import { publishOccurrence } from '../workers/publication.js';
@@ -57,7 +60,10 @@ async function requireReadable(client: PoolClient, aggregate: AggregateRow, memb
   }
 }
 function assignedReadOnly(member:Membership) {
-  return member.capabilities.some(capability=>['plans:edit','content:edit'].includes(capability))&&!member.capabilities.some(capability=>['series:manage','settings:manage','admin:manage'].includes(capability));
+  return groupLeadershipOnly(member)||member.capabilities.some(capability=>['plans:edit','content:edit'].includes(capability))&&!member.capabilities.some(capability=>['series:manage','settings:manage','admin:manage'].includes(capability));
+}
+function groupLeadershipOnly(member:Membership){
+  return !member.capabilities.some(capability=>['plans:edit','content:edit','plans:approve','content:approve','series:manage','settings:manage','admin:manage','engagement:read','theme:manage','sermons:create'].includes(capability));
 }
 
 export async function coreRoutes(app: FastifyInstance, database: Database, settings: ReturnType<typeof config>, clock: () => Date) {
@@ -68,6 +74,7 @@ export async function coreRoutes(app: FastifyInstance, database: Database, setti
       const {churchId,id} = paramsSchema.parse(request.params);
       return database.transaction(churchId,session.userId,async(client,member)=>{
         if(workspace) requireCapability(member,'workspace:read');
+        if(workspace&&groupLeadershipOnly(member))demand(path==='/workspace',403,'group_scope','Use your assigned group workspace to access people and studies');
         const result = await action(client,member,churchId,request,id);
         if(result && typeof result==='object' && 'etag' in result) reply.header('ETag',String(result.etag));
         return result;
@@ -78,7 +85,10 @@ export async function coreRoutes(app: FastifyInstance, database: Database, setti
     app.route({method,url:prefix+path,handler:async(request,reply)=>{
       const session = await authenticate(database,request,access);csrf(request,session,settings.appOrigin);
       const {churchId,id} = paramsSchema.parse(request.params);
-      const result = await database.transaction(churchId,session.userId,(client,member)=>idempotentCommand(client,request,churchId,session.userId,()=>action(client,member,churchId,request,id)),session);
+      const result = await database.transaction(churchId,session.userId,(client,member)=>{
+        if(access==='contributor'&&member.capabilities.includes('workspace:read')&&groupLeadershipOnly(member))demand(path.startsWith('/notifications/'),403,'group_scope','Use your assigned group workspace for group changes');
+        return idempotentCommand(client,request,churchId,session.userId,()=>action(client,member,churchId,request,id));
+      },session);
       if(result.etag) reply.header('ETag',result.etag);
       return reply.code(result.status).send(result.body);
     }});
@@ -92,7 +102,8 @@ export async function coreRoutes(app: FastifyInstance, database: Database, setti
     const visibleSlotIds=new Set(visibleSlots.map(slot=>slot.id));
     const normalized=[];
     for(const aggregate of aggregates)if(visibleSlotIds.has(aggregate.slot_id))normalized.push(await aggregateDto(client,aggregate));
-    return {church:await churchDto(client,churchId),members:await listMembers(client,churchId),sermons:await listSermons(client,churchId),series:await listSeries(client,churchId),slots:visibleSlots,plans:normalized.filter(item=>item.kind==='plan'),content:normalized.filter(item=>item.kind==='content'),notifications:await listNotifications(client,churchId,member.userId),integrations:[{provider:'ai',status:'disabled'},{provider:'planning_center',status:'disabled'},{provider:'sms',status:'disabled'}]};
+    const scoped=groupLeadershipOnly(member);
+    return {church:await churchDto(client,churchId),members:(await listMembers(client,churchId)).filter(person=>!scoped||person.userId===member.userId),sermons:scoped?[]:await listSermons(client,churchId),series:scoped?[]:await listSeries(client,churchId),slots:visibleSlots,plans:normalized.filter(item=>item.kind==='plan'),content:normalized.filter(item=>item.kind==='content'),notifications:await listNotifications(client,churchId,member.userId),integrations:[{provider:'ai',status:'disabled'},{provider:'planning_center',status:'disabled'},{provider:'sms',status:'disabled'}]};
   });
   get('/members',async(client,_member,churchId)=>({items:await listMembers(client,churchId)}));
   get('/sermons',async(client,_member,churchId)=>({items:await listSermons(client,churchId)}));
@@ -120,8 +131,6 @@ export async function coreRoutes(app: FastifyInstance, database: Database, setti
     demand((await client.query('SELECT 1 FROM series WHERE church_id=$1 AND id=$2',[churchId,seriesId])).rowCount,404,'not_found','Series not found');
     for(const userId of body.assigneeIds) demand((await client.query("SELECT 1 FROM memberships WHERE church_id=$1 AND user_id=$2 AND active AND 'plans:edit'=ANY(capabilities)",[churchId,userId])).rowCount,422,'invalid_assignee','Assignees must be active church contributors');
     demand(new Set(body.assigneeIds).size===body.assigneeIds.length,422,'invalid_assignee','Assignees must be unique');
-    await client.query('SELECT pg_advisory_xact_lock(hashtextextended($1,0))',[`study-date:${churchId}:${body.localDate}`]);
-    demand(!(await client.query('SELECT 1 FROM slots WHERE church_id=$1 AND local_date=$2 AND deleted_at IS NULL AND withdrawn_at IS NULL',[churchId,body.localDate])).rowCount,409,'date_conflict','A study already reserves this church date. Choose another date.');
     const slotId=randomUUID();const planId=randomUUID();
     await client.query('INSERT INTO slots(church_id,id,series_id,local_date,local_time,time_zone,assignee_ids) VALUES($1,$2,$3,$4,$5,$6,$7)',[churchId,slotId,seriesId,body.localDate,body.localTime,body.timeZone,body.assigneeIds]);
     await client.query("INSERT INTO aggregates(church_id,id,kind,slot_id) VALUES($1,$2,'plan',$3)",[churchId,planId,slotId]);
@@ -177,7 +186,7 @@ export async function coreRoutes(app: FastifyInstance, database: Database, setti
     });
     post(`/${collection}/:id/revisions`,async(client,member,churchId,request,id)=>{
       const aggregate=await lockAggregate(client,churchId,id!,kind);matchVersion(aggregate,request.headers['if-match']);
-      const input=z.object({baseRevisionId:uuid,payload:z.unknown(),planApprovalId:uuid.nullable().optional()}).strict().parse(request.body);
+      const input=z.object({baseRevisionId:uuid,payload:z.unknown(),planApprovalId:uuid.nullable().optional(),videoReviewBlockIds:z.array(uuid).max(100).optional()}).strict().parse(request.body);
       const body=await saveRevision(client,aggregate,member,input);return {status:201,body,etag:body.etag};
     });
     if(kind==='content') {
@@ -197,30 +206,21 @@ export async function coreRoutes(app: FastifyInstance, database: Database, setti
       });
     }
     post(`/${collection}/:id/submit`,async(client,member,churchId,request,id)=>{
-      const aggregate=await lockAggregate(client,churchId,id!,kind);matchVersion(aggregate,request.headers['if-match']);await requireEditor(client,aggregate,member);
-      const body=z.object({revisionId:uuid,approverId:z.string().min(1).max(200).optional(),note:z.string().max(10000).default('')}).strict().parse(request.body);demand(body.revisionId===aggregate.head_revision_id,409,'revision_changed','Submit the current revision');
-      demand(['draft','changes_requested'].includes(aggregate.status),409,'invalid_transition','Only a draft can be submitted');
-      const row=(await client.query('SELECT * FROM revisions WHERE church_id=$1 AND id=$2',[churchId,body.revisionId])).rows[0];verifyCanonical(row,aggregate);const payload=payloadRecord(row.payload);
-      const fields=kind==='plan'?['title','learningObjective','discussionQuestion']:['title','body','reflection','discussionQuestion','application'];
-      demand(fields.every(field=>typeof payload[field]==='string'&&String(payload[field]).trim()),422,'incomplete_draft','Complete all required fields before review');
-      if(kind==='plan') demand(String((payload.primaryScripture as {reference:string}).reference).trim() && (payload.outline as string[]).some(point=>point.trim()),422,'incomplete_draft','Add primary Scripture and an outline');
-      if(kind==='plan') await client.query("UPDATE aggregates SET status='approved',version=version+1 WHERE church_id=$1 AND id=$2",[churchId,id]);
-      else {
-        let reviewRequest=(await client.query("SELECT id,approver_id FROM study_review_requests WHERE church_id=$1 AND content_id=$2 AND revision_id=$3 AND status='pending'",[churchId,id,body.revisionId])).rows[0];
-        if(body.approverId) {
-          demand(body.approverId!==member.userId,422,'self_approval_forbidden','Choose another contributor as approver');
-          demand((await client.query("SELECT 1 FROM memberships WHERE church_id=$1 AND user_id=$2 AND active AND 'workspace:read'=ANY(capabilities) AND 'content:approve'=ANY(capabilities)",[churchId,body.approverId])).rowCount,422,'invalid_approver','Reviewer must be an active church team member with approval permission');
-          await client.query("UPDATE study_review_requests SET status='withdrawn',resolved_at=now() WHERE church_id=$1 AND content_id=$2 AND status='pending'",[churchId,id]);
-          const requestId=randomUUID();
-          await client.query('INSERT INTO study_review_requests(church_id,id,content_id,revision_id,revision_hash,requested_by,approver_id,note) VALUES($1,$2,$3,$4,$5,$6,$7,$8)',[churchId,requestId,id,row.id,row.hash,member.userId,body.approverId,body.note]);
-          reviewRequest={id:requestId,approver_id:body.approverId};
-          await audit(client,churchId,member.userId,'content.approver_assigned',id!,{revisionId:row.id,approverId:body.approverId});
-        }
-        demand(reviewRequest,422,'approver_required','Choose an approver before submitting this study for review');
-        await client.query("UPDATE aggregates SET status='in_review',version=version+1 WHERE church_id=$1 AND id=$2",[churchId,id]);
-        if(body.approverId) await notify(client,churchId,reviewRequest.approver_id,'review_requested',id!);
+      const body=z.object({revisionId:uuid,approverId:z.string().min(1).max(200).optional(),note:z.string().max(10000).default('')}).strict().parse(request.body);
+      if(kind==='content') {
+        await submitStudyForReview(client,member,churchId,id!,request.headers['if-match'],body);
+        return aggregateResponse(client,await loadAggregate(client,churchId,id!));
       }
-      await audit(client,churchId,member.userId,`${kind}.submitted`,id!);
+      const aggregate=await lockAggregate(client,churchId,id!,'plan');
+      matchVersion(aggregate,request.headers['if-match']);await requireEditor(client,aggregate,member);
+      demand(body.revisionId===aggregate.head_revision_id,409,'revision_changed','Submit the current revision');
+      demand(['draft','changes_requested'].includes(aggregate.status),409,'invalid_transition','Only a draft can be submitted');
+      const row=(await client.query('SELECT * FROM revisions WHERE church_id=$1 AND id=$2',[churchId,body.revisionId])).rows[0];
+      verifyCanonical(row,aggregate);const payload=payloadRecord(row.payload);
+      demand(['title','learningObjective','discussionQuestion'].every(field=>typeof payload[field]==='string'&&String(payload[field]).trim()),422,'incomplete_draft','Complete all required fields before review');
+      demand(String((payload.primaryScripture as {reference:string}).reference).trim()&&(payload.outline as string[]).some(point=>point.trim()),422,'incomplete_draft','Add primary Scripture and an outline');
+      await client.query("UPDATE aggregates SET status='approved',version=version+1 WHERE church_id=$1 AND id=$2",[churchId,id]);
+      await audit(client,churchId,member.userId,'plan.submitted',id!);
       return aggregateResponse(client,await loadAggregate(client,churchId,id!));
     });
     post(`/${collection}/:id/decisions`,async(client,member,churchId,request,id)=>{
@@ -232,6 +232,10 @@ export async function coreRoutes(app: FastifyInstance, database: Database, setti
       const policy=(await client.query('SELECT self_approval FROM churches WHERE id=$1',[churchId])).rows[0];
       demand(row.author_id!==member.userId || policy.self_approval,403,'self_approval_forbidden','A different person must review this revision');
       let approvalId=null;
+      if(kind==='content'&&body.decision==='approve'){
+        const issue=await videoPublicationIssue(client,churchId,id!,row.payload);
+        demand(!issue,422,'video_review_required',issue??'');
+      }
       if(body.decision==='approve') {approvalId=randomUUID();await client.query('INSERT INTO approvals(church_id,id,aggregate_id,revision_id,hash,approver_id,plan_approval_id,plan_hash) VALUES($1,$2,$3,$4,$5,$6,$7,$8)',[churchId,approvalId,id,row.id,row.hash,member.userId,row.plan_approval_id,row.plan_hash]);}
       else demand(body.reason.trim(),422,'reason_required','Explain the requested changes');
       await client.query('INSERT INTO reviews(church_id,id,aggregate_id,revision_id,actor_id,decision,reason) VALUES($1,$2,$3,$4,$5,$6,$7)',[churchId,randomUUID(),id,row.id,member.userId,body.decision,body.reason]);
@@ -268,25 +272,33 @@ export async function coreRoutes(app: FastifyInstance, database: Database, setti
     demand(body.mode==='manual',503,'provider_unavailable','Use the configured AI proposal workflow or create a manual draft');
     const content=await createContent(client,aggregate,member,body.planApprovalId);return {status:201,body:content,etag:content.etag};
   });
-  for(const action of ['schedules','publish']) post(`/content/:id/${action}`,async(client,member,churchId,request,id)=>{
+  const publicationIntent=z.object({revisionId:uuid,approvalId:uuid,localDate:z.iso.date().optional(),localTime:z.string().optional(),timeZone:z.string().optional(),destinationId:z.literal('web').optional(),offsetChoice:z.number().optional()}).strict();
+  post('/content/:id/schedules',async(client,member,churchId,request,id)=>{
+    requireCapability(member,'publication:schedule');
+    const receipt=await scheduleApprovedStudy(client,member,churchId,id!,request.headers['if-match'],publicationIntent.parse(request.body),clock());
+    return {status:201,etag:receipt.etag,body:receipt};
+  });
+  post('/content/:id/publish',async(client,member,churchId,request,id)=>{
     requireCapability(member,'publication:schedule');const aggregate=await lockAggregate(client,churchId,id!,'content');matchVersion(aggregate,request.headers['if-match']);
-    const base=z.object({revisionId:uuid,approvalId:uuid,localDate:z.iso.date().optional(),localTime:z.string().optional(),timeZone:z.string().optional(),destinationId:z.literal('web').optional(),offsetChoice:z.number().optional()}).strict().parse(request.body);
-    if(action==='publish' && aggregate.status==='published' && aggregate.live_publication_id) return aggregateResponse(client,aggregate,201);
+    const base=publicationIntent.parse(request.body);
+    if(aggregate.status==='published' && aggregate.live_publication_id) return aggregateResponse(client,aggregate,201);
     demand(aggregate.status==='approved' && aggregate.head_revision_id===base.revisionId && aggregate.approval_id===base.approvalId,409,'approval_required','Schedule the current approved content revision');
     const row=(await client.query('SELECT * FROM revisions WHERE church_id=$1 AND id=$2',[churchId,base.revisionId])).rows[0];
+    const issue=await videoPublicationIssue(client,churchId,id!,row.payload);
+    demand(!issue,422,'video_review_required',issue??'');
     const calendar=row.calendar as {localDate:string;localTime:string;timeZone:string};
-    if(action==='schedules') demand(base.localDate===calendar.localDate&&base.localTime===calendar.localTime&&base.timeZone===calendar.timeZone,409,'calendar_changed','Schedule must match the approved calendar intent');
     const due=resolveCivilTime({localDate:calendar.localDate,localTime:calendar.localTime,zone:calendar.timeZone,offsetMinutes:base.offsetChoice}).utc;
-    const deliveryDue=action==='publish'?clock().toISOString():due;
-    if(action==='schedules') demand(new Date(due).getTime()>clock().getTime(),409,'future_schedule_required','Choose an explicit future schedule after updating and approving the calendar');
-    const existing=action==='publish' ? (await client.query("SELECT * FROM schedules WHERE church_id=$1 AND content_id=$2 AND revision_id=$3 AND approval_id=$4 ORDER BY created_at DESC LIMIT 1 FOR UPDATE",[churchId,id,base.revisionId,base.approvalId])).rows[0] : null;
+    const deliveryDue=clock().toISOString();
+    const existing=(await client.query("SELECT * FROM schedules WHERE church_id=$1 AND content_id=$2 AND revision_id=$3 AND approval_id=$4 ORDER BY created_at DESC LIMIT 1 FOR UPDATE",[churchId,id,base.revisionId,base.approvalId])).rows[0];
     const scheduleId=existing?.id ?? randomUUID();
-    if(!existing) await client.query('INSERT INTO schedules(church_id,id,content_id,revision_id,approval_id,local_date,local_time,time_zone,due_at,created_by,publication_mode) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)',[churchId,scheduleId,id,base.revisionId,base.approvalId,calendar.localDate,calendar.localTime,calendar.timeZone,deliveryDue,member.userId,action==='publish'?'manual_once':'timed']);
-    else if(action==='publish' && existing.status!=='published') await client.query("UPDATE schedules SET publication_mode='manual_once',due_at=$3,status='pending' WHERE church_id=$1 AND id=$2",[churchId,scheduleId,deliveryDue]);
+    if(!existing) await client.query("INSERT INTO schedules(church_id,id,content_id,revision_id,approval_id,local_date,local_time,time_zone,due_at,created_by,publication_mode) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,'manual_once')",[churchId,scheduleId,id,base.revisionId,base.approvalId,calendar.localDate,calendar.localTime,calendar.timeZone,deliveryDue,member.userId]);
+    else if(existing.status!=='published') await client.query("UPDATE schedules SET publication_mode='manual_once',due_at=$3,status='pending' WHERE church_id=$1 AND id=$2",[churchId,scheduleId,deliveryDue]);
     await client.query("UPDATE aggregates SET status='scheduled',version=version+1 WHERE church_id=$1 AND id=$2",[churchId,id]);
-    await audit(client,churchId,member.userId,action==='publish'?'publication.manual_due_now':'content.scheduled',id!,{scheduleId,scheduledAt:due,deliveryAt:deliveryDue,overrodeScheduledWindow:action==='publish'});
-    if(action==='publish') {await publishOccurrence(client,churchId,scheduleId,clock());const published=await loadAggregate(client,churchId,id!);demand(published.status==='published',409,'delivery_worker_failed','The study was approved but could not be published. Try publishing again or contact an administrator.');return aggregateResponse(client,published,201);}
-    const updated=await loadAggregate(client,churchId,id!);return {status:201,etag:etagFor(updated),body:{id:scheduleId,contentId:id,status:'pending',dueAt:due,...calendar,etag:etagFor(updated)}};
+    await audit(client,churchId,member.userId,'publication.manual_due_now',id!,{scheduleId,scheduledAt:due,deliveryAt:deliveryDue,overrodeScheduledWindow:true});
+    await publishOccurrence(client,churchId,scheduleId,clock());
+    const published=await loadAggregate(client,churchId,id!);
+    demand(published.status==='published',409,'delivery_worker_failed','The study was approved but could not be published. Try publishing again or contact an administrator.');
+    return aggregateResponse(client,published,201);
   });
   post('/content/:id/publish-once',async(client,member,churchId,request,id)=>{
     const body=z.object({revisionId:uuid,approvalId:uuid}).strict().parse(request.body);
@@ -317,6 +329,10 @@ export async function coreRoutes(app: FastifyInstance, database: Database, setti
   post('/settings',async(client,member,churchId,request)=>{demand(member.capabilities.includes('settings:manage')||member.capabilities.includes('theme:manage'),403,'forbidden','Church settings access is required');const body=z.object({name:z.string().trim().min(1).max(200).optional(),readingPolicy:z.enum(['public','members']).optional(),discussionsEnabled:z.boolean().optional(),timeZone:z.string().max(100).optional(),appealContact:z.string().trim().max(500).nullable().optional(),theme:z.object({mode:z.enum(['light','dark','system']),primary:z.string().regex(/^#[0-9a-fA-F]{6}$/),accent:z.string().regex(/^#[0-9a-fA-F]{6}$/),surface:z.string().regex(/^#[0-9a-fA-F]{6}$/)}).strict().optional()}).strict().parse(request.body);if(body.timeZone)demand(IANAZone.isValidZone(body.timeZone),422,'invalid_time_zone','Use a valid IANA timezone');if(body.name!==undefined||body.readingPolicy!==undefined||body.discussionsEnabled!==undefined||body.timeZone!==undefined||body.appealContact!==undefined)requireCapability(member,'settings:manage');const current=(await client.query('SELECT name,reading_policy,discussions_enabled,time_zone,appeal_contact,theme FROM churches WHERE id=$1',[churchId])).rows[0];demand(body.readingPolicy===undefined||body.readingPolicy===current.reading_policy,409,'public_review_required','Use Public study access to review and enable public reading');await client.query('UPDATE churches SET name=$2,reading_policy=$3,discussions_enabled=$4,time_zone=$5,appeal_contact=$6,theme=$7 WHERE id=$1',[churchId,body.name??current.name,current.reading_policy,body.discussionsEnabled??current.discussions_enabled,body.timeZone??current.time_zone,body.appealContact!==undefined?body.appealContact:current.appeal_contact,body.theme??current.theme]);await audit(client,churchId,member.userId,'church.settings_changed',churchId,{nameChanged:body.name!==undefined,defaultTimeZone:body.timeZone??null,themeChanged:body.theme!==undefined,existingApprovedCalendarsChanged:false});return {status:200,body:await churchDto(client,churchId)};});
   get('/delivery',async(client,member,churchId)=>{requireCapability(member,'publication:schedule');return {items:(await client.query('SELECT id,status,channel,publication_id,not_before FROM delivery WHERE church_id=$1',[churchId])).rows,providerStatus:'disabled',reason:'External outreach requires explicit provider activation, registration and consent review'};});
   get('/audit',async(client,member,churchId)=>{requireCapability(member,'audit:read');return {items:(await client.query('SELECT * FROM audit WHERE church_id=$1 ORDER BY created_at DESC LIMIT 200',[churchId])).rows.map(row=>({id:row.id,actorId:row.actor_id,action:row.action,resourceId:row.resource_id,metadata:row.metadata,createdAt:row.created_at}))};});
+  get('/scripture/memory-verses',async (_client,_member,_churchId,request)=>{
+    const {references}=z.object({references:z.string().min(1).max(1200)}).strict().parse(request.query);
+    return {readings:resolveMemoryVerses(z.array(z.string().trim().min(1).max(100)).max(12).parse(references.split(',')))};
+  },false);
   get('/studies',async(client,_member,churchId)=>({items:await publishedStudies(client,churchId)}),false);
   get('/studies/:id',async(client,_member,churchId,_request,id)=>{const item=(await publishedStudies(client,churchId,id))[0];demand(item,404,'not_found','Study not found');return item;},false);
   post('/studies/:id/my-reaction',async(client,member,churchId,request,id)=>{
@@ -329,12 +345,13 @@ export async function coreRoutes(app: FastifyInstance, database: Database, setti
   app.get('/v1/public/churches/:slug/studies',async(request)=>publicRead(request));
   app.get('/v1/public/churches/:slug/studies/:id',async(request)=>publicRead(request));
   async function publicRead(request:FastifyRequest) {
-    const params=z.object({slug:z.string().max(100),id:uuid.optional()}).parse(request.params);const lookup=await database.pool.query('SELECT * FROM public_church($1)',[params.slug]);demand(lookup.rowCount,404,'not_found','Church not found');
-    const client=await database.pool.connect();try{await client.query('BEGIN');await client.query("SELECT set_config('app.church_id',$1,true)",[lookup.rows[0].id]);const items=await publishedStudies(client,lookup.rows[0].id,params.id);await client.query('COMMIT');if(params.id){demand(items[0],404,'not_found','Study not found');return items[0];}return {items};}catch(error){await client.query('ROLLBACK');throw error;}finally{client.release();}
+    const params=z.object({slug:z.string().max(100),id:uuid.optional()}).parse(request.params);const reader=await studyReader(database,request,params.slug);
+    const client=await database.pool.connect();try{await client.query('BEGIN');await client.query("SELECT set_config('app.church_id',$1,true),set_config('app.user_id',$2,true)",[reader.churchId,reader.actorId]);const items=await publishedStudies(client,reader.churchId,params.id);await client.query('COMMIT');if(params.id){demand(items[0],404,'not_found','Study not found');return items[0];}return {items};}catch(error){await client.query('ROLLBACK');throw error;}finally{client.release();}
   }
 }
 
 export async function publishedStudies(client:PoolClient,churchId:string,id?:string) {
   const result=await client.query(`SELECT publications.id,publications.content_id,publications.published_at,revisions.payload FROM publications JOIN aggregates ON aggregates.church_id=publications.church_id AND aggregates.id=publications.content_id AND aggregates.live_publication_id=publications.id JOIN slots ON slots.church_id=aggregates.church_id AND slots.id=aggregates.slot_id JOIN revisions ON revisions.church_id=publications.church_id AND revisions.id=publications.revision_id WHERE publications.church_id=$1 AND slots.deleted_at IS NULL AND slots.withdrawn_at IS NULL ${id?'AND publications.id=$2':''} ORDER BY published_at DESC,publications.id DESC`,[churchId,...(id?[id]:[])]);
-  return result.rows.map(row=>({id:row.id,contentId:row.content_id,payload:row.payload,publishedAt:row.published_at,churchId}));
+  const videoSources=await memberPlaybackSources(client,churchId,result.rows.map(row=>row.payload));
+  return result.rows.map(row=>({id:row.id,contentId:row.content_id,payload:memberVideoPayload(row.payload,row.content_id,videoSources),...(id ? {memoryVerses:studyMemoryVerses(row.payload)} : {}),publishedAt:row.published_at,churchId}));
 }

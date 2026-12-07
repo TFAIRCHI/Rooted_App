@@ -1,0 +1,52 @@
+{
+  "sourceCommit": "72ba57fa23947e96ef7112627778eb093539dca3",
+  "imagePair": {
+    "backend": {
+      "tag": "rooted-backend:v2-g04-reader-fix-20261201-2",
+      "imageId": "sha256:75f6c2744b8fdb52fa58f7c68e54293e352415cc82554b8af4f4f806b672c92c"
+    },
+    "frontend": {
+      "tag": "rooted-frontend:v2-g04-reader-fix-20261201-4",
+      "imageId": "sha256:6c708de6c536b7bd00eea5a52013dcd083b7262076e6396a1af2078e3a44f362"
+    }
+  },
+  "baseURL": "http://127.0.0.1:3336",
+  "chrome": "158.0.8127.37",
+  "checks": [
+    {
+      "name": "1440×600 desktop reference focus after scrolling",
+      "result": "PASS",
+      "detail": {
+        "referenceFocus": {
+          "text": "John 6:68 · Primary passage",
+          "top": 277.5,
+          "bottom": 321.5,
+          "viewportBottom": 600,
+          "toolbarBottom": -10.34375,
+          "toolbarPosition": "static",
+          "focusVisible": true,
+          "frontmost": true
+        },
+        "shareFocus": {
+          "text": "Share a verse card",
+          "top": 347.5,
+          "bottom": 391.5,
+          "viewportBottom": 600,
+          "toolbarBottom": -10.34375,
+          "toolbarPosition": "static",
+          "focusVisible": true,
+          "frontmost": true
+        }
+      }
+    },
+    {
+      "name": "no browser exceptions or audio requests",
+      "result": "PASS",
+      "detail": {
+        "deniedRequestCount": 0
+      }
+    }
+  ],
+  "blocked": [],
+  "pageErrors": []
+}

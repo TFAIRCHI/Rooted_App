@@ -13,6 +13,17 @@ export const orchestrationGraph = z.array(orchestrationTask).max(100);
 export type OrchestrationTask = z.infer<typeof orchestrationTask>;
 export type OrchestrationGraph = OrchestrationTask[];
 
+export function currentReviewGraph(graph:OrchestrationGraph,mapping:{date:string;contentId:string}[],readiness:{contentId:string;status:string;approvalId:string|null}[]):OrchestrationGraph {
+  for(const mapped of mapping){
+    const current=readiness.find(item=>item.contentId===mapped.contentId);
+    const id=`theology:${mapped.date}`;
+    if(!graph.some(task=>task.id===id))continue;
+    const approved=!!current?.approvalId&&['approved','scheduled','published'].includes(current.status);
+    graph=updateTask(graph,id,approved?'completed':'waiting_for_approval',approved?current!.approvalId!:undefined);
+  }
+  return graph;
+}
+
 export function validateGraph(value:unknown):OrchestrationGraph {
   const graph=orchestrationGraph.parse(value);
   const ids=new Set(graph.map(task=>task.id));
@@ -38,11 +49,12 @@ function node(id:string,role:OrchestrationTask['role'],label:string,dependsOn:st
 
 /** The manager selects roles from the requested end state. A role is never shown as completed without a checked artifact. */
 export function initialGraph(request:string,sourceRequired=true):OrchestrationGraph {
+  request=request.replace(/[’‘]/g,"'");
   const tasks:OrchestrationGraph=[...(sourceRequired?[node('source','research','Check source references and permitted Scripture')]:[]),node('plan','curriculum','Plan study progression',sourceRequired?['source']:[])];
-  const excludesVisual=/\b(?:no|without|exclude|skip|avoid|do not add|don't add)\s+(?:an?\s+|any\s+)?(?:image|picture|artwork|graphic|illustration)\b/i.test(request);
-  if(!excludesVisual&&(/\b(?:image|picture|artwork|graphic)\b|\b(?:create|replace|edit|generate|attach)\s+(?:an?\s+|the\s+)?illustration\b/i.test(request)))tasks.push(node('visual','visual','Prepare a study image',['plan']));
-  const excludesQuiz=/\b(?:no|without|exclude|skip|avoid|do not add|don't add)\s+(?:an?\s+|any\s+)?(?:quiz|activity|review questions?)\b/i.test(request);
-  const excludesMatching=/\b(?:no|without|exclude|skip|avoid|do not add|don't add)\s+(?:an?\s+|any\s+)?matching\b/i.test(request);
+  const excludesVisual=/\b(?:no|without|exclude|skip|avoid|do not(?:\s+\w+){0,2}|don't(?:\s+\w+){0,2})\s+(?:an?\s+|any\s+)?(?:image|picture|artwork|graphic|illustration|visual)\b/i.test(request);
+  if(!excludesVisual&&(/\b(?:image|picture|artwork|graphic)\b|\b(?:create|replace|edit|generate|attach|add|include|make)\s+(?:an?\s+|the\s+|something\s+)?(?:illustration|visual)\b/i.test(request)))tasks.push(node('visual','visual','Prepare a study image',['plan']));
+  const excludesQuiz=/\b(?:no|without|exclude|skip|avoid|do not(?:\s+\w+){0,2}|don't(?:\s+\w+){0,2})\s+(?:an?\s+|any\s+)?(?:quiz|activity|review questions?)\b/i.test(request);
+  const excludesMatching=/\b(?:no|without|exclude|skip|avoid|do not(?:\s+\w+){0,2}|don't(?:\s+\w+){0,2})\s+(?:an?\s+|any\s+)?matching\b/i.test(request);
   if(!excludesMatching&&/\bmatching\b/i.test(request))tasks.push(node('activity','activities','Create a passage-based matching activity',['plan']));
   else if(!excludesQuiz&&(/\b(?:activity|quiz|review questions?)\b/i.test(request)||!excludesMatching&&/\bgame\b/i.test(request)))tasks.push(node('activity','activities','Create a passage-based review quiz',['plan']));
   if(/\b(?:publish|publishing|publication|release)\b/i.test(request))tasks.push(node('publish','publishing','Prepare publication handoff for human review',['plan']));

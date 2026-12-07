@@ -1,4 +1,4 @@
-import { WhyRooted } from "../../components/public/marketing-pages";
+import { WhyRooted } from "../../components/public/living-home/why-rooted";
 import { marketingPages } from "../../lib/marketing";
 import { publicMetadata } from "../../lib/public-metadata";
 

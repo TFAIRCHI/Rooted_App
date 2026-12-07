@@ -1,0 +1,80 @@
+{
+  "baseURL": "http://127.0.0.1:3000",
+  "observations": [
+    {
+      "size": "desktop",
+      "rootsBytes": {
+        "imageBytes": 229272,
+        "scriptBytes": 303420
+      },
+      "tourBytes": {
+        "imageBytes": 57818,
+        "scriptBytes": 6953
+      },
+      "stablePillarLayout": true,
+      "deviceIdleDraws": 0
+    },
+    {
+      "size": "tablet",
+      "rootsBytes": {
+        "imageBytes": 229272,
+        "scriptBytes": 303420
+      },
+      "tourBytes": {
+        "imageBytes": 57818,
+        "scriptBytes": 6953
+      },
+      "stablePillarLayout": true,
+      "deviceIdleDraws": 0
+    },
+    {
+      "size": "mobile",
+      "rootsBytes": {
+        "imageBytes": 229272,
+        "scriptBytes": 283657
+      },
+      "tourBytes": {
+        "imageBytes": 7830,
+        "scriptBytes": 8400
+      },
+      "stablePillarLayout": true,
+      "deviceIdleDraws": 0
+    }
+  ],
+  "screenshots": [
+    "why-rooted-desktop-transformation.jpg",
+    "why-rooted-desktop-connection.jpg",
+    "how-it-works-desktop-leadership.jpg",
+    "how-it-works-desktop-leadership-detail.jpg",
+    "how-it-works-desktop-member.jpg",
+    "how-it-works-desktop-member-detail.jpg",
+    "how-it-works-desktop-cowriter.jpg",
+    "how-it-works-desktop-cowriter-detail.jpg",
+    "how-it-works-desktop-publishing.jpg",
+    "how-it-works-desktop-publishing-detail.jpg",
+    "why-rooted-tablet-transformation.jpg",
+    "how-it-works-tablet-leadership.jpg",
+    "how-it-works-tablet-member.jpg",
+    "how-it-works-tablet-cowriter.jpg",
+    "how-it-works-tablet-publishing.jpg",
+    "why-rooted-mobile-transformation.jpg",
+    "how-it-works-mobile-leadership.jpg",
+    "how-it-works-mobile-member.jpg",
+    "how-it-works-mobile-cowriter.jpg",
+    "how-it-works-mobile-publishing.jpg"
+  ],
+  "marketingApiRequests": 0,
+  "consoleErrors": [],
+  "expectedSignInResponses": [],
+  "checks": [
+    "Five root tabs and desktop root picking",
+    "Four perspectives and all eleven captures",
+    "Same-study publishing handoff",
+    "WCAG 2.2 AA axe scans",
+    "320 px and 390 px layout",
+    "Reduced motion, WebGL blocked and lost, and JavaScript disabled",
+    "Home hero and all preserved public routes",
+    "Production canonical metadata",
+    "No marketing API traffic or idle device draw calls"
+  ]
+}

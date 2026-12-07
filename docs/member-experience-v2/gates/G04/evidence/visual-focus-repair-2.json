@@ -1,0 +1,46 @@
+{
+  "baseURL": "http://127.0.0.1:3335",
+  "chromium": "158.0.8127.37",
+  "imagePair": "{\"backend\":{\"tag\":\"rooted-backend:v2-g04-study-20261130-1\",\"imageId\":\"sha256:7aa316eeb52a65c5d69e7dbd8f67ce148cac865e7d4d7bd40d564d4cabc474ba\"},\"frontend\":{\"tag\":\"rooted-frontend:v2-g04-study-20261130-3\",\"imageId\":\"sha256:7e6b2dffd06638f627b3d4ac34f14318cd15ee32b2b74074a2380bfe7900d4fb\"}}",
+  "checks": [
+    {
+      "name": "reading-save-reload-resume-keyboard",
+      "status": "PASS",
+      "detail": {
+        "stored": {
+          "section": "reflection"
+        },
+        "position": {
+          "scrollY": 1387,
+          "top": 268.734375,
+          "labelTop": 268.734375,
+          "bottom": 564.296875,
+          "toolbarBottom": 252.375
+        }
+      }
+    },
+    {
+      "name": "enlarged-keyboard-focus",
+      "status": "PASS",
+      "detail": {
+        "top": 378.734375,
+        "bottom": 481.921875,
+        "toolbarBottom": -280.453125,
+        "position": "static"
+      }
+    }
+  ],
+  "measurements": [
+    {
+      "name": "keyboard-focus-text200-320",
+      "top": 378.734375,
+      "bottom": 481.921875,
+      "toolbarBottom": -280.453125,
+      "position": "static"
+    }
+  ],
+  "audio": [],
+  "blocked": [],
+  "chromeErrors": [],
+  "status": "PASS"
+}

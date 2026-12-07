@@ -83,8 +83,6 @@ export async function moveStudy(client:PoolClient,member:Membership,churchId:str
   const assignmentChanged=canonical([...assigneeIds].sort())!==canonical([...slot.assignee_ids].sort());
   if(changed) {
     demand(!await everPublished(client,churchId,studyId),409,'published_study_date_immutable','Published study dates cannot be changed; create a new study');
-    await client.query('SELECT pg_advisory_xact_lock(hashtextextended($1,0))',[`study-date:${churchId}:${input.localDate}`]);
-    demand(!(await client.query('SELECT 1 FROM slots WHERE church_id=$1 AND local_date=$2 AND id<>$3 AND deleted_at IS NULL AND withdrawn_at IS NULL',[churchId,input.localDate,studyId])).rowCount,409,'date_conflict','A study already reserves this church date. Choose another date.');
     await cancelStudyWork(client,churchId,[plan.id,...content.map(aggregate=>aggregate.id)]);
     for(const aggregate of [plan,...content]) {
       const previous=(await client.query('SELECT * FROM revisions WHERE church_id=$1 AND id=$2',[churchId,aggregate.head_revision_id])).rows[0];

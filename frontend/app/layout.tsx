@@ -12,6 +12,10 @@ import "./homepage-showcase.css";
 import "./marketing-site.css";
 import "./settings-views.css";
 import "./member-responsive.css";
+import "./rooted-workspace.css";
+import "./rooted-member.css";
+import "./studio-stages.css";
+import "./cowriter-v2.css";
 
 export const metadata: Metadata = { title: "Rooted · Church workspace", description: "Growing Deeper Together.", robots: { index: false, follow: false } };
 

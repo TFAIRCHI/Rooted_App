@@ -6,9 +6,15 @@ import type { config } from '../infrastructure/config.js';
 import { requireCapability, type Database } from '../infrastructure/database.js';
 import { audit } from '../modules/editorial.js';
 import { hash } from '../modules/revisions.js';
+import { eraseActorVideoData } from '../modules/video-sources.js';
 import { demand } from './errors.js';
 import { tenantRoutes } from './tenant-boundary.js';
 
+async function privateConversations(client:PoolClient,churchId:string,userId:string,erase:boolean) {
+  const { rows: [schema] } = await client.query("SELECT to_regprocedure('cowriter_v2_private_data(uuid,text,boolean)') AS available");
+  if (!schema.available) return [];
+  return (await client.query('SELECT cowriter_v2_private_data($1,$2,$3) AS data',[churchId,userId,erase])).rows[0].data;
+}
 export async function subjectExport(client:PoolClient,churchId:string,userId:string) {
   const membership=(await client.query('SELECT user_id,display_name,capabilities,active FROM memberships WHERE church_id=$1 AND user_id=$2',[churchId,userId])).rows[0];
   demand(membership,404,'not_found','Member data not found');
@@ -26,7 +32,7 @@ export async function subjectExport(client:PoolClient,churchId:string,userId:str
   const studyWorkflows=(await client.query('SELECT study_workflow_private_data($1,$2,false) AS data',[churchId,userId])).rows[0].data;
   const studyImageTasks=(await client.query('SELECT id,content_id,kind,prompt,state,created_at FROM study_image_tasks WHERE church_id=$1 AND actor_id=$2 ORDER BY created_at,id',[churchId,userId])).rows;
   const studyImageAssets=(await client.query('SELECT id,content_id,parent_asset_id,status,created_at FROM study_image_assets WHERE church_id=$1 AND actor_id=$2 ORDER BY created_at,id',[churchId,userId])).rows;
-  return {schemaVersion:1,churchId,generatedAt:new Date().toISOString(),subject:{id:membership.user_id,displayName:membership.display_name,capabilities:membership.capabilities,active:membership.active},reactions,discussions,reports,reviewComments:comments,authoredRevisionReferences:revisions,reviewDecisions:decisions,notifications,contacts,consent,studyOpens,publicationAudiences,studyWorkflows,studyImageTasks,studyImageAssets,scope:'This church and this subject only. Church-owned teaching payloads and attached image bytes, other members, credentials, external IdP records and backup copies are excluded.'};
+  return {schemaVersion:1,churchId,generatedAt:new Date().toISOString(),subject:{id:membership.user_id,displayName:membership.display_name,capabilities:membership.capabilities,active:membership.active},reactions,discussions,reports,reviewComments:comments,authoredRevisionReferences:revisions,reviewDecisions:decisions,notifications,contacts,consent,studyOpens,publicationAudiences,studyWorkflows,cowriterConversations:await privateConversations(client,churchId,userId,false),studyImageTasks,studyImageAssets,scope:'This church and this subject only. Church-owned teaching payloads and attached image bytes, other members, credentials, external IdP records and backup copies are excluded.'};
 }
 
 export async function privacyRoutes(app:FastifyInstance,database:Database,settings:ReturnType<typeof config>) {
@@ -83,6 +89,8 @@ export async function privacyRoutes(app:FastifyInstance,database:Database,settin
     for(const reservation of reservations)await client.query('UPDATE provider_budgets SET reserved_tokens=greatest(0,reserved_tokens-$2) WHERE church_id=$1 AND period=$3',[churchId,reservation.total,reservation.budget_period]);
     await client.query("UPDATE provider_jobs SET status='cancelled',payload='{}',result=NULL,error_code='privacy_erasure',finished_at=now() WHERE church_id=$1 AND actor_id=$2 AND status='pending'",[churchId,target.user_id]);
     await client.query('SELECT study_workflow_private_data($1,$2,true)',[churchId,target.user_id]);
+    await privateConversations(client,churchId,target.user_id,true);
+    await eraseActorVideoData(client,churchId,target.user_id);
     await client.query("UPDATE study_image_tasks SET state=CASE WHEN state IN ('queued','running') THEN 'canceled' ELSE state END,prompt='[Removed following privacy request]',error_code=CASE WHEN state IN ('queued','running') THEN 'privacy_erasure' ELSE error_code END,updated_at=now() WHERE church_id=$1 AND actor_id=$2",[churchId,target.user_id]);
     await client.query(`DELETE FROM study_image_assets a WHERE a.church_id=$1 AND a.actor_id=$2 AND a.status='proposed'
       AND NOT EXISTS (WITH RECURSIVE descendants AS (
@@ -91,7 +99,7 @@ export async function privacyRoutes(app:FastifyInstance,database:Database,settin
       ) SELECT 1 FROM descendants WHERE status='attached')`,[churchId,target.user_id]);
     await client.query("UPDATE memberships SET display_name='Former member',capabilities='{}',active=false WHERE church_id=$1 AND user_id=$2",[churchId,target.user_id]);
     await client.query("INSERT INTO privacy_tombstones(church_id,id,subject_hash,request_id,purpose) VALUES($1,$2,$3,$4,'prevent_unauthorized_reactivation_and_restore') ON CONFLICT(church_id,subject_hash) DO NOTHING",[churchId,randomUUID(),hash(`${churchId}:${target.user_id}`),id]);
-    const retained=['immutable teaching revisions, approvals, decisions and audit records with opaque subject references','attached church-owned study images and asset provenance; un-attached proposals queued for Blob deletion','immutable discussion revision history, provider consent evidence, adoption and webhook evidence','hashed sender-scoped suppression records and subject reactivation tombstone','already-submitting, submission-unknown and provider-accepted delivery evidence','external identity/provider records and backup copies pending separately authorized cleanup'];
+    const retained=['immutable teaching revisions, approvals, decisions and audit records with opaque subject references','attached church-owned study images and asset provenance; un-attached proposals queued for Blob deletion','church-owned study video sources and time-limited processing records','immutable discussion revision history, provider consent evidence, adoption and webhook evidence','hashed sender-scoped suppression records and subject reactivation tombstone','already-submitting, submission-unknown and provider-accepted delivery evidence','external identity/provider records and backup copies pending separately authorized cleanup'];
     const fulfillment={liveDataRemoved:true,fullErasureVerified:false,externalDeletionVerified:false,backupDeletionVerified:false,retained,retentionBasis:input.retentionBasis,retentionReviewAt:input.retentionReviewAt,reviewOwner:member.userId,reason:input.reason};
     await client.query("UPDATE privacy_requests SET status='completed_with_retention_review',completed_by=$3,completed_at=now(),retention_review_at=$4,fulfillment=$5 WHERE church_id=$1 AND id=$2",[churchId,id,member.userId,input.retentionReviewAt,fulfillment]);
     await audit(client,churchId,member.userId,'privacy.live_data_erased',id!,{subjectHash:hash(`${churchId}:${target.user_id}`),retentionReviewAt:input.retentionReviewAt,fullErasureVerified:false});

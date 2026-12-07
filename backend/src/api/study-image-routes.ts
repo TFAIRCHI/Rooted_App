@@ -1,3 +1,4 @@
+import { studyReader } from "../auth/study-reader.js";
 import { createHash } from 'node:crypto';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { z } from 'zod';
@@ -85,9 +86,9 @@ export async function studyImageRoutes(app:FastifyInstance,database:Database,set
 
   app.get('/v1/public/churches/:slug/studies/:publicationId/image',async(request,reply)=>{
     const input=z.object({slug:z.string().max(100),publicationId:uuid}).parse(request.params);
-    const lookup=await database.pool.query('SELECT * FROM public_church($1)',[input.slug]);demand(lookup.rowCount,404,'not_found','Church not found');const churchId=lookup.rows[0].id as string;
+    const reader=await studyReader(database,request,input.slug);const churchId=reader.churchId;
     const client=await database.pool.connect();let asset:{blob_key:string;sha256:string}|undefined;
-    try{await client.query('BEGIN');await client.query("SELECT set_config('app.church_id',$1,true)",[churchId]);asset=(await client.query(`SELECT a.blob_key,a.sha256 FROM publications p JOIN aggregates c ON c.church_id=p.church_id AND c.id=p.content_id AND c.live_publication_id=p.id JOIN slots s ON s.church_id=c.church_id AND s.id=c.slot_id JOIN revisions r ON r.church_id=p.church_id AND r.id=p.revision_id JOIN study_image_assets a ON a.church_id=p.church_id AND a.content_id=p.content_id AND a.id=(r.payload->'image'->>'assetId')::uuid WHERE p.church_id=$1 AND p.id=$2 AND s.deleted_at IS NULL AND s.withdrawn_at IS NULL AND a.status='attached'`,[churchId,input.publicationId])).rows[0];await client.query('COMMIT');}catch(error){await client.query('ROLLBACK');throw error;}finally{client.release();}
+    try{await client.query('BEGIN');await client.query("SELECT set_config('app.church_id',$1,true),set_config('app.user_id',$2,true)",[churchId,reader.actorId]);asset=(await client.query(`SELECT a.blob_key,a.sha256 FROM publications p JOIN aggregates c ON c.church_id=p.church_id AND c.id=p.content_id AND c.live_publication_id=p.id JOIN slots s ON s.church_id=c.church_id AND s.id=c.slot_id JOIN revisions r ON r.church_id=p.church_id AND r.id=p.revision_id JOIN study_image_assets a ON a.church_id=p.church_id AND a.content_id=p.content_id AND a.id=(r.payload->'image'->>'assetId')::uuid WHERE p.church_id=$1 AND p.id=$2 AND s.deleted_at IS NULL AND s.withdrawn_at IS NULL AND a.status='attached'`,[churchId,input.publicationId])).rows[0];await client.query('COMMIT');}catch(error){await client.query('ROLLBACK');throw error;}finally{client.release();}
     demand(asset,404,'image_not_found','Published image not found');const bytes=await store().get(asset.blob_key);
     demand(createHash('sha256').update(bytes).digest('hex')===asset.sha256,502,'image_integrity','Image bytes failed integrity verification');return reply.type('image/png').header('Content-Disposition','inline').send(bytes);
   });

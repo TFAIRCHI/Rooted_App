@@ -1,3 +1,4 @@
+import { studyReader } from "../auth/study-reader.js";
 import { createHmac, randomUUID } from 'node:crypto';
 import type { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify';
 import type { PoolClient } from 'pg';
@@ -39,13 +40,11 @@ function writeOrigin(request:FastifyRequest,settings:Settings) {
 }
 async function publicTransaction<T>(database:Database,request:FastifyRequest,action:(client:PoolClient,churchId:string,id:string)=>Promise<T>):Promise<T> {
   const {slug,id}=z.object({slug:z.string().min(1).max(100),id:uuid}).parse(request.params);
-  const lookup=await database.pool.query('SELECT id FROM public_church($1)',[slug]);
-  demand(lookup.rowCount,404,'not_found','Study not found');
-  const churchId=lookup.rows[0].id as string;
+  const reader=await studyReader(database,request,slug);const churchId=reader.churchId;
   const client=await database.pool.connect();
   try {
     await client.query('BEGIN');
-    await client.query("SELECT set_config('app.church_id',$1,true),set_config('app.user_id','public_visitor',true)",[churchId]);
+    await client.query("SELECT set_config('app.church_id',$1,true),set_config('app.user_id',$2,true)",[churchId,reader.actorId]);
     const church=(await client.query('SELECT public_read_enabled,public_engagement_enabled FROM churches WHERE id=$1',[churchId])).rows[0];
     demand(church?.public_read_enabled && church.public_engagement_enabled,404,'not_found','Community is unavailable');
     demand((await publishedStudies(client,churchId,id)).length,404,'not_found','Study not found');

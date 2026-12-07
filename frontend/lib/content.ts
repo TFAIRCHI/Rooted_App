@@ -1,6 +1,6 @@
 import type { ContentPayload } from "./generated/contracts";
 
-export type ContentDraft = Pick<ContentPayload, "title" | "body" | "reflection" | "discussionQuestion" | "application" | "outboundPreview"> & { referencesText?: string; featuredVerse?: number; quiz?: ContentPayload["quiz"] | null; matching?: ContentPayload["matching"] | null };
+export type ContentDraft = Pick<ContentPayload, "title" | "body" | "reflection" | "discussionQuestion" | "application" | "outboundPreview"> & { distribution?:ContentPayload["distribution"]; blocks?:ContentPayload["blocks"]; audience?:string; referencesText?: string; featuredVerse?: number; quiz?: ContentPayload["quiz"] | null; matching?: ContentPayload["matching"] | null };
 
 export function contentPayload(draft: ContentDraft, existing: Record<string, unknown> = {}): ContentPayload {
   const references = existing.references;

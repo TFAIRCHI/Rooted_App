@@ -1,0 +1,4 @@
+{
+  "backend": "rootedtogethercr-dudpd0aebzeqewa2.azurecr.io/rooted-backend@sha256:f56154570ec5d6596d18cf55dd93c50fe3476af0fe7e72d55986b98d4c78b0fc",
+  "frontend": "rootedtogethercr-dudpd0aebzeqewa2.azurecr.io/rooted-frontend@sha256:564d4bfb8a2173eb81defa208784ed10ae5eb0c2e2403b6808b3a8ccb06208f4"
+}

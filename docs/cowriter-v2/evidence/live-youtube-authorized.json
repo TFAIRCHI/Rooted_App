@@ -1,0 +1,16 @@
+{
+  "date": "2026-12-06",
+  "mode": "One authorized direct provider probe with prior approved public recording. Direct worker command only, without application writes or delivery.",
+  "servingWorkerRevision": "rooted-worker--memory-kjv-1202",
+  "workerImage": "sha256:c75a2cdccd1cb77889f51e5b2748146ea16c354838451604bf26ede7f9af4275",
+  "sourceId": "I7Yx0DPqT1E",
+  "metadataChecks": {"public": true, "embeddable": true, "durationSeconds": 1710},
+  "model": "gemini-3.5-flash",
+  "provenance": "youtube_gemini",
+  "analysisRequests": 1,
+  "analysisElapsedMs": 30009,
+  "inputTokens": 156422,
+  "outputTokens": 1255,
+  "candidateRangesSeconds": [[111,245],[245,415],[715,931],[1109,1406],[1406,1618]],
+  "independentlyReviewedPlayback": false
+}

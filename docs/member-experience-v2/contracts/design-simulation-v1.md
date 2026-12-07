@@ -1,0 +1,9 @@
+# G01 simulation contract v1
+
+Protected gallery only. All fixtures explicitly demo, browser-local only; no live API, provider, database, schedule, publication or rank writes. No real member identities. The server page must authorize before importing/rendering client gallery. Production member routes unchanged.
+
+Game exports: VerseSimulation, KnowledgeSimulation, MatchSimulation, TimelineSimulation, WordSearchSimulation, MemorySimulation, from their own lowercase-named .tsx files in frontend/components/design-preview/. Props SimulationProps {editor?:boolean}; import from ./game-contract. Shared normalizedScore performs half-up normalization to 0–1000. No shared score/auth/theme contract edits by game specialists.
+
+Each game owns its named TSX and matching CSS module; no other files except own game handoff/packet. Must render distinctive full gameplay canvas (not six quiz variations), instructions, actual input, invalid/wrong/correct/hint/finish/replay states, source, keyboard/touch alternative, determinism, honest demonstration score. Editor=true renders functional own content editor and updates/restarts actual playable preview. No hidden answer/score live contracts inferred from demo. Use CSS modules; typography inherits gallery. Minimum16px body, readable controls,44px targets, reduced motion, visible focus, aria-live feedback. Fit320px. Editor schemas enforce supplied game constraints; clear validation feedback. Do not read other games' packets or full directive/history.
+
+Palette draft: church forest #183c31; gold #b48745; warm paper #f7f8f4; text #182c26; white panels; serif Lora heading and Inter body from existing /workspace assets. These are proposed tokens for owner approval, not claimed church brand colors. Game canvases may have distinct palettes but must meet contrast.

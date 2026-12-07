@@ -1,0 +1,95 @@
+{
+  "started": "2026-11-30T04:52:02.046Z",
+  "source": "1f5fa13733bb7036a0e45c4076e9fefbcc0ed3a7",
+  "image": "sha256:944b4c550b7fe63cd192bb40661f0adfcd1159f13189bdfdfbbc4b2ec670d1fe",
+  "origin": "http://127.0.0.1:3334",
+  "browser": "actual installed Google Chrome",
+  "fixture": true,
+  "actions": [
+    "Signed in through real demo-login UI with synthetic Anna authoring identity",
+    "Actual file input decoded selectable PDF text using unchanged PDF.js path",
+    "Send real POST study-workflows returned 200 with accepted extracted PDF source and queued planning",
+    "Reload retained same conversation and three-day plan",
+    "Reviewed direction and confirmed 3 drafts through real UI; worker saved exactly 3 private unapproved unpublished drafts"
+  ],
+  "responses": [
+    {
+      "path": "/api/v1/churches/10000000-0000-4000-8000-000000000001/study-workflows",
+      "status": 200
+    },
+    {
+      "path": "/api/v1/churches/10000000-0000-4000-8000-000000000001/study-workflows/f528ecc0-d389-4e34-85bf-20fd9a37cd8c/plan",
+      "status": 200
+    },
+    {
+      "path": "/api/v1/churches/10000000-0000-4000-8000-000000000001/study-workflows/f528ecc0-d389-4e34-85bf-20fd9a37cd8c/confirm",
+      "status": 200
+    }
+  ],
+  "pageErrors": [],
+  "initial": {
+    "id": "f528ecc0-d389-4e34-85bf-20fd9a37cd8c",
+    "state": "plan_queued",
+    "sourceIncludesJohn": true,
+    "sourceIncludesFictionalNote": true
+  },
+  "plan": {
+    "state": "direction_review",
+    "theme": "Fixture: honest faith",
+    "days": [
+      {
+        "date": "2027-01-25",
+        "theme": "Trust",
+        "title": "Fixture day 1",
+        "objective": "Explore honest faith",
+        "references": [
+          "John 3:16"
+        ]
+      },
+      {
+        "date": "2027-01-27",
+        "theme": "Trust",
+        "title": "Fixture day 3",
+        "objective": "Explore honest faith",
+        "references": [
+          "John 3:16"
+        ]
+      },
+      {
+        "date": "2027-01-29",
+        "theme": "Trust",
+        "title": "Fixture day 5",
+        "objective": "Explore honest faith",
+        "references": [
+          "John 3:16"
+        ]
+      }
+    ]
+  },
+  "drafts": [
+    {
+      "date": "2027-01-25",
+      "status": "draft",
+      "approvalId": null,
+      "livePublicationId": null,
+      "title": "Fixture study 2027-01-25"
+    },
+    {
+      "date": "2027-01-27",
+      "status": "draft",
+      "approvalId": null,
+      "livePublicationId": null,
+      "title": "Fixture study 2027-01-27"
+    },
+    {
+      "date": "2027-01-29",
+      "status": "draft",
+      "approvalId": null,
+      "livePublicationId": null,
+      "title": "Fixture study 2027-01-29"
+    }
+  ],
+  "result": "PASS",
+  "finalState": "drafts_saved",
+  "finished": "2026-11-30T04:52:25.611Z"
+}

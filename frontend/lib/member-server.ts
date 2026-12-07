@@ -1,8 +1,14 @@
 import { cookies } from "next/headers";
+import type { MemoryVerseReadings } from "../../backend/contracts/study-memory-verses";
 import type { ChurchTheme, Session } from "./api";
 import type { ContentPayload } from "./generated/contracts";
 
-export type Publication = { id: string; churchId: string; contentId: string; payload: Pick<ContentPayload,"title"|"body"|"reflection"|"discussionQuestion"|"application"|"scriptureReading"|"quiz"|"matching"|"image"> & {references?:string[]}; publishedAt: string };
+type StudyBlock = NonNullable<ContentPayload["blocks"]>[number];
+type ReaderBlock = Omit<StudyBlock, "video"> & {
+  video?: Pick<NonNullable<StudyBlock["video"]>, "videoId" | "startSeconds" | "endSeconds">;
+};
+
+export type Publication = { id: string; churchId: string; contentId: string; payload: Pick<ContentPayload,"title"|"body"|"reflection"|"discussionQuestion"|"application"|"scriptureReading"|"quiz"|"matching"|"image"> & {references?:string[]; blocks?:ReaderBlock[]}; memoryVerses?:MemoryVerseReadings; publishedAt: string };
 
 export async function memberFetch(path: string) {
   const cookieStore = await cookies();

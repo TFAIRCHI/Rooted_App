@@ -1,0 +1,1 @@
+{"exactRunningImageConfig":{"global":true,"pilots":["10000000-0000-4000-8000-000000000001"]},"pilotEnabled":true,"foreignPilotDisabled":true,"globalDisabledFunctionGateClosed":true,"mode":"running-exact-image-config-and-function-assertions; no flag mutation or API restart"}

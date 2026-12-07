@@ -1,0 +1,22 @@
+{
+  "checkedOn": "2026-12-02",
+  "recordingId": "I7Yx0DPqT1E",
+  "youtubeDataApi": {
+    "rooted-api": 200,
+    "rooted-worker": 200,
+    "sourceVisibility": "public",
+    "embeddable": true,
+    "duration": "PT28M30S",
+    "executionContext": "local read-only requests using the saved Azure secret on each app"
+  },
+  "azureWorker": {
+    "revision": "rooted-worker--cwschema-fix-1130",
+    "systemAssignedIdentity": true,
+    "googleSecurityTokenServiceStatus": 200,
+    "googleServiceAccountImpersonationStatus": 200,
+    "geminiTextSmokeStatus": 200
+  },
+  "productionMigrationsApplied": false,
+  "multimediaProductionRevisionDeployed": false,
+  "productionFeatureEnabled": false
+}

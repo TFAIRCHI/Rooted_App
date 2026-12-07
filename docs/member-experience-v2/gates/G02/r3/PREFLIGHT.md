@@ -1,0 +1,9 @@
+# G02 revision3 preflight evidence
+
+Runtime freeze dbba24bfcd0b120fbb05d354c08ea1546acee4b0 (control approval after source d099180). Root executed `npm run lint` PASS across frontend/backend/tooling and `npm run typecheck` PASS across contracts/frontend/backend. Contracts hashb4167c2e6329dd34faa80f76d9d2e139e97d8bbb7691b13a274141015859578f. RELEASE owns separate exact image builds/smoke/recovery logs. Root read-only live preview retained exact approved CSS hash6a3a24113d5b1ee4703e1293710d5de2aad86e3b3d75ba08185b6cb516d053f2; anonymousAPI401/no-store/noindex (production-baseline.json).
+
+Prior focused foundation5unit, PostgreSQL72 composed baseline, frontend/backend/operations151 composed checks and browser33 composed baseline are reusable only for exact reviewed dependencies. Independent r3/SECURITY.md compares14/14 frozen candidate hashes and confirms backend/frontend runtime differences limited to restored approved preview and its assertion. G01 rollback three auth/continuation tests and mobile CSS matrix/image smoke provide changed-preview evidence. No broad baseline repeat, invented test success, schema source change or new grant. r3 original G01.1 recovery and exact candidate smoke supply revised artifact coverage.
+
+G02.A04/U01 remain unverified until owner-approved staging/equivalent and actual production promotion; successful local preparation does not close gate. D010 was issued against current reviewable r3 deployment; pending explicit owner reply, not inferred from elapsed time or design continuation. No production049 or r3 Azure app update executed. G03 research completed in separate scoped read-only HOME-UX context; no dependent implementation.
+
+D010 subsequently explicitly APPROVED by owner (STAGING-APPROVAL.md). Production promotion authorized; no repeated confirmation required. Same artifact source/hash/runtime unchanged; additional changes control docs only.

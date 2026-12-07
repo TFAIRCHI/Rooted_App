@@ -1,0 +1,3 @@
+# G05 identity policy reconnaissance revision 1
+
+Planning only. G04 completion is a hard predecessor to G05 implementation. Read IDENTITY role, G05 acceptance and master 6.1, D004/D006, G02 verified foundation and relevant existing membership/session/privacy source only. Identify existing verified eligibility mechanism, privacy/export/deletion baseline and genuine owner decisions for participation/minors/retention/moderation. Distinguish master defaults from new policy. No code, design changes, production access, data, tests, or migrations. Write only gates/G05/IDENTITY-RESEARCH-r1.md. Do not request owner input directly.

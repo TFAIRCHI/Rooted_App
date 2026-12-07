@@ -1,0 +1,30 @@
+{
+  "provenance": "Transcribed from executed first exact-artifact editor batch console; two stale test selectors were corrected and only those cases reran.",
+  "results": [
+    {
+      "name": "verse-edited-preview",
+      "status": "PASS"
+    },
+    {
+      "name": "knowledge-edited-reviewed-preview",
+      "status": "HARNESS_SELECTOR_FAILURE"
+    },
+    {
+      "name": "match-edited-preview",
+      "status": "PASS"
+    },
+    {
+      "name": "timeline-edited-preview",
+      "status": "HARNESS_SELECTOR_FAILURE"
+    },
+    {
+      "name": "wordsearch-generated-preview",
+      "status": "PASS"
+    },
+    {
+      "name": "memory-edited-preview",
+      "status": "PASS"
+    }
+  ],
+  "errors": []
+}

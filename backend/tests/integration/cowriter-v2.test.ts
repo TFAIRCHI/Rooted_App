@@ -1,0 +1,482 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { createHash, randomUUID } from 'node:crypto';
+import pg from 'pg';
+import sharp from 'sharp';
+import { buildApp } from '../../src/app.js';
+import { config } from '../../src/infrastructure/config.js';
+import { Database } from '../../src/infrastructure/database.js';
+import { migrate } from '../../src/infrastructure/migrate.js';
+import { seed, graceId, riversideId } from '../../src/infrastructure/seed.js';
+import { createContent, loadAggregate } from '../../src/modules/editorial.js';
+import type { DecisionModel } from '../../src/modules/cowriter-v2-orchestrator.js';
+import { runStudyWorkflows, type WorkflowRuntime } from '../../src/modules/study-workflows.js';
+import { workflowFixtureFetch } from '../../src/testing/workflow-model.js';
+import type { StudyContent } from '../../src/modules/cowriter-video-evidence.js';
+import { conversationalSections } from '../../src/modules/cowriter-v2-revision.js';
+
+test('canonical Co-Writer on restricted PostgreSQL', async t => {
+  const template = new URL(process.env.TEST_MIGRATION_DATABASE_URL!);
+  assert.ok(['127.0.0.1', 'localhost'].includes(template.hostname));
+  const root = new pg.Client({ connectionString: template.href });
+  await root.connect();
+  const name = 'gather_cowriter_v2_' + randomUUID().replaceAll('-', '');
+  await root.query(`CREATE DATABASE ${name}`);
+  template.pathname = '/' + name;
+
+  await migrate(template.href);
+  await seed(template.href);
+  const admin = new pg.Client({ connectionString: template.href });
+  await admin.connect();
+  const runtime = new URL(template.href);
+  runtime.username = 'gather_runtime';
+  runtime.password = process.env.RUNTIME_DATABASE_PASSWORD!;
+  const database = new Database(runtime.href);
+  t.after(async () => { await admin.end(); await database.close(); await root.query(`DROP DATABASE ${name} WITH (FORCE)`); await root.end(); });
+  const actor = 'contributor';
+  const groupId = randomUUID();
+  const ministryId = randomUUID();
+  const personId = randomUUID();
+  await admin.query('INSERT INTO ministries(church_id,id,name) VALUES($1,$2,$3)', [graceId, ministryId, 'Synthetic ministry']);
+  await admin.query('INSERT INTO ministry_groups(church_id,id,ministry_id,name) VALUES($1,$2,$3,$4)', [graceId, groupId, ministryId, 'Synthetic group']);
+  await admin.query('INSERT INTO church_people(church_id,id,display_name,user_id) VALUES($1,$2,$3,$4)', [graceId, personId, 'Synthetic leader', actor]);
+  await admin.query('INSERT INTO ministry_group_members(church_id,group_id,person_id,leader) VALUES($1,$2,$3,true)', [graceId, groupId, personId]);
+  const approver = (await admin.query("SELECT user_id FROM memberships WHERE church_id=$1 AND user_id<>$2 AND active AND 'content:approve'=ANY(capabilities) LIMIT 1",
+    [graceId, actor])).rows[0].user_id;
+  const tokens: Record<string, string> = {};
+  for (const user of [actor, 'second', 'member', approver]) {
+    const token = randomUUID();
+    tokens[user] = token;
+    await admin.query("INSERT INTO auth_sessions(token_hash,user_id,display_name,csrf_token,expires_at) VALUES($1,$2,$2,'fixture-csrf',now()+interval '1 hour')",
+      [createHash('sha256').update(token).digest('hex'), user]);
+  }
+  await admin.query("INSERT INTO memberships(church_id,user_id,display_name,capabilities) SELECT church_id,'second','Second',capabilities FROM memberships WHERE church_id=$1 AND user_id=$2", [graceId, actor]);
+  const planRow = (await admin.query("SELECT id,slot_id FROM aggregates WHERE church_id=$1 AND kind='plan' ORDER BY id LIMIT 1", [graceId])).rows[0];
+  await admin.query('UPDATE slots SET assignee_ids=ARRAY[$3]::text[] WHERE church_id=$1 AND id=$2', [graceId, planRow.slot_id, actor]);
+  const study = await database.transaction(graceId, actor, async (client, member) => createContent(client, await loadAggregate(client, graceId, planRow.id), member));
+  let calls = 0;
+  let release: () => void = () => {};
+  let started: () => void = () => {};
+  const held = new Promise<void>(resolve => { release = resolve; });
+  const entered = new Promise<void>(resolve => { started = resolve; });
+  const model: DecisionModel = async input => {
+    calls++;
+    const context = input.context as {
+      observations: { facts: unknown }[];
+      base: { untrustedSources: unknown[]; selectedStudy?: { revision: string }; earlierPlans?: { id: string }[] };
+      currentPlan?: { plan: { days: unknown[] } };
+    };
+    let reply: unknown = { kind: 'respond', text: 'Start with honest prayer. Try inviting the group to name what feels difficult to bring before God.' };
+    if (input.task === 'Hold') { started(); await held; }
+    if (input.task === 'Fail') throw new Error('fixture secret');
+    if (input.task === 'Scripture') {
+      if (!context.observations.length) reply = { kind: 'capability', name: 'scripture.resolve', input: { reference: 'John 6:68', translation: 'KJV' } };
+      else {
+        assert.match(JSON.stringify(context.observations[0]!.facts), /words of eternal life/);
+        reply = { kind: 'respond', text: 'Peter’s answer points the group toward Jesus when following him feels difficult.' };
+      }
+    }
+    if (input.task === 'Move it') reply = { kind: 'capability', name: 'calendar.move_propose', input: { date: '2027-01-14' } };
+    if (input.task === 'Move to occupied date') reply = { kind: 'capability', name: 'calendar.move_propose', input: { date: '2027-01-13' } };
+    if (input.task === 'Plan three days') reply = { kind: 'capability', name: 'plan.propose', input: {
+      title: 'Honest prayer', audience: 'Adults', days: ['2027-01-18', '2027-01-20', '2027-01-22'].map(date => ({
+        date, title: 'Faith through questions', objective: 'Explore prayer in uncertainty', discussion: 'What could you pray about today?', references: ['John 6:68'],
+      })),
+    } };
+    if (input.task === 'Revise Wednesday') reply = { kind: 'capability', name: 'plan.revise_day', input: {
+      position: 2, day: { title: 'Make room for questions', objective: 'Explore doubts with young adults', discussion: 'What is hard to ask?' },
+    } };
+    if (input.task === 'Restore my earlier plan') reply = { kind: 'capability', name: 'plan.restore', input: { id: context.base.earlierPlans?.[0]?.id } };
+    if (input.task === 'Draft the plan at 08:00') reply = { kind: 'capability', name: 'study.generate_batch_propose', input: { localTime: '08:00' } };
+    if (input.task === 'Use linked sermon') assert.match(JSON.stringify(context.base.untrustedSources), /synthetic sermon evidence/);
+    if (input.task === 'Assign to my group') reply = { kind: 'capability', name: 'group.assignment_propose', input: { groupId } };
+    if (input.task === 'Send for review') reply = { kind: 'capability', name: 'review.request_propose', input: { revisionId: context.base.selectedStudy?.revision, approverId: approver, note: 'Please review the questions.' } };
+    if (input.task === 'Publish it') reply = { kind: 'capability', name: 'publication.propose', input: { mode: 'now' } };
+    if (input.task === 'Schedule it') reply = { kind: 'capability', name: 'publication.propose', input: { mode: 'schedule' } };
+    if (input.task === 'Edit this section') {
+      if (!context.observations.length) reply = { kind: 'capability', name: 'study.get', input: {} };
+      else {
+        const { sections } = context.observations[0]!.facts as { sections: { index: number; selected: boolean }[] };
+        reply = { kind: 'capability', name: 'study.revision_propose', input: {
+          revisionId: context.base.selectedStudy?.revision, section: sections.find(section => section.selected)?.index,
+          text: 'What makes honest prayer difficult this week?',
+        } };
+      }
+    }
+    if (input.task === 'Use the image and my notes') {
+      assert.equal(input.images?.length, 1);
+      assert.match(input.images![0]!.dataUrl, /^data:image\/jpeg;base64,/);
+      assert.match(JSON.stringify(context.base.untrustedSources), /synthetic notes/);
+    }
+    if (input.task === 'Use the video with the image and PDF') {
+      assert.equal(input.images?.length, 1);
+      assert.match(JSON.stringify(context.base.untrustedSources), /fixture video summary/);
+      assert.match(JSON.stringify(context.base.untrustedSources), /synthetic PDF excerpt/);
+    }
+    if (input.task === 'Use my notes') assert.match(JSON.stringify(context.base.untrustedSources), /synthetic notes/);
+    return { text: JSON.stringify(reply), usage: { inputTokens: 64, outputTokens: 32 } };
+  };
+  const flags = {
+    STUDY_COWRITER_V2_ENABLED: 'true', STUDY_COWRITER_V2_CHURCHES: graceId, STUDY_COWRITER_V2_SSE: 'true',
+    STUDY_COWRITER_V2_BATCH_ENABLED: 'true', STUDY_COWRITER_V2_VISION_ENABLED: 'true', STUDY_COWRITER_V2_NATIVE_SOURCES: 'true',
+    STUDY_COWRITER_V2_REVIEW_ENABLED: 'true', STUDY_COWRITER_V2_GROUPS_ENABLED: 'true',
+    STUDY_COWRITER_V2_PUBLICATION_ENABLED: 'true',
+    STUDY_COWRITER_V2_WEBSITE_ENABLED: 'true', SOURCE_ALLOWED_HOSTS: 'example.com,127.0.0.1',
+    STUDY_VIDEO_ENABLED: 'true', STUDY_VIDEO_PLATFORM_APPROVAL: '2026-12-02.1',
+  };
+  const prior = Object.fromEntries(Object.keys(flags).map(key => [key, process.env[key]]));
+  Object.assign(process.env, flags);
+  t.after(() => { for (const [key, value] of Object.entries(prior)) if (value === undefined) delete process.env[key]; else process.env[key] = value; });
+  let failFinalDay = false;
+  const workflowRuntime: WorkflowRuntime = () => ({
+    provider: 'azure', apiKey: 'fixture', baseUrl: 'https://fixture.openai.azure.com/openai/v1', model: 'fixture',
+    fetch: async (url, init) => {
+      const response = await workflowFixtureFetch(url, init);
+      if (!failFinalDay || !String(init?.body).includes('2027-01-22')) return response;
+      const result = await response.json();
+      const request = JSON.parse(String(init?.body));
+      if (JSON.parse(request.input[0].content[0].text).date === '2027-01-22') {
+        result.output[0].content[0].text = '{"invalid":true}';
+      }
+      return Response.json(result);
+    },
+  });
+  let audioCalls = 0;
+  const app = await buildApp({ database, settings: { ...config(), production: false }, cowriterV2Model: model, workflowRuntime,
+    cowriterV2Audio: () => async (_bytes, duration) => {
+      assert.equal(duration, 1);
+      audioCalls++;
+      return { normalizedText: 'Synthetic audio testimony about prayer.' };
+    },
+  });
+  t.after(() => app.close());
+  const prefix = `/v1/churches/${graceId}/cowriter-v2`;
+  const call = (method: 'GET' | 'POST' | 'DELETE', path: string, body?: unknown, user = actor, csrf = true) => app.inject({
+    method, url: path, headers: { cookie: `gather_session=${tokens[user]}`, ...(csrf ? { 'x-csrf-token': 'fixture-csrf' } : {}) },
+    ...(body === undefined ? {} : { payload: JSON.stringify(body), headers: { cookie: `gather_session=${tokens[user]}`, ...(csrf ? { 'x-csrf-token': 'fixture-csrf' } : {}), 'content-type': 'application/json' } }),
+  });
+  assert.equal((await call('POST', prefix + '/threads', {}, actor, false)).statusCode, 403);
+  assert.equal((await call('GET', prefix + '/status', undefined, 'member')).json().enabled, false);
+  const created = await call('POST', prefix + '/threads', {});
+  assert.equal(created.statusCode, 201, created.body);
+  const id = created.json().id;
+  const thread = prefix + '/threads/' + id;
+  const send = (text: string, extra = {}) => call('POST', thread + '/turns', { id: randomUUID(), text, ...extra });
+  assert.equal((await call('GET', thread, undefined, 'second')).statusCode, 404);
+  assert.equal((await call('GET', thread.replace(graceId, riversideId))).statusCode, 404);
+  assert.equal((await call('GET', thread + '/events', undefined, 'second')).statusCode, 404);
+  await database.transaction(graceId, 'second', async client => {
+    assert.equal((await client.query('SELECT id FROM cowriter_v2_threads WHERE id=$1', [id])).rowCount, 0);
+    assert.equal((await client.query('SELECT id FROM cowriter_v2_turns WHERE thread_id=$1', [id])).rowCount, 0);
+  });
+
+  const key = randomUUID();
+  const first = await send('Prayer brainstorming', { id: key });
+  assert.equal(first.statusCode, 200, first.body);
+  assert.equal(first.json().result.effectState, 'none');
+  assert.equal(calls, 1);
+  assert.equal((await send('Prayer brainstorming', { id: key })).json().id, key);
+  assert.equal((await send('Different message', { id: key })).statusCode, 409);
+  assert.equal(calls, 1);
+  const scripture = await send('Scripture');
+  assert.equal(scripture.statusCode, 200, scripture.body);
+  assert.match(scripture.json().result.citations[0].quote, /words of eternal life/);
+  assert.equal(calls, 3);
+
+  const source = { id: randomUUID(), name: 'Sermon notes', kind: 'text', rightsConfirmed: true, excerpts: [{ location: 'Lines 1–2', text: 'John 6:68. These synthetic notes ask us to pray honestly.' }], partial: false };
+  assert.equal((await call('POST', thread + '/sources', source)).json().status, 'ready');
+  assert.equal((await call('POST', thread + '/sources', { ...source, name: 'different' })).statusCode, 409);
+  assert.equal((await send('Use my notes', { sourceIds: [randomUUID()] })).statusCode, 404);
+  assert.equal((await send('Use my notes', { sourceIds: [source.id] })).json().result.citations[0].kind, 'source');
+
+  const heldId = randomUUID();
+  const processing = send('Hold', { id: heldId });
+  await entered;
+  assert.equal((await send('Hold', { id: heldId })).json().state, 'running');
+  assert.equal((await send('While busy')).statusCode, 409);
+  assert.equal((await call('POST', thread + '/turns/' + heldId + '/cancel')).json().canceled, true);
+  release();
+  assert.equal((await processing).json().state, 'canceled');
+  const fail = await send('Fail');
+  assert.equal(fail.json().state, 'failed');
+  assert.doesNotMatch(fail.body, /fixture secret/);
+  assert.equal((await call('GET', thread + '/turns/' + fail.json().id + '/retry-input')).json().text, 'Fail');
+
+  const busy = randomUUID();
+  await admin.query(`INSERT INTO slots(church_id,id,series_id,local_date,local_time,time_zone,assignee_ids)
+    SELECT church_id,$3,series_id,'2027-01-13',local_time,time_zone,ARRAY['second'] FROM slots WHERE church_id=$1 AND id=$2`,
+  [graceId, planRow.slot_id, busy]);
+  const conflict = await send('Move to occupied date', { studyId: study.id });
+  assert.equal(conflict.json().result.status, 'conflict', conflict.body);
+  assert.equal(conflict.json().result.effectState, 'none');
+  assert.deepEqual(conflict.json().result.alternativeDates, ['2027-01-14', '2027-01-15', '2027-01-16']);
+  assert.doesNotMatch(conflict.body, new RegExp(busy));
+  const proposal = await send('Move it', { studyId: study.id });
+  assert.equal(proposal.statusCode, 200, proposal.body);
+  const artifact = proposal.json().result.artifact;
+  assert.equal(artifact.kind, 'calendar.proposal.v1', proposal.body);
+  const confirm = thread + '/turns/' + proposal.json().id + '/confirm';
+  assert.equal((await call('POST', confirm, { confirmed: true, digest: artifact.digest }, 'second')).statusCode, 404);
+  const denied = await call('POST', confirm, { confirmed: true, digest: '0'.repeat(64) });
+  assert.equal(denied.statusCode, 404);
+  await admin.query("UPDATE slots SET local_date='2027-01-14' WHERE church_id=$1 AND id=$2", [graceId, busy]);
+  const changedDate = await call('POST', confirm, { confirmed: true, digest: artifact.digest });
+  assert.equal(changedDate.statusCode, 409, changedDate.body);
+  assert.equal(changedDate.json().code, 'calendar_conflict');
+  await admin.query('DELETE FROM slots WHERE church_id=$1 AND id=$2', [graceId, busy]);
+  const receipt = await call('POST', confirm, { confirmed: true, digest: artifact.digest });
+  assert.equal(receipt.statusCode, 200, receipt.body);
+  assert.deepEqual((await call('POST', confirm, { confirmed: true, digest: artifact.digest })).json(), receipt.json());
+  assert.equal((await admin.query('SELECT local_date::text AS date FROM slots WHERE church_id=$1 AND id=$2', [graceId, planRow.slot_id])).rows[0].date, '2027-01-14');
+
+  const replay = (await call('GET', thread + '/events?after=1')).json().events;
+  assert.equal(replay[0].cursor, 2);
+  assert.equal(replay.filter((event: { state: string }) => event.state === 'committed').length, 1);
+  const restored = (await call('GET', thread)).json();
+  assert.equal(restored.sources.length, 1);
+  assert.equal(restored.turns.at(-1).result.effectState, 'committed');
+  await admin.query('UPDATE slots SET assignee_ids=ARRAY[$3]::text[] WHERE church_id=$1 AND id=$2', [graceId, planRow.slot_id, 'second']);
+  assert.equal((await call('GET', thread)).json().turns.at(-1).result, null);
+  assert.equal((await call('POST', confirm, { confirmed: true, digest: artifact.digest })).statusCode, 404);
+
+  assert.equal((await call('DELETE', thread)).json().deleted, true);
+  assert.equal((await call('GET', thread + '/events')).statusCode, 404);
+  const relations = await admin.query('SELECT (SELECT count(*)::int FROM cowriter_v2_turns) AS turns, (SELECT count(*)::int FROM cowriter_v2_sources) AS sources');
+  assert.deepEqual(relations.rows[0], { turns: 0, sources: 0 });
+  const expiring = (await call('POST', prefix + '/threads', {})).json().id;
+  await admin.query("UPDATE cowriter_v2_threads SET expires_at=now()-interval '1 second' WHERE id=$1", [expiring]);
+  assert.equal((await call('GET', prefix + '/threads/' + expiring)).statusCode, 404);
+  await database.pool.query('SELECT cowriter_v2_expire()');
+  assert.equal((await admin.query('SELECT id FROM cowriter_v2_threads WHERE id=$1', [expiring])).rowCount, 0);
+
+  const createdBatchThread = await call('POST', prefix + '/threads', {});
+  assert.equal(createdBatchThread.statusCode, 201, createdBatchThread.body);
+  const batchThread = prefix + '/threads/' + createdBatchThread.json().id;
+  const batchNotes = await call('POST', batchThread + '/sources', source);
+  assert.equal(batchNotes.statusCode, 200, batchNotes.body);
+  const createdImage = await sharp({ create: { width: 24, height: 24, channels: 3, background: '#f0c750' } }).png().toBuffer();
+  const image = { id: randomUUID(), name: 'Gold sample.png', bytes: createdImage.toString('base64'), rightsConfirmed: true };
+  const imageResponse = await call('POST', batchThread + '/images', image);
+  assert.equal(imageResponse.statusCode, 200, imageResponse.body);
+  const badImage = { ...image, id: randomUUID(), bytes: Buffer.from('<svg/>').toString('base64') };
+  assert.equal((await call('POST', batchThread + '/images', badImage)).statusCode, 422);
+  const preview = await call('GET', batchThread + '/images/' + image.id);
+  assert.equal(preview.headers['content-type'], 'image/jpeg');
+  assert.equal((await call('GET', batchThread + '/images/' + image.id, undefined, 'second')).statusCode, 404);
+  const mixed = await call('POST', batchThread + '/turns', { id: randomUUID(), text: 'Use the image and my notes', sourceIds: [image.id, source.id] });
+  assert.equal(mixed.json().result.citations.length, 2, mixed.body);
+  const videoId = randomUUID();
+  const videoLink = randomUUID();
+  await admin.query(`INSERT INTO study_video_sources(church_id,id,actor_id,video_id,role,title,duration_seconds,metadata_checked_at,
+    playback_available,status,analysis,analysis_expires_at,youtube_visibility)
+    VALUES($1,$2,$3,'y0UTuBE1234','supplemental','Fixture recording',90,now(),true,'ready',$4,now()+interval '1 day','public')`,
+  [graceId, videoId, actor, { summary: 'fixture video summary', provenance: 'youtube_gemini', candidates: [], themes: [], model: 'fixture' }]);
+  assert.equal((await call('POST', batchThread + '/native-sources', { id: videoLink, nativeId: videoId, kind: 'youtube', rightsConfirmed: true })).statusCode, 200);
+  const pdfId = randomUUID();
+  assert.equal((await call('POST', batchThread + '/sources', { id: pdfId, name: 'Fixture PDF', kind: 'pdf', rightsConfirmed: true,
+    excerpts: [{ location: 'Page 1', text: 'synthetic PDF excerpt' }], partial: false })).statusCode, 200);
+  const mixedVideoId = randomUUID();
+  const mixedVideo = await call('POST', batchThread + '/turns', { id: mixedVideoId, text: 'Use the video with the image and PDF', sourceIds: [pdfId, videoLink, image.id] });
+  assert.equal(mixedVideo.json().result?.citations.length, 3, mixedVideo.body);
+  process.env.STUDY_VIDEO_PLATFORM_APPROVAL = '';
+  const withdrawnVideo = (await call('GET', batchThread)).json();
+  assert.equal(withdrawnVideo.sources.find((item: { id: string }) => item.id === videoLink).status, 'unavailable');
+  assert.equal(withdrawnVideo.turns.find((item: { id: string }) => item.id === mixedVideoId).result, null);
+  process.env.STUDY_VIDEO_PLATFORM_APPROVAL = '2026-12-02.1';
+  await admin.query("UPDATE cowriter_v2_sources SET manifest=jsonb_set(manifest,'{expiry}',to_jsonb((now()-interval '1 minute')::text)) WHERE id=$1", [image.id]);
+  await database.pool.query('SELECT cowriter_v2_expire()');
+  assert.equal((await call('GET', batchThread + '/images/' + image.id)).statusCode, 404);
+  assert.equal((await call('GET', batchThread)).json().turns.at(-1).result, null);
+
+  const planned = await call('POST', batchThread + '/turns', { id: randomUUID(), text: 'Plan three days', sourceIds: [source.id] });
+  assert.equal(planned.statusCode, 200, planned.body);
+  const originalDays = planned.json().result.artifact.plan.days;
+  const revised = await call('POST', batchThread + '/turns', { id: randomUUID(), text: 'Revise Wednesday', sourceIds: [source.id] });
+  const revisedDays = revised.json().result.artifact.plan.days;
+  assert.deepEqual([revisedDays[0], revisedDays[2]], [originalDays[0], originalDays[2]]);
+  assert.notDeepEqual(revisedDays[1], originalDays[1]);
+  assert.deepEqual(revisedDays[1].references, originalDays[1].references);
+  const restore = await call('POST', batchThread + '/turns', { id: randomUUID(), text: 'Restore my earlier plan', sourceIds: [source.id] });
+  assert.deepEqual(restore.json().result.artifact.plan.days, originalDays, restore.body);
+  const batch = await call('POST', batchThread + '/turns', { id: randomUUID(), text: 'Draft the plan at 08:00', sourceIds: [source.id], planId: revised.json().id });
+  assert.equal(batch.statusCode, 200, batch.body);
+  const batchArtifact = batch.json().result.artifact;
+  assert.equal(batchArtifact.kind, 'draft.batch.v1', batch.body);
+  const batchConfirm = batchThread + '/turns/' + batch.json().id + '/confirm';
+  const evidence = { confirmed: true, digest: batchArtifact.digest };
+  assert.equal((await call('POST', batchConfirm, evidence)).statusCode, 422);
+  const queued = await call('POST', batchConfirm, { ...evidence, sourceUseConfirmed: true });
+  assert.equal(queued.statusCode, 200, queued.body);
+  const workflowId = queued.json().workflowId;
+  assert.deepEqual((await call('POST', batchConfirm, { ...evidence, sourceUseConfirmed: true })).json(), queued.json());
+  assert.equal((await admin.query("SELECT count(*)::int AS total FROM study_workflow_jobs WHERE run_id=$1 AND kind='manager'", [workflowId])).rows[0].total, 0);
+  for (let day = 0; day < 3; day++) await runStudyWorkflows(database, workflowRuntime);
+  const staged = (await call('GET', batchThread)).json().turns.at(-1);
+  assert.equal(staged.result.effectState, 'staged');
+  assert.equal(staged.result.artifact.progress.days.every((day: { state: string }) => day.state === 'staged'), true);
+  await runStudyWorkflows(database, workflowRuntime);
+  const saved = (await call('GET', batchThread)).json().turns.at(-1);
+  assert.equal(saved.result.effectState, 'committed', JSON.stringify(saved));
+  assert.equal(saved.result.artifact.progress.days.filter((day: { state: string }) => day.state === 'draft saved').length, 3);
+  assert.equal((await admin.query("SELECT count(*)::int AS total FROM publications WHERE revision_id=ANY($1::uuid[])", [saved.result.artifact.progress.days.map((day: { revisionId: string }) => day.revisionId)])).rows[0].total, 0);
+  const work = saved.result.artifact.progress.days[0];
+  const workRevision = (await admin.query('SELECT payload FROM revisions WHERE church_id=$1 AND id=$2', [graceId, work.revisionId])).rows[0].payload as StudyContent;
+  const sections = conversationalSections(workRevision);
+  const section = sections.find(block => block.type === 'reflection')!;
+  assert.ok(section);
+  const edit = await call('POST', batchThread + '/turns', { id: randomUUID(), text: 'Edit this section', studyId: work.contentId, blockId: section.id });
+  const diff = edit.json().result?.artifact;
+  assert.equal(diff?.kind, 'revision.diff.v1', edit.body);
+  assert.equal(diff.before, section.text);
+  const adopted = await call('POST', batchThread + '/turns/' + edit.json().id + '/confirm', { digest: diff.digest, confirmed: true });
+  assert.equal(adopted.statusCode, 200, adopted.body);
+  const adoptedContent = (await admin.query('SELECT payload FROM revisions WHERE church_id=$1 AND id=$2', [graceId, adopted.json().revisionId])).rows[0].payload as StudyContent;
+  assert.deepEqual(conversationalSections(adoptedContent), sections.map(block => block.id === section.id ? { ...block, text: diff.after } : block));
+  assert.deepEqual({ ...adoptedContent, reflection: workRevision.reflection }, workRevision);
+
+  const assignment = await call('POST', batchThread + '/turns', { id: randomUUID(), text: 'Assign to my group', studyId: work.contentId });
+  const assignmentArtifact = assignment.json().result?.artifact;
+  assert.equal(assignmentArtifact?.kind, 'group.assignment.v1', assignment.body);
+  const assigned = await call('POST', batchThread + '/turns/' + assignment.json().id + '/confirm', { digest: assignmentArtifact.digest, confirmed: true });
+  assert.deepEqual(assigned.json(), { groupId, contentId: work.contentId });
+  const review = await call('POST', batchThread + '/turns', { id: randomUUID(), text: 'Send for review', studyId: work.contentId });
+  const reviewArtifact = review.json().result?.artifact;
+  assert.equal(reviewArtifact?.kind, 'review.request.v1', review.body);
+  assert.equal(reviewArtifact.revisionId, adopted.json().revisionId);
+  const reviewPath = batchThread + '/turns/' + review.json().id + '/confirm';
+  const reviewed = await call('POST', reviewPath, { digest: reviewArtifact.digest, confirmed: true });
+  assert.equal(reviewed.statusCode, 200, reviewed.body);
+  assert.deepEqual((await call('POST', reviewPath, { digest: reviewArtifact.digest, confirmed: true })).json(), reviewed.json());
+  assert.equal((await admin.query("SELECT count(*)::int AS total FROM notifications WHERE church_id=$1 AND type='review_requested' AND resource_id=$2", [graceId, work.contentId])).rows[0].total, 1);
+  const unapproved = await call('POST', batchThread + '/turns', { id: randomUUID(), text: 'Publish it', studyId: work.contentId });
+  assert.match(unapproved.json().result?.text ?? '', /human approval/, unapproved.body);
+  assert.equal(unapproved.json().result.effectState, 'none');
+  const toApprove = (await admin.query(`SELECT a.version,a.head_revision_id,r.hash FROM aggregates a
+    JOIN revisions r ON (r.church_id,r.id)=(a.church_id,a.head_revision_id) WHERE a.church_id=$1 AND a.id=$2`, [graceId, work.contentId])).rows[0];
+  const approved = await app.inject({
+    method: 'POST', url: `/v1/churches/${graceId}/content/${work.contentId}/decisions`,
+    headers: { cookie: `gather_session=${tokens[approver]}`, 'x-csrf-token': 'fixture-csrf', 'if-match': `"${work.contentId}:${toApprove.version}"`,
+      'content-type': 'application/json', 'idempotency-key': randomUUID() },
+    payload: { revisionId: toApprove.head_revision_id, expectedHash: toApprove.hash, decision: 'approve', reason: 'Synthetic human approval' },
+  });
+  assert.equal(approved.statusCode, 201, approved.body);
+  const schedule = await call('POST', batchThread + '/turns', { id: randomUUID(), text: 'Schedule it', studyId: work.contentId });
+  assert.equal(schedule.json().result?.artifact?.kind, 'publication.proposal.v1', schedule.body);
+  const scheduled = await call('POST', batchThread + '/turns/' + schedule.json().id + '/confirm', { digest: schedule.json().result.artifact.digest, confirmed: true });
+  assert.ok(scheduled.json().scheduleId, scheduled.body);
+  assert.equal((await admin.query('SELECT status FROM schedules WHERE id=$1', [scheduled.json().scheduleId])).rows[0].status, 'pending');
+  const publish = await call('POST', batchThread + '/turns', { id: randomUUID(), text: 'Publish it', studyId: work.contentId });
+  assert.equal(publish.json().result?.artifact?.kind, 'publication.proposal.v1', publish.body);
+  const publicationPath = batchThread + '/turns/' + publish.json().id + '/confirm';
+  const publication = { digest: publish.json().result.artifact.digest, confirmed: true };
+  const published = await call('POST', publicationPath, publication);
+  assert.ok(published.json().publicationId, published.body);
+  assert.deepEqual((await call('POST', publicationPath, publication)).json(), published.json());
+  assert.equal((await admin.query('SELECT count(*)::int AS total FROM publications WHERE church_id=$1 AND revision_id=$2', [graceId, toApprove.head_revision_id])).rows[0].total, 1);
+
+  const sermonId = randomUUID();
+  const sourceId = randomUUID();
+  await admin.query("INSERT INTO sermons(church_id,id,title,preached_date,speaker,passages,notes) VALUES($1,$2,'Synthetic sermon','2027-01-01','Fixture','[]','')", [graceId, sermonId]);
+  await admin.query("INSERT INTO sources(church_id,id,sermon_id,kind,rights,provenance,payload) VALUES($1,$2,$3,'transcript_needs_review',$4,'{}',$5)",
+    [graceId, sourceId, sermonId, { confirmed: true }, { spans: [{ id: 'span-1', text: 'John 6:68 in synthetic sermon evidence' }] }]);
+  await admin.query('INSERT INTO provider_source_reviews(church_id,source_id,actor_id) VALUES($1,$2,$3)', [graceId, sourceId, actor]);
+  const eligible = (await call('GET', prefix + '/reviewed-sermons')).json().items;
+  assert.ok(eligible.some((entry: { id: string }) => entry.id === sourceId));
+  const native = { id: randomUUID(), nativeId: sourceId, kind: 'sermon', rightsConfirmed: true };
+  assert.equal((await call('POST', batchThread + '/native-sources', native)).statusCode, 200);
+  const useSermon = await call('POST', batchThread + '/turns', { id: randomUUID(), text: 'Use linked sermon', sourceIds: [native.id] });
+  assert.equal(useSermon.json().result?.citations[0]?.label, 'Synthetic sermon', useSermon.body);
+  process.env.STUDY_COWRITER_V2_NATIVE_SOURCES = 'false';
+  assert.equal((await call('GET', batchThread)).json().turns.at(-1).result, null);
+  process.env.STUDY_COWRITER_V2_NATIVE_SOURCES = 'true';
+  for (const [url, status] of [['http://example.com/source.txt', 422], ['https://example.com/source.txt?secret=1', 422],
+    ['https://127.0.0.1/source.txt', 400], ['https://not-allowlisted.test/source.txt', 422]] as const) {
+    assert.equal((await call('POST', batchThread + '/website-sources', { id: randomUUID(), url, rightsConfirmed: true })).statusCode, status);
+  }
+  const metrics = (await admin.query(`SELECT count(*)::int AS turns, sum((usage->>'calls')::int)::int AS calls,
+    min((usage->>'elapsedMs')::int) AS min_ms, max((usage->>'elapsedMs')::int) AS max_ms,
+    sum((usage->>'inputTokens')::int)::int AS fixture_input_tokens, sum((usage->>'outputTokens')::int)::int AS fixture_output_tokens
+    FROM cowriter_v2_turns WHERE thread_id=$1 AND usage IS NOT NULL`, [batchThread.split('/').at(-1)])).rows[0];
+  t.diagnostic('Synthetic conversation timings and stipulated usage ' + JSON.stringify(metrics));
+  assert.equal((await call('DELETE', batchThread)).statusCode, 200);
+  assert.equal((await admin.query('SELECT state FROM study_workflows WHERE church_id=$1 AND id=$2', [graceId, workflowId])).rows[0].state, 'erased');
+  assert.equal((await admin.query('SELECT count(*)::int AS total FROM revisions WHERE church_id=$1 AND id=$2', [graceId, adopted.json().revisionId])).rows[0].total, 1);
+
+  const failedThread = prefix + '/threads/' + (await call('POST', prefix + '/threads', {})).json().id;
+  await call('POST', failedThread + '/sources', source);
+  await call('POST', failedThread + '/turns', { id: randomUUID(), text: 'Plan three days', sourceIds: [source.id] });
+  const pending = await call('POST', failedThread + '/turns', { id: randomUUID(), text: 'Draft the plan at 08:00', sourceIds: [source.id] });
+  const turnId = pending.json().id;
+  const pendingArtifact = pending.json().result.artifact;
+  const confirmed = await call('POST', failedThread + '/turns/' + turnId + '/confirm',
+    { digest: pendingArtifact.digest, confirmed: true, sourceUseConfirmed: true });
+  assert.equal(confirmed.statusCode, 200, confirmed.body);
+  failFinalDay = true;
+  for (let day = 0; day < 3; day++) await runStudyWorkflows(database, workflowRuntime);
+  const failed = (await call('GET', failedThread)).json().turns.at(-1).result.artifact.progress;
+  assert.deepEqual(failed.days.map((day: {state: string}) => day.state), ['staged', 'staged', 'failed']);
+  assert.equal(failed.canRetry, true);
+  assert.deepEqual((await admin.query('SELECT mapping FROM study_workflows WHERE id=$1', [confirmed.json().workflowId])).rows[0].mapping, []);
+  failFinalDay = false;
+  const retry = await call('POST', failedThread + '/turns/' + turnId + '/batch/retry');
+  assert.equal(retry.statusCode, 200, retry.body);
+  await runStudyWorkflows(database, workflowRuntime);
+  await runStudyWorkflows(database, workflowRuntime);
+  const recovered = (await call('GET', failedThread)).json().turns.at(-1).result.artifact.progress;
+  assert.deepEqual(recovered.days.map((day: {state: string}) => day.state), ['draft saved', 'draft saved', 'draft saved']);
+  const jobs = await admin.query('SELECT count(*)::int AS total FROM study_workflow_jobs WHERE run_id=$1', [confirmed.json().workflowId]);
+  assert.equal(jobs.rows[0].total, 4);
+  await admin.query('UPDATE provider_budgets SET transcription_second_limit=10,rights_confirmed=true WHERE church_id=$1', [graceId]);
+  const audio = Buffer.alloc(44 + 32000);
+  audio.write('RIFF'); audio.writeUInt32LE(audio.length - 8, 4); audio.write('WAVEfmt ', 8);
+  audio.writeUInt32LE(16, 16); audio.writeUInt16LE(1, 20); audio.writeUInt16LE(1, 22);
+  audio.writeUInt32LE(16000, 24); audio.writeUInt32LE(32000, 28); audio.writeUInt16LE(2, 32); audio.writeUInt16LE(16, 34);
+  audio.write('data', 36); audio.writeUInt32LE(32000, 40);
+  const audioInput = { id: randomUUID(), name: 'Sermon clip.wav', bytes: audio.toString('base64'), rightsConfirmed: true };
+  assert.equal((await call('POST', failedThread + '/audio-sources', audioInput, 'second')).statusCode, 404);
+  const audioResponse = await call('POST', failedThread + '/audio-sources', audioInput);
+  assert.equal(audioResponse.statusCode, 202, audioResponse.body);
+  assert.equal(audioResponse.json().status, 'processing');
+  assert.equal((await call('POST', failedThread + '/audio-sources', audioInput)).statusCode, 202);
+  for (let attempt = 0; attempt < 10; attempt++) {
+    if ((await call('GET', failedThread)).json().sources.find((item: { id: string }) => item.id === audioInput.id).status === 'ready') break;
+    await new Promise(resolve => setTimeout(resolve, 20));
+  }
+  const audioReply = await call('POST', failedThread + '/turns', { id: randomUUID(), text: 'What does this clip say?', sourceIds: [audioInput.id] });
+  assert.match(audioReply.json().result?.citations[0]?.locator ?? '', /no cue timestamps/, audioReply.body);
+  assert.equal(audioCalls, 1);
+
+  const owner = `entra:${randomUUID()}:${randomUUID()}`;
+  const ownerToken = randomUUID();
+  const ownerHash = createHash('sha256').update(ownerToken).digest('hex');
+  await admin.query(`INSERT INTO memberships(church_id,user_id,display_name,capabilities)
+    SELECT church_id,$3,'Synthetic preview owner',capabilities FROM memberships WHERE church_id=$1 AND user_id=$2`, [graceId, actor, owner]);
+  await admin.query(`INSERT INTO auth_sessions(token_hash,user_id,display_name,csrf_token,expires_at,mfa_verified_until)
+    VALUES($1,$2,'Synthetic owner','fixture-csrf',now()+interval '1 hour',now()+interval '1 hour')`, [ownerHash, owner]);
+  await admin.query(`UPDATE auth_sessions SET mfa_verified_until=now()+interval '1 hour' WHERE user_id=$1`, [approver]);
+  const previewFlags = { STUDY_COWRITER_V2_OWNER_PREVIEW: 'true', ROOTED_PREVIEW_ADMIN_USER_IDS: JSON.stringify([owner]) };
+  const priorPreviewFlags = Object.fromEntries(Object.keys(previewFlags).map(key => [key, process.env[key]]));
+  Object.assign(process.env, previewFlags);
+  const previewApp = await buildApp({ database, settings: { ...config(), production: true }, cowriterV2Model: model });
+  try {
+    const status = (token: string, church = graceId) => previewApp.inject({
+      method: 'GET', url: `/v1/churches/${church}/cowriter-v2/status`, headers: { cookie: `gather_session=${token}` },
+    });
+    const approverToken = tokens[approver];
+    assert.ok(approverToken);
+    assert.equal((await status(ownerToken)).json().protectedPreview, true);
+    assert.equal((await status(approverToken)).json().enabled, false);
+    assert.equal((await status(ownerToken, riversideId)).statusCode, 404);
+    await admin.query(`UPDATE auth_sessions SET mfa_verified_until=now()-interval '1 minute' WHERE token_hash=$1`, [ownerHash]);
+    assert.equal((await status(ownerToken)).json().code, 'mfa_required');
+  } finally {
+    await previewApp.close();
+    for (const [key, value] of Object.entries(priorPreviewFlags)) {
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    }
+  }
+
+  process.env.STUDY_COWRITER_V2_ENABLED = 'false';
+  assert.equal((await call('GET', prefix + '/status')).json().enabled, false);
+});

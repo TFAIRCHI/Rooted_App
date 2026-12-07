@@ -1,0 +1,5 @@
+# G02 ORCH integration packet
+
+Revision1, issued after DATA helper signatures were supplied. Parent owns backend/src/infrastructure/config.ts (global exact-true parser integration), backend/src/infrastructure/database.ts (049 readiness), backend/tests/unit/member-v2-settings.test.ts, isolated-env.mjs/run-isolated.ps1, release harness and control records. DATA's exact ownership remains unchanged. Dependencies: TASK-r2.md and foundation-v1 contract; no new endpoint, capabilities, publication, enrollment, score or provider consumer.
+
+Default global ROOTED_MEMBER_V2_ENABLED absent/invalid=false. Database readiness requires both additive foundation relations and existing forced tenant isolation, so a new candidate cannot serve against an unmigrated schema. Old images remain compatible with additive schema. Run only isolated local synthetic migration fixtures, then one required baseline batch. Maximum2 focused remediations per named failure; D010 remains a promotion blocker until explicit staging resolution.

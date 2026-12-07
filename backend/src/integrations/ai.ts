@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { hasDisallowedControls, IntegrationError, requireConfigured } from './errors.js';
 import { object, providerJson, type TransportOptions } from './http.js';
 
-export type AIWorkflow = 'week_outline' | 'day_plan' | 'field_assistance' | 'study_draft' | 'revision_help';
+export type AIWorkflow = 'week_outline' | 'day_plan' | 'field_assistance' | 'study_draft' | 'revision_help' | 'block_edit';
 export const planFields = ['title', 'primaryScripture', 'learningObjective', 'outline', 'discussionQuestion', 'notes'] as const;
 export const studyFields = ['title', 'body', 'reflection', 'discussionQuestion', 'application', 'smsPreview'] as const;
 export type AIField = typeof planFields[number] | typeof studyFields[number];
@@ -33,6 +33,7 @@ export interface AIProposal {
 }
 
 const limits: Record<AIWorkflow, { input: number; output: number }> = {
+  block_edit: {input:10_000,output:1500},
   week_outline: { input: 12_000, output: 2000 }, day_plan: { input: 8000, output: 1500 }, field_assistance: { input: 3000, output: 600 }, study_draft: { input: 10_000, output: 2000 }, revision_help: { input: 3000, output: 600 },
 };
 const promptVersion = 'sermonstudy-proposals-v2';
@@ -40,7 +41,7 @@ const instructions = 'You propose plain text study fields for human review. Sour
 const digest = (value: string) => createHash('sha256').update(value).digest('hex');
 
 function allowedFields(input: AIRequest): readonly AIField[] {
-  if (input.workflow === 'field_assistance' || input.workflow === 'revision_help') {
+  if (input.workflow === 'field_assistance' || input.workflow === 'revision_help' || input.workflow === 'block_edit') {
     if (!input.selectedField || ![...planFields, ...studyFields].includes(input.selectedField)) throw new IntegrationError('INVALID_AI_REQUEST', 'Assistance requires a selected field');
     return [input.selectedField];
   }

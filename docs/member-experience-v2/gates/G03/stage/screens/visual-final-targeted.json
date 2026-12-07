@@ -1,0 +1,297 @@
+[
+  {
+    "kind": "final home target",
+    "bounds": {
+      "x": 19.5,
+      "y": 81.59375,
+      "width": 44,
+      "height": 44
+    }
+  },
+  {
+    "kind": "final panel",
+    "name": "Identity",
+    "width": 390,
+    "scroll": 390,
+    "top": 547.15625,
+    "bottom": 1117.703125,
+    "controls": [
+      {
+        "text": "Church name",
+        "rect": {
+          "x": 33,
+          "y": 719.921875,
+          "width": 324,
+          "height": 46,
+          "top": 719.921875,
+          "right": 357,
+          "bottom": 765.921875,
+          "left": 33
+        }
+      },
+      {
+        "text": "Church logo",
+        "rect": {
+          "x": 33,
+          "y": 925.3125,
+          "width": 324,
+          "height": 47,
+          "top": 925.3125,
+          "right": 357,
+          "bottom": 972.3125,
+          "left": 33
+        }
+      },
+      {
+        "text": "Process logo",
+        "rect": {
+          "x": 33,
+          "y": 1032.703125,
+          "width": 324,
+          "height": 44,
+          "top": 1032.703125,
+          "right": 357,
+          "bottom": 1076.703125,
+          "left": 33
+        }
+      }
+    ]
+  },
+  {
+    "kind": "final panel",
+    "name": "Welcome",
+    "width": 390,
+    "scroll": 390,
+    "top": 547.15625,
+    "bottom": 963.3125,
+    "controls": [
+      {
+        "text": "Welcome heading",
+        "rect": {
+          "x": 33,
+          "y": 683.53125,
+          "width": 324,
+          "height": 46,
+          "top": 683.53125,
+          "right": 357,
+          "bottom": 729.53125,
+          "left": 33
+        }
+      },
+      {
+        "text": "Welcome message",
+        "rect": {
+          "x": 33,
+          "y": 776.921875,
+          "width": 324,
+          "height": 108,
+          "top": 776.921875,
+          "right": 357,
+          "bottom": 884.921875,
+          "left": 33
+        }
+      }
+    ]
+  },
+  {
+    "kind": "final panel",
+    "name": "Sections",
+    "width": 390,
+    "scroll": 390,
+    "top": 547.15625,
+    "bottom": 976.3125,
+    "controls": [
+      {
+        "text": "Enable the published homepage",
+        "rect": {
+          "x": 37,
+          "y": 657.140625,
+          "width": 20,
+          "height": 20,
+          "top": 657.140625,
+          "right": 57,
+          "bottom": 677.140625,
+          "left": 37
+        }
+      },
+      {
+        "text": "Sections coming later",
+        "rect": {
+          "x": 33,
+          "y": 802.3125,
+          "width": 324,
+          "height": 44,
+          "top": 802.3125,
+          "right": 357,
+          "bottom": 846.3125,
+          "left": 33
+        }
+      },
+      {
+        "text": "Section order",
+        "rect": {
+          "x": 33,
+          "y": 897.3125,
+          "width": 324,
+          "height": 44,
+          "top": 897.3125,
+          "right": 357,
+          "bottom": 941.3125,
+          "left": 33
+        }
+      }
+    ]
+  },
+  {
+    "kind": "final panel",
+    "name": "Identity",
+    "width": 320,
+    "scroll": 320,
+    "top": 572.75,
+    "bottom": 1143.296875,
+    "controls": [
+      {
+        "text": "Church name",
+        "rect": {
+          "x": 33,
+          "y": 745.515625,
+          "width": 254,
+          "height": 46,
+          "top": 745.515625,
+          "right": 287,
+          "bottom": 791.515625,
+          "left": 33
+        }
+      },
+      {
+        "text": "Church logo",
+        "rect": {
+          "x": 33,
+          "y": 950.90625,
+          "width": 254,
+          "height": 47,
+          "top": 950.90625,
+          "right": 287,
+          "bottom": 997.90625,
+          "left": 33
+        }
+      },
+      {
+        "text": "Process logo",
+        "rect": {
+          "x": 33,
+          "y": 1058.296875,
+          "width": 254,
+          "height": 44,
+          "top": 1058.296875,
+          "right": 287,
+          "bottom": 1102.296875,
+          "left": 33
+        }
+      }
+    ]
+  },
+  {
+    "kind": "final panel",
+    "name": "Welcome",
+    "width": 320,
+    "scroll": 320,
+    "top": 572.75,
+    "bottom": 1025.296875,
+    "controls": [
+      {
+        "text": "Welcome heading",
+        "rect": {
+          "x": 33,
+          "y": 745.515625,
+          "width": 254,
+          "height": 46,
+          "top": 745.515625,
+          "right": 287,
+          "bottom": 791.515625,
+          "left": 33
+        }
+      },
+      {
+        "text": "Welcome message",
+        "rect": {
+          "x": 33,
+          "y": 838.90625,
+          "width": 254,
+          "height": 108,
+          "top": 838.90625,
+          "right": 287,
+          "bottom": 946.90625,
+          "left": 33
+        }
+      }
+    ]
+  },
+  {
+    "kind": "final panel",
+    "name": "Sections",
+    "width": 320,
+    "scroll": 320,
+    "top": 572.75,
+    "bottom": 1043.078125,
+    "controls": [
+      {
+        "text": "Enable the published homepage",
+        "rect": {
+          "x": 37,
+          "y": 682.734375,
+          "width": 20,
+          "height": 20,
+          "top": 682.734375,
+          "right": 57,
+          "bottom": 702.734375,
+          "left": 37
+        }
+      },
+      {
+        "text": "Sections coming later",
+        "rect": {
+          "x": 33,
+          "y": 869.078125,
+          "width": 254,
+          "height": 44,
+          "top": 869.078125,
+          "right": 287,
+          "bottom": 913.078125,
+          "left": 33
+        }
+      },
+      {
+        "text": "Section order",
+        "rect": {
+          "x": 33,
+          "y": 964.078125,
+          "width": 254,
+          "height": 44,
+          "top": 964.078125,
+          "right": 287,
+          "bottom": 1008.078125,
+          "left": 33
+        }
+      }
+    ]
+  },
+  {
+    "kind": "readable colors",
+    "primaryBefore": "#183c31",
+    "primaryAfter": "#183c31",
+    "nameBefore": "Grace Community Church",
+    "nameAfter": "Grace Community Church",
+    "logoBefore": 0,
+    "logoAfter": 0,
+    "publicUnchanged": true,
+    "savedUnchanged": true,
+    "mutationRequests": [],
+    "unsaved": true
+  },
+  {
+    "kind": "help",
+    "expanded": true,
+    "scroll": 390
+  }
+]

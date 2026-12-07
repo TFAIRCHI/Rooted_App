@@ -1,0 +1,22 @@
+{
+  "candidate": "v2-g02-foundation-20261127-2",
+  "environment": "proposed local isolated equivalent; not owner-approved staging",
+  "results": [
+    {
+      "check": "guest-health-reading-and-protected-preview",
+      "status": "PASS"
+    },
+    {
+      "check": "contributor-existing-access-foreign-denial-no-new-grant",
+      "status": "PASS"
+    },
+    {
+      "check": "administrator-existing-access-foreign-denial-no-new-grant",
+      "status": "PASS"
+    },
+    {
+      "check": "member-existing-access-foreign-denial-no-new-grant",
+      "status": "PASS"
+    }
+  ]
+}

@@ -1,0 +1,46 @@
+{
+  "verifiedOn": "2026-12-02",
+  "sourceCommit": "5bced6b8fe505aa857413284d97a00023e13d02a",
+  "approval": {
+    "scope": "platform",
+    "policyVersion": "2026-12-02.1",
+    "analysisEnabled": true,
+    "publicationEnabled": true
+  },
+  "migration": {
+    "execution": "rooted-migrate-v10ctig",
+    "status": "Succeeded",
+    "apiSchema": "current"
+  },
+  "revisions": {
+    "api": "rooted-api--multimedia-platform-1202",
+    "worker": "rooted-worker--multimedia-platform-1202",
+    "frontend": "rooted-frontend-centralus--multimedia-platform-1202"
+  },
+  "rollout": {
+    "allRevisionsHealthy": true,
+    "apiTrafficPercent": 100,
+    "frontendTrafficPercent": 100,
+    "activeWorkerReplicas": 1,
+    "existingEnvironmentNamesPreserved": true
+  },
+  "productionChecks": {
+    "apiReadiness": 200,
+    "anonymousPolicyEndpoint": 401,
+    "workerYouTubeMetadata": true,
+    "workerRecordingId": "I7Yx0DPqT1E",
+    "workerAnalysis": {
+      "provider": "youtube_gemini",
+      "model": "gemini-3.5-flash",
+      "candidateCount": 3,
+      "inputTokens": 156398,
+      "outputTokens": 1314
+    },
+    "homepage": 200,
+    "howItWorks": 200,
+    "whyRooted": 200,
+    "anonymousFrontendSession": 401,
+    "youtubeFramePolicy": true
+  },
+  "endToEndPublication": "exact release candidate in isolated PostgreSQL with test author and reviewer"
+}

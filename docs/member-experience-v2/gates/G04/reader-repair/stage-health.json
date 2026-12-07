@@ -1,0 +1,14 @@
+{
+  "status": "PASS",
+  "frontend": "http://127.0.0.1:3336",
+  "backend": "http://127.0.0.1:4507",
+  "backendImage": "sha256:75f6c2744b8fdb52fa58f7c68e54293e352415cc82554b8af4f4f806b672c92c",
+  "frontendImage": "sha256:f6424f0ce79a2cad191c7ee929a641362c0510936f41ab85a64abf4143682aed",
+  "health": {
+    "status": "ok",
+    "database": "connected",
+    "schema": "current",
+    "tenantIsolation": "enforced"
+  },
+  "publicationVersion": 2
+}

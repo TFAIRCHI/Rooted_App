@@ -1,0 +1,44 @@
+[
+  {
+    "path": "/",
+    "status": 200,
+    "ms": 463,
+    "cache": "s-maxage=31536000",
+    "robots": ""
+  },
+  {
+    "path": "/cowriter",
+    "status": 200,
+    "ms": 497,
+    "cache": "no-store, private",
+    "robots": "noindex, nofollow"
+  },
+  {
+    "path": "/studies",
+    "status": 200,
+    "ms": 209,
+    "cache": "no-store, private",
+    "robots": "noindex, nofollow"
+  },
+  {
+    "path": "/api/v1/auth/options",
+    "status": 200,
+    "ms": 208,
+    "cache": "no-store",
+    "robots": ""
+  },
+  {
+    "path": "/api/v1/auth/session",
+    "status": 401,
+    "ms": 190,
+    "cache": "no-store",
+    "robots": ""
+  },
+  {
+    "path": "/api/v1/churches/10000000-0000-4000-8000-000000000001/cowriter-v2/status",
+    "status": 401,
+    "ms": 186,
+    "cache": "no-store",
+    "robots": ""
+  }
+]

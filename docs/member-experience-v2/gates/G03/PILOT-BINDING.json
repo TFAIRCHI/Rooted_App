@@ -1,0 +1,23 @@
+{
+  "checkedAtUtc": "2026-11-28T02:50:27.430Z",
+  "source": "existing authorized public study/theme endpoints; read-only metadata only",
+  "slug": "victory-bc",
+  "churchId": "b14cd0e5-bb63-45ae-90eb-bdd2e14c0b7e",
+  "activeThemeRevisionId": "4a6a49cc-60e1-4a7e-9f32-bd395c905622",
+  "hasConfiguredLogo": true,
+  "canonicalThemeTokens": {
+    "brand": "#266e2e",
+    "brandStrong": "#e0e0e0",
+    "accent": "#ae813e",
+    "pageSurface": "#f1f8f3",
+    "panelSurface": "#fffefa",
+    "navSurface": "#142e3b",
+    "actionSurface": "#e0e0e0",
+    "focusRing": "#bf8b36",
+    "textOnBrand": "#142e3b",
+    "textOnSurface": "#243e49",
+    "border": "#8c8787"
+  },
+  "scope": "G03 explicit pilot binding; no accounts/sessions/member records inspected",
+  "churchNameStatus": "Not exposed by legacy public theme endpoint; public_church returns ID only. G03 safe reader resolves canonical name/timezone from tenant-scoped churches row; no name assumed."
+}

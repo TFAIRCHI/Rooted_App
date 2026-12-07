@@ -1,0 +1,145 @@
+{
+  "eTag": null,
+  "id": "subscriptions/5704fb14-2bf3-48cd-b8fd-b2799aca2e1a/resourcegroups/rooted_study_app/providers/Microsoft.CostManagement/query/0fe3ec06-d112-47e4-95f0-59084c66cf3e",
+  "location": null,
+  "name": "0fe3ec06-d112-47e4-95f0-59084c66cf3e",
+  "properties": {
+    "columns": [
+      {
+        "name": "PreTaxCost",
+        "type": "Number"
+      },
+      {
+        "name": "BillingMonth",
+        "type": "Datetime"
+      },
+      {
+        "name": "ServiceName",
+        "type": "String"
+      },
+      {
+        "name": "Currency",
+        "type": "String"
+      }
+    ],
+    "nextLink": null,
+    "rows": [
+      [
+        1.036554,
+        "2026-10-01T00:00:00",
+        "Azure Container Apps",
+        "USD"
+      ],
+      [
+        0.0934923786738351,
+        "2026-10-01T00:00:00",
+        "Azure DNS",
+        "USD"
+      ],
+      [
+        0.0,
+        "2026-10-01T00:00:00",
+        "Azure Database for PostgreSQL",
+        "USD"
+      ],
+      [
+        0.174899193548387,
+        "2026-10-01T00:00:00",
+        "Azure Monitor",
+        "USD"
+      ],
+      [
+        0.9864301034,
+        "2026-10-01T00:00:00",
+        "Container Registry",
+        "USD"
+      ],
+      [
+        0.0356526,
+        "2026-10-01T00:00:00",
+        "Foundry Models",
+        "USD"
+      ],
+      [
+        0.0,
+        "2026-10-01T00:00:00",
+        "Log Analytics",
+        "USD"
+      ],
+      [
+        0.0,
+        "2026-10-01T00:00:00",
+        "Microsoft Entra",
+        "USD"
+      ],
+      [
+        10.705638,
+        "2026-11-01T00:00:00",
+        "Azure Container Apps",
+        "USD"
+      ],
+      [
+        0.2515504860215055,
+        "2026-11-01T00:00:00",
+        "Azure DNS",
+        "USD"
+      ],
+      [
+        0.0,
+        "2026-11-01T00:00:00",
+        "Azure Database for PostgreSQL",
+        "USD"
+      ],
+      [
+        1.495967741935487,
+        "2026-11-01T00:00:00",
+        "Azure Monitor",
+        "USD"
+      ],
+      [
+        0.0,
+        "2026-11-01T00:00:00",
+        "Bandwidth",
+        "USD"
+      ],
+      [
+        2.5962041028,
+        "2026-11-01T00:00:00",
+        "Container Registry",
+        "USD"
+      ],
+      [
+        0.0020004496383667,
+        "2026-11-01T00:00:00",
+        "Email",
+        "USD"
+      ],
+      [
+        0.3450409,
+        "2026-11-01T00:00:00",
+        "Foundry Models",
+        "USD"
+      ],
+      [
+        0.0,
+        "2026-11-01T00:00:00",
+        "Log Analytics",
+        "USD"
+      ],
+      [
+        0.0,
+        "2026-11-01T00:00:00",
+        "Microsoft Entra",
+        "USD"
+      ],
+      [
+        1.2e-05,
+        "2026-11-01T00:00:00",
+        "Storage",
+        "USD"
+      ]
+    ]
+  },
+  "sku": null,
+  "type": "Microsoft.CostManagement/query"
+}

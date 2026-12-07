@@ -1,0 +1,55 @@
+{
+  "database": "gather_g03_stage_29e502b4491d41d195652b97e5199ff7",
+  "checksums": "50/50 PASS",
+  "role": {
+    "current_user": "gather_runtime",
+    "rolsuper": false,
+    "rolbypassrls": false
+  },
+  "tables": [
+    {
+      "relname": "member_experience_appearance_revisions",
+      "relrowsecurity": true,
+      "relforcerowsecurity": true,
+      "owner": "postgres"
+    },
+    {
+      "relname": "member_experience_homepage_bundles",
+      "relrowsecurity": true,
+      "relforcerowsecurity": true,
+      "owner": "postgres"
+    },
+    {
+      "relname": "member_experience_homepage_publication_head",
+      "relrowsecurity": true,
+      "relforcerowsecurity": true,
+      "owner": "postgres"
+    },
+    {
+      "relname": "member_experience_homepage_publications",
+      "relrowsecurity": true,
+      "relforcerowsecurity": true,
+      "owner": "postgres"
+    },
+    {
+      "relname": "member_experience_homepage_reviews",
+      "relrowsecurity": true,
+      "relforcerowsecurity": true,
+      "owner": "postgres"
+    },
+    {
+      "relname": "member_experience_homepage_snapshots",
+      "relrowsecurity": true,
+      "relforcerowsecurity": true,
+      "owner": "postgres"
+    },
+    {
+      "relname": "member_experience_homepage_workspace",
+      "relrowsecurity": true,
+      "relforcerowsecurity": true,
+      "owner": "postgres"
+    }
+  ],
+  "unscopedReadsZero": true,
+  "unscopedWriteDenied42501": true
+}

@@ -15,9 +15,7 @@ export default async function StudyPage({ params, searchParams }: { params: Prom
   const example = exampleId && result.data ? memberDesignExamples(result.churchId ?? "preview").find(item => item.id === id) : null;
   if (result.status === 404 || exampleId && !example) notFound();
   const study = example || (exampleId ? null : result.data as Publication | null);
-  const churchName = result.theme?.churchName ?? result.session?.churches.find(church => church.slug === slug)?.name ?? "Your church";
-  return <div className="member-study-root">
-    {study ? <MemberStudyReader study={study} slug={slug} preview={preview} /> : <main id="main" className="library-content unavailable-study">{result.status === 503 ? <Notice error>The published study service is unavailable. Please try again shortly.</Notice> : <section className="card"><h1>Study unavailable.</h1><p>Ask your church for its current public study link.</p></section>}</main>}
-    <footer className="site-footer"><span className="wordmark">Rooted</span><p>Made for the people growing in faith together.</p><span>{churchName}</span></footer>
-  </div>;
+  return study
+    ? <MemberStudyReader study={study} slug={slug} preview={preview} />
+    : <main id="main" className="library-content unavailable-study">{result.status === 503 ? <Notice error>The published study service is unavailable. Please try again shortly.</Notice> : <section className="card"><h1>Study unavailable.</h1><p>Ask your church for its current public study link.</p></section>}</main>;
 }

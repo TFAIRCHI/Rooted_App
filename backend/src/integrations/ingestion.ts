@@ -43,6 +43,7 @@ export async function fetchSource(raw: string, options: { allowedHosts: readonly
     const outbound = request(validated.url, {
       method: 'GET',
       agent: false,
+      family: address.family,
       signal: AbortSignal.timeout(options.timeoutMs ?? 15_000),
       lookup: (_hostname, _options, callback) => callback(null, address.address, address.family),
       headers: { 'Accept-Encoding': 'identity' },

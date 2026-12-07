@@ -1,0 +1,60 @@
+{
+  "transfer": {
+    "htmlBytes": 6432,
+    "liveDomContentLoadedMs": 37,
+    "initialScriptBytes": 163659,
+    "deferredScriptBytes": 137611
+  },
+  "desktop": {
+    "viewport": [
+      1440,
+      1000
+    ],
+    "oneContext": true,
+    "allPillars": true,
+    "overflow": false
+  },
+  "tablet": {
+    "viewport": [
+      820,
+      1180
+    ],
+    "oneContext": true,
+    "allPillars": true,
+    "overflow": false
+  },
+  "mobile": {
+    "viewport": [
+      390,
+      844
+    ],
+    "oneContext": true,
+    "allPillars": true,
+    "overflow": false
+  },
+  "routes": {
+    "/": 200,
+    "/why-rooted": 200,
+    "/how-it-works": 200,
+    "/ai-co-writer": 200,
+    "/power-of-four": 200,
+    "/questions": 200,
+    "/get-started": 200,
+    "/sign-in": 200,
+    "/find-church": 200
+  },
+  "checks": [
+    "SSR and canonical metadata",
+    "Keyboard and pointer",
+    "Touch",
+    "320px overflow",
+    "Axe desktop and mobile",
+    "Reduced motion",
+    "Blocked and lost WebGL",
+    "Low memory",
+    "No JavaScript",
+    "Offscreen pause",
+    "Sign-in options and seeded church discovery",
+    "Console errors"
+  ]
+}

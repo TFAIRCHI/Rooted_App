@@ -1,0 +1,7 @@
+{
+  "status": "PASS",
+  "frontend": "http://127.0.0.1:3336",
+  "backendImage": "sha256:75f6c2744b8fdb52fa58f7c68e54293e352415cc82554b8af4f4f806b672c92c",
+  "frontendImage": "sha256:f2b352ec411098a4c0726f554a1002a6acaed779ce48318631fd9e01468105c6",
+  "publicationVersion": 2
+}

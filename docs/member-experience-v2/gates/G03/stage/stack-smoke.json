@@ -1,0 +1,37 @@
+{
+  "origin": "http://127.0.0.1:3333",
+  "results": [
+    {
+      "check": "guest exact artifacts readiness, unpublished homepage and protected preview denial",
+      "status": "PASS"
+    },
+    {
+      "check": "anna.contributor actual fixture access",
+      "status": "PASS",
+      "homepageAccess": {
+        "canConfigure": true,
+        "canPublish": false
+      }
+    },
+    {
+      "check": "morgan.admin actual fixture access",
+      "status": "PASS",
+      "homepageAccess": {
+        "canConfigure": true,
+        "canPublish": true
+      }
+    },
+    {
+      "check": "riley.member actual fixture access",
+      "status": "PASS",
+      "homepageAccess": {
+        "canConfigure": false,
+        "canPublish": false
+      }
+    },
+    {
+      "check": "old accepted G02 API on additive050 readiness and public studies",
+      "status": "PASS"
+    }
+  ]
+}

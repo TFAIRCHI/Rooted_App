@@ -1,0 +1,22 @@
+{
+  "sourceCommit": "f9d05bf342807424c0f2af9875214af3ca9644f8",
+  "images": {
+    "backend": {
+      "tag": "rooted-backend:v2-g04-reader-fix-20261201-2",
+      "imageId": "sha256:75f6c2744b8fdb52fa58f7c68e54293e352415cc82554b8af4f4f806b672c92c"
+    },
+    "frontend": {
+      "tag": "rooted-frontend:v2-g04-reader-fix-20261201-3",
+      "imageId": "sha256:f2b352ec411098a4c0726f554a1002a6acaed779ce48318631fd9e01468105c6"
+    }
+  },
+  "changedInputSha256": {
+    "backend/contracts/published-study-references.ts": "1cbe815938b9989e0917475647f04a3cb43e9a9e917198fcc4d4cbf74c30ae18",
+    "backend/src/api/core-routes.ts": "294ba1c5efcd65ae71781e070bfdd054c81ffd73f6a7ceecbb31dca34411e188",
+    "backend/src/integrations/kjv.ts": "2f9dd9093461afe72ae875075a5848d9d9ab1fbf05e1b03002fc21193a6dad03",
+    "frontend/app/member-study.css": "2e7d1d79b90b16c559644f4c7bb9fc78cd7a01424eaeedd75f6164c643b4fcc1",
+    "frontend/components/member-study-reader.tsx": "ad08917e57b8320f45b2394ca231517e9c42d95a70b04b13f190963aa26fab37",
+    "frontend/components/study-reader-tools.tsx": "58431ec7d2cb876feda5094417f3e794289c411d9b5ecb45d189684a9f89e8b8"
+  },
+  "backendSourceCommit": "1b9f8ae7dd205bd80cb91f22e8ba185d101ea83d"
+}

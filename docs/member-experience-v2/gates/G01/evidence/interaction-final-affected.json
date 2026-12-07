@@ -1,0 +1,17 @@
+{
+  "results": [
+    {
+      "name": "profile-consent-unicode-optout",
+      "status": "PASS"
+    },
+    {
+      "name": "growth-private-crud",
+      "status": "PASS"
+    },
+    {
+      "name": "mobile-all-games-320-and-text-scale",
+      "status": "PASS"
+    }
+  ],
+  "pageErrors": []
+}

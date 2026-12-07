@@ -1,0 +1,130 @@
+/* Figma frames 02–05: one stage at a time, with controls outside its scroll area. */
+.shell.rooted-workspace { height:100dvh; min-height:0; overflow:hidden; }
+.rooted-workspace .workspace { display:grid; grid-template-rows:72px minmax(0,1fr); min-height:0; height:100dvh; }
+.rooted-workspace .main { width:100%; margin:0; overflow:auto; min-height:0; overscroll-behavior:contain; }
+.rooted-workspace .workspace-footer { display:none; }
+.rooted-workspace .main:has(.studio-selected-view) { overflow:hidden; padding:20px 28px; }
+.studio-selected-view,.unified-study-workflow { height:100%; min-height:0; }
+.unified-study-workflow { display:flex; flex-direction:column; }
+.studio-page-heading { display:flex; justify-content:space-between; align-items:center; gap:16px; flex-shrink:0; margin-bottom:12px; }
+.studio-page-heading h1 { margin:4px 0; font-size:26px; }
+.studio-page-heading p { margin:0; }
+.unified-study-workflow>.studio-stages { margin-bottom:16px; }
+.unified-study-workflow .content-section>.studio-stages,.unified-study-workflow .content-section>.panel-heading { display:none; }
+.rooted-workspace .study-weeks { display:flex; flex-wrap:wrap; gap:12px; }
+.rooted-workspace .study-week { display:contents; }
+.rooted-workspace .study-week>h3 { flex:1; min-width:145px; margin:0; }
+.rooted-workspace .study-week .week-toggle { min-height:60px; padding:12px; font-size:12px; }
+.rooted-workspace .study-week .week-toggle[aria-expanded=true] { background:#e7f1e8; color:#287335; }
+.rooted-workspace .study-week>div { order:1; flex-basis:100%; padding:16px; background:#fffefb; border:1px solid #dce5df; border-radius:12px; }
+.rooted-workspace .date-grid { grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); }
+.rooted-workspace .calendar-workspace { display:grid; grid-template-columns:minmax(0,1fr) 300px; gap:20px; align-items:start; }
+.rooted-workspace .calendar-workspace:not(:has(.calendar-delivery-detail)) { grid-template-columns:minmax(0,1fr); }
+.calendar-delivery-detail { display:grid; gap:12px; }
+.rooted-workspace nav.group-section-tabs { display:flex; gap:12px; flex-wrap:wrap; padding:16px 0; border-bottom:1px solid #dce5df; margin-bottom:20px; }
+.group-section-tabs button[aria-current=page] { background:#e7f1e8; color:#287335; }
+.rooted-workspace .content-editor-layout { flex:1; min-height:0; gap:20px; align-items:stretch; }
+.content-editor-main { display:flex; flex-direction:column; min-height:0; min-width:0; }
+.rooted-workspace .content-section { display:flex; flex-direction:column; min-height:0; flex:1; gap:12px; }
+.rooted-workspace nav.studio-stages,.rooted-workspace nav.builder-tools { display:flex; align-items:center; flex-wrap:wrap; gap:8px; }
+.studio-stages { flex-shrink:0; padding-bottom:12px; border-bottom:1px solid #dce5df; }
+.studio-stages button { padding:8px 12px; border:0; background:transparent; color:#647c83; }
+.studio-stages button[aria-current=step] { background:#e7f1e8; color:#287335; font-weight:600; }
+.studio-stages span { color:#4e666d; font-size:11px; margin-left:auto; }
+.stage-save-status { flex-shrink:0; margin:0; font-size:11px; color:#4e666d; }
+.rooted-workspace .content-section>.panel-heading { flex-shrink:0; margin:0; }
+.rooted-workspace .content-section>.panel-heading h2 { font-size:23px; margin:0; }
+.rooted-workspace .creator-planning-header { flex-shrink:0; padding:12px 18px; margin:0 0 12px; }
+.rooted-workspace .creator-study-meta { padding:0; }
+.rooted-workspace .creator-study-meta>div { min-width:0; }
+.rooted-workspace .creator-study-meta strong { display:block; font-size:18px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.rooted-workspace .creator-study-meta span { font-size:11px; }
+.rooted-workspace .creator-day-tabs { margin-top:8px; }
+.rooted-workspace .creator-day-tabs a { min-width:60px; padding:7px 12px; }
+.rooted-workspace .creator-day-tabs a strong,.rooted-workspace .creator-day-tabs a span { display:inline; font-size:12px; }
+.rooted-workspace .creator-editing-area { display:block; flex:1; min-height:0; overflow:auto; }
+.rooted-workspace .creator-editing-area[hidden],.rooted-workspace [hidden] { display:none!important; }
+.rooted-workspace .creator-editor-card { margin:0; padding:0; border:0; background:transparent; }
+.rooted-workspace .creator-editor-card>.card-top,.rooted-workspace .creator-editor-card>.muted { display:none; }
+.rooted-workspace .builder-tools { position:sticky; top:0; z-index:2; background:#f1f7f3; padding:8px 0; }
+.builder-tools button { font-size:11px; padding:7px 10px; border:0; background:transparent; color:#4e666d; }
+.builder-tools button[aria-pressed=true] { background:#e7f1e8; color:#287335; }
+.rooted-workspace .modular-studio { margin:0; gap:20px; grid-template-columns:200px minmax(0,1fr); }
+.rooted-workspace .block-library { padding:16px; position:sticky; top:46px; }
+.block-library>summary { cursor:pointer; }
+.block-library:not([open]) { grid-column:1/-1; position:static; }
+.rooted-workspace .modular-studio:has(.block-library:not([open])) { grid-template-columns:minmax(0,1fr); }
+@media(min-width:1151px) { .block-library>summary { display:none; } }
+.rooted-workspace .block-library h3 { font-size:17px; margin:0 0 12px; }
+.rooted-workspace .block-library>button { font-size:11px; padding:7px 9px; min-height:32px; }
+.rooted-workspace .block-builder>label { font-size:11px; margin:0 0 8px; }
+.rooted-workspace .block-builder>label input { padding:7px 10px; }
+.rooted-workspace .block-builder>p { margin:6px 0; font-size:10px; }
+.rooted-workspace .study-block { margin:0 0 10px; }
+.rooted-workspace .block-heading { padding:10px 12px; }
+.rooted-workspace .block-heading>button { padding:4px; flex-shrink:0; }
+.rooted-workspace .block-heading>button+button { display:block; text-align:left; font-size:12px; line-height:1.5; }
+.rooted-workspace .block-heading>button+button>span { display:block; }
+.rooted-workspace .block-heading small { display:block; white-space:nowrap; text-overflow:ellipsis; overflow:hidden; font-size:11px; max-width:100%; }
+.rooted-workspace .block-content { padding:0 16px 14px; }
+.rooted-workspace .block-content textarea { min-height:90px; }
+.rooted-workspace .block-content .actions button { padding:5px 8px; font-size:11px; }
+.rooted-workspace .studio-context-rail { min-height:0; overflow:auto; display:block; }
+.rooted-workspace .studio-context-rail .live-preview-panel { padding:18px; position:static; }
+.rooted-workspace .live-preview-heading h2 { font-size:16px; }
+.compact-member-preview { border:1px solid #dce5df; border-radius:10px; padding:18px; background:#f1f7f3; max-height:60dvh; overflow:auto; }
+.compact-member-preview h3 { font-size:21px; }
+.compact-member-preview p { font-size:12px; white-space:pre-wrap; overflow-wrap:anywhere; }
+.rooted-workspace .workflow-navigation { flex-shrink:0; margin:0; padding:10px 0 0; border-top:1px solid #dce5df; }
+.rooted-workspace .review-assignment,.rooted-workspace .review-panel,.rooted-workspace .publish-study-card { overflow:auto; margin:0; min-height:0; }
+.rooted-workspace .content-section[data-workflow-step="1"],.rooted-workspace .content-section[data-workflow-step="2"] { overflow:auto; }
+.rooted-workspace .content-editor-layout:not(.stage-0) .creator-planning-header { display:none; }
+.rooted-workspace .content-section>.revision-section { overflow:auto; }
+/* The same assistant floats above every workspace; opening it never changes page width. */
+body:has(.workflow-popup:not([hidden])) .rooted-workspace .workspace { margin-right:0; }
+.workflow-popup .cowriter-header h2 { font-family:Lora,Georgia,serif; font-size:18px; color:#203f4a; }
+.workflow-popup .cowriter-identity p { overflow:hidden; text-overflow:ellipsis; max-width:220px; white-space:nowrap; }
+.cowriter-section-context { background:#e7f1e8; border-radius:8px; padding:10px; font-size:12px; }
+@media(min-width:1000px) {
+ .rooted-workspace .main:has(.studio-selected-view) { display:flex; flex-direction:column; }
+ .studio-selected-view { flex:1; }
+}
+@media(max-width:1150px) {
+ .shell.rooted-workspace { grid-template-columns:68px minmax(0,1fr); }
+ .rooted-workspace .sidebar { width:68px; padding:20px 10px; }
+ .rooted-workspace .sidebar .church-brand { padding:0 2px 18px; }
+ .rooted-workspace .sidebar .church-name,.rooted-workspace .sidebar .rooted-label,.rooted-workspace .sidebar .nav-label { display:none; }
+ .rooted-workspace .sidebar .church-logo-stage { width:44px; }
+ .rooted-workspace .nav-link { font-size:0; gap:0; padding:12px; justify-content:center; }
+ .rooted-workspace .sidebar-bottom { padding:16px 0 0; }
+ .rooted-workspace .sidebar-bottom .person>span:last-child,.rooted-workspace .new-workspace-link { display:none; }
+ .rooted-workspace .signout { font-size:0; }
+ .rooted-workspace .signout::before { content:'↪'; font-size:22px; }
+ .rooted-workspace .content-editor-layout { grid-template-columns:minmax(0,1fr) 250px; }
+ .rooted-workspace .modular-studio { grid-template-columns:170px minmax(0,1fr); gap:12px; }
+ .studio-stages span { display:none; }
+}
+@media(max-width:850px) {
+ .rooted-workspace .calendar-workspace { grid-template-columns:minmax(0,1fr); }
+ .rooted-workspace .content-editor-layout { grid-template-columns:minmax(0,1fr); overflow:auto; }
+ .rooted-workspace .studio-context-rail { max-height:350px; }
+ .rooted-workspace .content-section { min-height:480px; }
+ .rooted-workspace .content-editor-main { min-height:0; }
+ .rooted-workspace .creator-editing-area { min-height:260px; }
+ .rooted-workspace .main:has(.studio-selected-view) { overflow:auto; padding:16px; }
+ .studio-selected-view,.unified-study-workflow { height:auto; min-height:100%; }
+ .studio-stages { position:sticky; top:0; z-index:3; background:#f1f7f3; }
+}
+@media(max-width:760px) {
+ .shell.rooted-workspace { grid-template-columns:minmax(0,1fr); }
+ .rooted-workspace .sidebar { width:208px; }
+ .rooted-workspace .nav-link { font-size:13px; justify-content:start; gap:12px; }
+ .rooted-workspace .sidebar .church-name,.rooted-workspace .sidebar .rooted-label,.rooted-workspace .sidebar .nav-label,.rooted-workspace .sidebar-bottom .person>span:last-child,.rooted-workspace .new-workspace-link { display:block; }
+ .rooted-workspace .signout { font-size:12px; }
+ .rooted-workspace .signout::before { content:none; }
+ .rooted-workspace .workspace { grid-template-rows:64px minmax(0,1fr); }
+ .rooted-workspace .modular-studio { grid-template-columns:minmax(0,1fr); }
+ .rooted-workspace .block-library { position:static; padding:12px; }
+ .rooted-workspace .block-library>button { width:auto; }
+ .studio-stages button { font-size:11px; padding:8px; }
+}

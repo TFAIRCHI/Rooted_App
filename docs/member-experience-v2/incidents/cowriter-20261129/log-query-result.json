@@ -1,0 +1,78 @@
+{
+  "tables": [
+    {
+      "columns": [
+        {
+          "name": "TimeGenerated",
+          "type": "datetime"
+        },
+        {
+          "name": "ContainerAppName_s",
+          "type": "string"
+        },
+        {
+          "name": "RevisionName_s",
+          "type": "string"
+        },
+        {
+          "name": "requestId",
+          "type": "string"
+        },
+        {
+          "name": "method",
+          "type": "string"
+        },
+        {
+          "name": "route",
+          "type": "string"
+        },
+        {
+          "name": "status",
+          "type": "string"
+        },
+        {
+          "name": "errorCode",
+          "type": "string"
+        },
+        {
+          "name": "nestedErrorCode",
+          "type": "string"
+        },
+        {
+          "name": "errorType",
+          "type": "string"
+        },
+        {
+          "name": "corpusDigestMismatch",
+          "type": "bool"
+        },
+        {
+          "name": "sourceFrames",
+          "type": "dynamic"
+        },
+        {
+          "name": "errorKeys",
+          "type": "dynamic"
+        }
+      ],
+      "name": "PrimaryResult",
+      "rows": [
+        [
+          "2026-11-30T03:55:05.3626289Z",
+          "rooted-api",
+          "rooted-api--g03-homepage-r2-1128",
+          "req-pc6",
+          "",
+          "",
+          "",
+          "internal_error",
+          "",
+          "Error",
+          true,
+          "[\"at corpus (file:///app/backend/dist/src/integrations/kjv.js:16:15)\",\"at resolveKjv (file:///app/backend/dist/src/integrations/kjv.js:34:18)\",\"at file:///app/backend/dist/src/integrations/study-workflow.js:79:68\",\"at Array.map (<anonymous>)\",\"at prepareWorkflowRequest (file:///app/backend/dist/src/integrations/study-workflow.js:79:51)\",\"at queuePlan (file:///app/backend/dist/src/modules/study-workflows.js:274:21)\",\"at process.processTicksAndRejections (node:internal/process/task_queues:103:5)\",\"at async newWorkflow (file:///app/backend/dist/src/modules/study-workflows.js:181:5)\",\"at async file:///app/backend/dist/src/api/study-workflow-routes.js:55:26\",\"at async Database.transaction (file:///app/backend/dist/src/infrastructure/database.js:51:28)\"]",
+          "[\"type\",\"message\",\"stack\"]"
+        ]
+      ]
+    }
+  ]
+}

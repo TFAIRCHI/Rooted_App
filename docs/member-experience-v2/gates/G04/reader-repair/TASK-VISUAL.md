@@ -1,0 +1,3 @@
+# G04 reader pilot correction, Visual QA
+
+Review approved G01.1 mobile evidence, G04/VISUAL-REVIEW-r1.md and candidate source 6915457. Prepare, then run one focused actual Chrome stage walkthrough after ORCH confirms the exact immutable images on localhost:3336. Check study reference and sharing panel in the right rail below audio at desktop, then single-column mobile 390/320 and keyboard focus with enlarged text. Verify staged real published Scripture text and canonical share attribution. No paid media requests, production writes or app edits. Own only reader-repair visual evidence and handoff. Wait for image readiness before testing.

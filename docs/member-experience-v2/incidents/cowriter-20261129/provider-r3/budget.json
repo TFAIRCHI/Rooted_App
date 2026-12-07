@@ -1,0 +1,9 @@
+{
+  "maxRequests": 2,
+  "maxRequestBytes": 25000,
+  "maxOutputTokensEach": 32,
+  "calls": [
+    "initial",
+    "fixed"
+  ]
+}

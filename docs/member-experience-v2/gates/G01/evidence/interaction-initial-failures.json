@@ -1,0 +1,30 @@
+{
+  "results": [
+    {
+      "name": "builder-publish-restore-isolation",
+      "status": "PASS"
+    },
+    {
+      "name": "growth-private-crud",
+      "status": "PASS"
+    },
+    {
+      "name": "community-audience-moderation-private",
+      "status": "FAIL",
+      "error": "locator.selectOption: Timeout 8000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByLabel('Content type', { exact: true })\u001b[22m\n"
+    },
+    {
+      "name": "member-ai-source-and-failure",
+      "status": "PASS"
+    },
+    {
+      "name": "all-editors-actual-updated-previews",
+      "status": "PASS"
+    },
+    {
+      "name": "mobile-all-games-320-and-text-scale",
+      "status": "PASS"
+    }
+  ],
+  "pageErrors": []
+}

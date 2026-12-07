@@ -30,10 +30,23 @@ test('1.2.15 anonymous public pages match the design, work by keyboard and do no
   page.on('pageerror',error=>errors.push(error.message));
   page.on('request',request=>{if(request.url().includes('/api/v1/')&&(request.method()!=='GET'||/cowriter|workflow|azure/.test(request.url())))writes.push(request.url());});
   await page.setViewportSize({width:1440,height:900});await page.goto('/');
-  await expect(page.getByRole('heading',{level:1})).toContainText('Let Sunday');
+  await expect(page.getByRole('heading',{level:1})).toContainText('Grow your church.');
   await expect(page.locator('main')).toHaveCount(1);
-  await expect(page.getByRole('link',{name:'See how it works →'})).toHaveAttribute('href','/how-it-works');
+  await expect(page.getByRole('link',{name:'Explore the platform'})).toHaveAttribute('href','/how-it-works');
+  await expect(page.getByRole('tablist',{name:'Five Pillars'})).toHaveCount(0);
   await screenshot(page,'home-desktop');await accessible(page);
+  await page.getByRole('link',{name:/Explore the Five Pillars/}).click();
+  const connection = page.getByRole('tab', {name:'Connection', exact:true});
+  await expect(connection).toHaveAttribute('aria-selected','true');
+  await connection.focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(page.getByRole('tab', {name:'Biblical Understanding'})).toBeFocused();
+  await expect(page.getByRole('tabpanel', {name:'Biblical Understanding'})).toBeVisible();
+  await page.keyboard.press('Home');
+  await page.evaluate(() => window.scrollTo({top:0, behavior:'instant'}));
+  await page.getByRole('tab',{name:'Spiritual Transformation'}).click();
+  await expect(page.getByRole('link',{name:/Power of Four research/})).toHaveAttribute('href','/power-of-four#research-source');
+  await accessible(page);
   await page.getByRole('navigation',{name:'Main navigation'}).getByRole('link',{name:'AI Co-writer',exact:true}).click();
   await expect(page.getByText('Your church stays in charge.',{exact:true})).toBeVisible();
   await expect(page.getByText(/Confirm each day before saving its editable draft/)).toBeVisible();
@@ -41,8 +54,6 @@ test('1.2.15 anonymous public pages match the design, work by keyboard and do no
   const notes=page.getByRole('button',{name:'With sermon notes',exact:true});await notes.focus();await page.keyboard.press('Space');
   await expect(notes).toHaveAttribute('aria-pressed','true');await expect(page.getByText(/Our sermon notes focus/)).toBeVisible();
   await page.locator('#example-co-writer').screenshot({path:evidence+'/ai-detailed-desktop.png'});
-  await page.goto('/why-rooted');await page.getByRole('button',{name:'Before Sunday',exact:true}).focus();await page.keyboard.press('Enter');
-  await expect(page.getByText('Pray & anticipate',{exact:true})).toBeVisible();await page.locator('#example-week').screenshot({path:evidence+'/before-sunday-desktop.png'});
   for(const width of [390,320]){await page.setViewportSize({width,height:844});await page.goto('/');expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);if(width===390){await screenshot(page,'home-mobile');await page.goto('/ai-co-writer');await screenshot(page,'ai-mobile');}}
   for(const route of ['/get-started','/sign-in','/find-church','/sample-study']){
     await page.setViewportSize({width:1440,height:900});await page.goto(route);if(route==='/sign-in'){await expect(page.getByLabel('Church link or slug')).toBeVisible();await expect(page.getByLabel('Email address')).toBeVisible();await expect(page.locator('a.public-wide[aria-disabled="true"]')).toBeVisible();}

@@ -1,0 +1,15 @@
+{
+  "results": [
+    {
+      "mode": "editor390",
+      "name": "all-editors-actual-updated-previews",
+      "status": "PASS"
+    },
+    {
+      "mode": "editor320",
+      "name": "all-editors-actual-updated-previews",
+      "status": "PASS"
+    }
+  ],
+  "pageErrors": []
+}

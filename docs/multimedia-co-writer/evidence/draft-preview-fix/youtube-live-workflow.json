@@ -1,0 +1,29 @@
+{
+  "source": "I7Yx0DPqT1E",
+  "provider": "gemini-3.5-flash",
+  "provenance": "youtube_gemini",
+  "candidate": {
+    "startSeconds": 1109,
+    "endSeconds": 1406,
+    "evidenceSeconds": [
+      1110,
+      1128,
+      1146,
+      1202,
+      1305
+    ]
+  },
+  "placement": [
+    "scripture",
+    "key_truth",
+    "discussion",
+    "video_segment",
+    "reflection",
+    "application",
+    "media",
+    "prayer"
+  ],
+  "humanReview": "isolated test accounts",
+  "releaseEnvironment": "isolated loopback with disposable PostgreSQL",
+  "metadata": "live YouTube Data API"
+}

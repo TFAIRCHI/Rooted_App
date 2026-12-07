@@ -1,0 +1,23 @@
+{
+  "oldCount": 76,
+  "candidateCount": 83,
+  "changed": [
+    "dist/src/app.js",
+    "dist/src/api/commands.js",
+    "dist/src/infrastructure/config.js",
+    "dist/src/infrastructure/database.js",
+    "dist/contracts/study-workflow.js",
+    "dist/src/integrations/study-workflow.js",
+    "dist/src/auth/continuation.js"
+  ],
+  "added": [
+    "dist/contracts/member-v2-homepage.js",
+    "dist/contracts/member-v2.js",
+    "dist/src/api/design-preview-routes.js",
+    "dist/src/api/member-v2-homepage-routes.js",
+    "dist/src/modules/member-v2-configuration.js",
+    "dist/src/modules/member-v2-homepage.js",
+    "dist/src/modules/member-v2-private.js"
+  ],
+  "removed": []
+}

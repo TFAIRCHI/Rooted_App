@@ -1,0 +1,2 @@
+import {chromium} from '@playwright/test';
+const b=await chromium.launch({headless:true,executablePath:'C:/Program Files/Google/Chrome/Application/chrome.exe'});const c=await b.newContext();await c.addCookies([{name:'gather_session',value:'g01-local-qa',url:'http://127.0.0.1:3312'}]);const p=await c.newPage();await p.goto('http://127.0.0.1:3312/admin/design-preview');await p.getByRole('button',{name:'Review tools',exact:true}).click();console.log(await p.getByRole('dialog',{name:'Review tools'}).ariaSnapshot());await b.close();

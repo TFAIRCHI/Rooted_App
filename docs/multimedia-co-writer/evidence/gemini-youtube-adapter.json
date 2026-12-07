@@ -1,0 +1,91 @@
+{
+  "analysis": {
+    "summary": "Pastor CT Townsend preaches on Psalm 23:5, focusing on the phrase \"my cup runneth over.\" He explores five key areas of spiritual overflow that believers experience through God's goodness: overflowing joy, overflowing peace, overflowing grace, overflowing goodness, and overflowing hope. He emphasizes that these blessings are not based on earthly circumstances but on the character and presence of God.",
+    "themes": [
+      "Psalm 23",
+      "God's Goodness",
+      "Joy",
+      "Peace",
+      "Grace",
+      "Hope",
+      "Thankfulness"
+    ],
+    "candidates": [
+      {
+        "title": "The Gracious Host",
+        "summary": "Pastor CT Townsend introduces Psalm 23:5, highlighting the shift in the psalm from God as a shepherd to God as a gracious host who prepares a table, anoints the head, and fills the cup to overflowing. He explains that this represents provision, honor, and abundant generosity.",
+        "rationale": "This segment establishes the biblical foundation for the sermon, explaining the context of Psalm 23:5 and the imagery of God as a host.",
+        "contextComplete": true,
+        "contextFlags": [],
+        "startSeconds": 111,
+        "endSeconds": 328,
+        "evidenceSeconds": [
+          112,
+          125,
+          205,
+          253
+        ],
+        "spokenScriptureReferences": [
+          "Psalm 23:5"
+        ],
+        "inferredScriptureReferences": [
+          "Psalm 23:1-4"
+        ],
+        "id": "2f0a3ff7-1d19-425c-a6c6-9a994817f29c",
+        "evidenceCueIds": []
+      },
+      {
+        "title": "Overflowing Peace",
+        "summary": "The sermon moves to the second point: overflowing peace. Pastor Townsend explains that this peace is not the absence of trouble but a deep trust in Christ that surpasses understanding, even in the midst of traumatic situations.",
+        "rationale": "This segment covers the second point of the sermon, using personal illustration and scripture to define overflowing peace.",
+        "contextComplete": true,
+        "contextFlags": [],
+        "startSeconds": 1109,
+        "endSeconds": 1406,
+        "evidenceSeconds": [
+          1110,
+          1128,
+          1146,
+          1230,
+          1321
+        ],
+        "spokenScriptureReferences": [
+          "John 14:27",
+          "Philippians 4:7"
+        ],
+        "inferredScriptureReferences": [],
+        "id": "e73041dc-a71f-4914-82c8-b046bb8d6bd1",
+        "evidenceCueIds": []
+      },
+      {
+        "title": "Overflowing Grace",
+        "summary": "Pastor Townsend preaches on overflowing grace, emphasizing that believers receive more than they deserve. He contrasts the cup of suffering that Jesus drank with the cup of salvation that believers are offered.",
+        "rationale": "This segment addresses the third point, explaining the concept of grace and contrasting the cups of suffering and salvation.",
+        "contextComplete": true,
+        "contextFlags": [],
+        "startSeconds": 1406,
+        "endSeconds": 1621,
+        "evidenceSeconds": [
+          1407,
+          1419,
+          1428,
+          1504,
+          1534
+        ],
+        "spokenScriptureReferences": [
+          "John 1:16",
+          "Romans 5:20",
+          "Matthew 26:39",
+          "Psalm 116:12-13"
+        ],
+        "inferredScriptureReferences": [],
+        "id": "e844e024-cd87-40df-aa49-e55d26b7f34c",
+        "evidenceCueIds": []
+      }
+    ],
+    "provenance": "youtube_gemini",
+    "model": "gemini-3.5-flash"
+  },
+  "inputTokens": 156398,
+  "outputTokens": 1285
+}

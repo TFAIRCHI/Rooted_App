@@ -1,0 +1,1381 @@
+{
+  "baselineVersion": "1.0",
+  "currentGate": "G05",
+  "updatedAtUtc": "2026-12-01T17:01:47.133143+00:00",
+  "branch": "initiative/member-v2-g04",
+  "baselineCommit": "bd4ec7b1d81b47cc6d295b6b3f5a4b9bb755d908",
+  "verifiedImplementationPercent": 32,
+  "deployedCompletionPercent": 32,
+  "deploymentCount": 5,
+  "gates": [
+    {
+      "id": "G00",
+      "weight": 4,
+      "status": "COMPLETE",
+      "owner": "DISCOVERY / ORCH / RELEASE. Read-only investigation before production changes.",
+      "criteria": [
+        {
+          "id": "G00.A01",
+          "description": "Inventory repository paths, stack, DB/migrations, tenant routing, admin/member roles, existing Co-Writer, studies, audio, publishing, messaging, auth, analytics and tests with exact evidence. Map existing vs missing capabilities by scope ID.",
+          "status": "VERIFIED",
+          "evidence": [
+            {
+              "path": "gates/G00/EVIDENCE-preview-v2.md",
+              "result": "PASS inventory and decision mapping; deployment pending separately"
+            }
+          ]
+        },
+        {
+          "id": "G00.A02",
+          "description": "Inventory authorized Azure/deployment resources, existing environments, pipeline, live route behavior and release/rollback authority. Record baseline commit, health and test outcomes. Resolve which approved preview target will host G00/G01; do not provision without approval.",
+          "status": "VERIFIED",
+          "evidence": [
+            {
+              "path": "gates/G00/EVIDENCE-preview-v2.md",
+              "result": "PASS inventory and decision mapping; deployment pending separately"
+            }
+          ]
+        },
+        {
+          "id": "G00.A03",
+          "description": "Create control files, stable requirement checklist, fixed weights, registry, agent capabilities and scope packets. Document context-restart workflow. All initial statuses accurate; no precredited work without evidence.",
+          "status": "VERIFIED",
+          "evidence": [
+            {
+              "path": "gates/G00/EVIDENCE-preview-v2.md",
+              "result": "PASS fixed ledger, 26 role registry, scoped packets, worktree/restart contract"
+            }
+          ]
+        },
+        {
+          "id": "G00.A04",
+          "description": "Resolve or explicitly block material choices: tenant branding assets and approved fallback, church timezone, translations/rights, member eligibility, retention, consent/children, moderation, deployment target/authority and costs. Record owners and decision deadlines or dependent gates. Discovery can close with unresolved downstream decisions only if not needed for preview and clearly mapped as blockers for their owning gate.",
+          "status": "VERIFIED",
+          "evidence": [
+            {
+              "path": "gates/G00/EVIDENCE-preview-v2.md",
+              "result": "PASS inventory and decision mapping; deployment pending separately"
+            }
+          ]
+        },
+        {
+          "id": "G00.A05",
+          "description": "Deploy protected baseline/discovery report; verify access, version, no secrets and correct completion status. No production code change.",
+          "status": "VERIFIED",
+          "evidence": [
+            {
+              "path": "gates/G00/OWNER-ACCESS.md",
+              "result": "PASS owner actual access plus deployed health/protection/version/regression evidence in RELEASE.md"
+            }
+          ]
+        },
+        {
+          "id": "G00.U01",
+          "description": "Pass applicable fixed \u00a710.2 universal checks and \u00a711 deployment protocol; for discovery/design verify protection, redaction, version and release evidence.",
+          "status": "VERIFIED",
+          "evidence": [
+            {
+              "path": "gates/G00/OWNER-ACCESS.md",
+              "result": "PASS owner actual access plus deployed health/protection/version/regression evidence in RELEASE.md"
+            }
+          ]
+        }
+      ],
+      "deployments": [
+        {
+          "environment": "production-protected-preview",
+          "component": "api",
+          "revision": "rooted-api--v2-g00-preview-1126",
+          "artifactDigest": "sha256:3a57641ebdc6c8dac4a5b4899d743f0e25380c37f84dc9c78080bd2ce3b0c315",
+          "health": "Healthy",
+          "requiredDeploymentVerified": true,
+          "note": "Verified protected release; owner authenticated report access confirmed"
+        },
+        {
+          "environment": "production-protected-preview",
+          "component": "frontend",
+          "revision": "rooted-frontend-centralus--v2-g00-preview-1126",
+          "artifactDigest": "sha256:5b691b3f7436f935438af25f9ad3d5270056d30f2cb038739dc0f342ee57c874",
+          "health": "Healthy",
+          "url": "https://rooted-together.com/admin/design-preview",
+          "requiredDeploymentVerified": true,
+          "note": "Verified protected release; owner authenticated report access confirmed"
+        }
+      ],
+      "blockers": [],
+      "pilotEnabled": false
+    },
+    {
+      "id": "G01",
+      "weight": 10,
+      "status": "COMPLETE",
+      "owner": "HOME-UX / DESIGN-SYSTEM / ADMIN-UX / GAME-DIRECTOR, specialists + VISUAL-QA.",
+      "criteria": [
+        {
+          "id": "G01.A01",
+          "description": "High-fidelity church-first home and reading/archives desktop/tablet/mobile design, two tenant branding examples using approved or synthetic assets, and all relevant states.",
+          "status": "VERIFIED",
+          "evidence": [
+            {
+              "path": "gates/G01/EVIDENCE.md",
+              "result": "PASS exact artifact interactions, responsive/source/security/accessibility checks and protected deployment smoke; owner approval separately gated A06"
+            }
+          ]
+        },
+        {
+          "id": "G01.A02",
+          "description": "Six separately playable game prototypes conforming to \u00a77; distinctive visual mechanics, scoring demonstrations and results, independent editor simulations. No screenshot-only game.",
+          "status": "VERIFIED",
+          "evidence": [
+            {
+              "path": "gates/G01/EVIDENCE.md",
+              "result": "PASS exact artifact interactions, responsive/source/security/accessibility checks and protected deployment smoke; owner approval separately gated A06"
+            }
+          ]
+        },
+        {
+          "id": "G01.A03",
+          "description": "Profile identity options including actual name, anonymous and nickname; opt-out, rankings/filters, admin configuration/moderation; protected member flows.",
+          "status": "VERIFIED",
+          "evidence": [
+            {
+              "path": "gates/G01/EVIDENCE.md",
+              "result": "PASS exact artifact interactions, responsive/source/security/accessibility checks and protected deployment smoke; owner approval separately gated A06"
+            }
+          ]
+        },
+        {
+          "id": "G01.A04",
+          "description": "Admin homepage builder, dashboard, package generation/review, scheduling, permission and analytics designs; personal growth, community and member AI prototypes for their required flows.",
+          "status": "VERIFIED",
+          "evidence": [
+            {
+              "path": "gates/G01/EVIDENCE.md",
+              "result": "PASS exact artifact interactions, responsive/source/security/accessibility checks and protected deployment smoke; owner approval separately gated A06"
+            }
+          ]
+        },
+        {
+          "id": "G01.A05",
+          "description": "Versioned design system, references, screenshots, prototype files, interaction checks, asset/translation provenance; review fidelity and accessibility. Resolve design deviations from earlier references.",
+          "status": "VERIFIED",
+          "evidence": [
+            {
+              "path": "gates/G01/EVIDENCE.md",
+              "result": "PASS exact artifact interactions, responsive/source/security/accessibility checks and protected deployment smoke; owner approval separately gated A06"
+            }
+          ]
+        },
+        {
+          "id": "G01.A06",
+          "description": "Deploy protected interactive gallery, owner receives URL and approves versioned screen manifest for all mandatory designs. Recheck approved preview version and release record. Explicit owner approval required; no production features before this gate completes.",
+          "status": "VERIFIED",
+          "evidence": [
+            {
+              "path": "design/APPROVAL-G01.1.md",
+              "result": "PASS explicit owner G01.1 approval; owner-directed simplification before G02 tracked as refinement"
+            },
+            {
+              "path": "design/REJECTION-G01.2.md",
+              "result": "Current deployed G01.2 explicitly rejected; previous G01.1 approval retained as history"
+            },
+            {
+              "path": "design/APPROVAL-G01.1-MOBILE.md",
+              "result": "PASS explicit owner approval of retained G01.1 with verified mobile repair"
+            }
+          ]
+        },
+        {
+          "id": "G01.U01",
+          "description": "Pass applicable fixed \u00a710.2 universal checks and \u00a711 deployment protocol; for discovery/design verify protection, redaction, version and release evidence.",
+          "status": "VERIFIED",
+          "evidence": [
+            {
+              "path": "gates/G01/EVIDENCE.md",
+              "result": "PASS exact artifact interactions, responsive/source/security/accessibility checks and protected deployment smoke; owner approval separately gated A06"
+            }
+          ]
+        }
+      ],
+      "deployments": [
+        {
+          "environment": "production-protected-preview",
+          "apiRevision": "rooted-api--v2-g01-gallery-1127",
+          "frontendRevision": "rooted-frontend-centralus--v2-g01-gallery-1127",
+          "apiDigest": "sha256:4775931534de01ca6feec88ce02b37e7ed7222b58614df88a4b83c814ba89568",
+          "frontendDigest": "sha256:cbca138e8a14e94268097e644f53f27967b29d834e308bdca16634d3837997f6",
+          "health": "Healthy; one replica each; latestReady and100% traffic",
+          "ownerDesignApproval": "APPROVED G01.1; see design/APPROVAL-G01.1.md",
+          "url": "https://rooted-together.com/admin/design-preview",
+          "version": "v2-g01-gallery-20261127-1",
+          "requiredDeploymentVerified": true,
+          "technicalDeploymentVerified": true
+        },
+        {
+          "version": "G01.2",
+          "sourceCommit": "2829ccc925149c6229ea36527f234bb0c43ca86f",
+          "target": "https://rooted-together.com/admin/design-preview",
+          "apiRevision": "rooted-api--v2-g01-simple-1127",
+          "frontendRevision": "rooted-frontend-centralus--v2-g01-simple-1127",
+          "apiDigest": "sha256:9a5577969f7afe6a211ad15616ac0300a0203084d419509c3c529b59409cb837",
+          "frontendDigest": "sha256:91671518ea55892512b58eb0d58ffabf7d8e813aab15419b48f7328a8fd8ab26",
+          "requiredDeploymentVerified": true,
+          "evidence": "gates/G01/refinement/RELEASE.md"
+        },
+        {
+          "version": "G01.1 restoration",
+          "apiRevision": "rooted-api--g011-restore-1127",
+          "frontendRevision": "rooted-frontend-centralus--g011-restore-1127",
+          "requiredDeploymentVerified": true,
+          "evidence": "gates/G01/rollback/RELEASE.md"
+        },
+        {
+          "version": "G01.1 mobile approved",
+          "apiRevision": "rooted-api--g011-restore-1127",
+          "frontendRevision": "rooted-frontend-centralus--g011-mobile-1127",
+          "requiredDeploymentVerified": true,
+          "ownerDesignApproval": "design/APPROVAL-G01.1-MOBILE.md",
+          "evidence": "gates/G01/mobile-review/RELEASE.md"
+        }
+      ],
+      "blockers": [
+        "G01.1 restored per owner; additional refinement expectations remain unresolved; no further rollout authorized from rejected G01.2"
+      ],
+      "pilotEnabled": false,
+      "refinement": {
+        "version": "G01.2",
+        "status": "ROLLED_BACK",
+        "authorization": "Owner requested plain-language, one-task screens and Help before G02",
+        "evidence": "gates/G01/refinement/RELEASE.md"
+      }
+    },
+    {
+      "id": "G02",
+      "weight": 6,
+      "status": "COMPLETE",
+      "owner": "DATA / IDENTITY / SECURITY / RELEASE. Depends on G01 and resolved security/architecture decisions.",
+      "criteria": [
+        {
+          "id": "G02.A01",
+          "description": "Approved architecture contracts, feature flags, tenant-aware configuration, API permissions, publishing/versioning and event contracts with migration plan; reuse existing components.",
+          "status": "VERIFIED",
+          "evidence": [
+            {
+              "path": "contracts/foundation-v1.md",
+              "result": "PASS disabled internal contract/security, isolated migration/roles/public reading and typed seams; deployment separately required"
+            }
+          ]
+        },
+        {
+          "id": "G02.A02",
+          "description": "Implement additive migrations, tenant isolation, access checks and flags with backwards compatibility; verify guest public reading and existing admin roles remain functional.",
+          "status": "VERIFIED",
+          "evidence": [
+            {
+              "path": "gates/G02/TEST-EVIDENCE.md",
+              "result": "PASS disabled internal contract/security, isolated migration/roles/public reading and typed seams; deployment separately required"
+            }
+          ]
+        },
+        {
+          "id": "G02.A03",
+          "description": "Establish typed game/session/scoring/profile contracts and infrastructure hooks, no premature exposure of incomplete modules. Document integration paths for future game agents.",
+          "status": "VERIFIED",
+          "evidence": [
+            {
+              "path": "gates/G02/SECURITY-CANDIDATE.md",
+              "result": "PASS disabled internal contract/security, isolated migration/roles/public reading and typed seams; deployment separately required"
+            }
+          ]
+        },
+        {
+          "id": "G02.A04",
+          "description": "Validate cross-tenant access, migration/recovery and existing CI baseline; deploy foundation to staging/production with new features disabled and verify.",
+          "status": "VERIFIED",
+          "evidence": [
+            {
+              "path": "gates/G02/STAGING-EQUIVALENT-PROPOSAL.md",
+              "result": "PASS local exact candidate/baseline/upgrade/recovery; BLOCKED approval of staging equivalent then required production promotion"
+            },
+            {
+              "path": "gates/G02/r3/PRODUCTION-RELEASE.md",
+              "result": "PASS approved staging + same artifact production;49hashes, recovery, tenant isolation, disabledflags, existing study/auth smoke; liveaudio playback not invoked"
+            }
+          ]
+        },
+        {
+          "id": "G02.U01",
+          "description": "Pass applicable fixed \u00a710.2 universal checks and \u00a711 deployment protocol; for discovery/design verify protection, redaction, version and release evidence.",
+          "status": "VERIFIED",
+          "evidence": [
+            {
+              "path": "gates/G02/STAGING-EQUIVALENT-PROPOSAL.md",
+              "result": "PASS local exact candidate/baseline/upgrade/recovery; BLOCKED approval of staging equivalent then required production promotion"
+            },
+            {
+              "path": "gates/G02/r3/PRODUCTION-RELEASE.md",
+              "result": "PASS approved staging + same artifact production;49hashes, recovery, tenant isolation, disabledflags, existing study/auth smoke; liveaudio playback not invoked"
+            }
+          ]
+        }
+      ],
+      "deployments": [
+        {
+          "environment": "owner-approved-local-staging-equivalent",
+          "version": "v2-g02-foundation-20261127-3",
+          "sourceCommit": "dbba24bfcd0b120fbb05d354c08ea1546acee4b0",
+          "backendImageId": "sha256:61f4da166db9db9e3b047e8dafb913fea6a0d56920f3b1dbbb9f846848ce4506",
+          "frontendImageId": "sha256:67894092ea2d6ffc7f8e9e43d00f80053f93842e63c9572ab144ebda810f39c4",
+          "approval": "gates/G02/r3/STAGING-APPROVAL.md",
+          "verification": "gates/G02/r3/RELEASE-HANDOFF.md",
+          "requiredDeploymentVerified": true,
+          "scope": "Staging leg only; production leg still pending; allnewmodules OFF"
+        },
+        {
+          "environment": "production",
+          "version": "v2-g02-foundation-20261127-3",
+          "apiRevision": "rooted-api--g02-foundation-1128",
+          "frontendRevision": "rooted-frontend-centralus--g02-foundation-1128",
+          "apiDigest": "sha256:ba7386eef056d679c65a1925ca8e6a8a16ccc04fedd6ce53c006cedb4350b308",
+          "frontendDigest": "sha256:6de60f9617973ca33ce1aad185501a8b4ac781ac2faacfeb9861d3f5ddd86af7",
+          "migration": "049_member_v2_foundation.sql",
+          "requiredDeploymentVerified": true,
+          "technicalDeploymentVerified": true,
+          "evidence": "gates/G02/r3/PRODUCTION-RELEASE.md",
+          "pilotEnabled": false,
+          "newModules": "OFF"
+        }
+      ],
+      "blockers": [],
+      "pilotEnabled": false
+    },
+    {
+      "id": "G03",
+      "weight": 6,
+      "status": "COMPLETE",
+      "owner": "HOME-UX / ADMIN-UX / DESIGN-SYSTEM.",
+      "criteria": [
+        {
+          "id": "G03.A01",
+          "description": "Render approved desktop/tablet/mobile layout; latest study primary; church identity/header/metadata/footer per BRAND-01, graceful missing assets and long text.",
+          "status": "VERIFIED",
+          "evidence": [
+            {
+              "path": "gates/G03/VISUAL-REVIEW-r1.md",
+              "result": "PASS actual shared renderer/layout/branding and staged real study UI at required responsive widths; final named mobile findings closed on tag5; production pilot activation pending separately."
+            }
+          ]
+        },
+        {
+          "id": "G03.A02",
+          "description": "Church admin can configure, preview, draft, publish and restore approved template/theme/module settings; tenant-aware validation and cache behavior.",
+          "status": "VERIFIED",
+          "evidence": [
+            {
+              "path": "gates/G03/TEST-EVIDENCE.md",
+              "result": "PASS realbrowseradmin/contributor/draft/actualsharedpreview/review/publish/restore+strictunit/PG/security; syntheticfixture only, no productionactivationclaimed"
+            }
+          ]
+        },
+        {
+          "id": "G03.A03",
+          "description": "Two-tenant fixture proves isolation; Victory Baptist uses verified assets or explicit safe fallback, other churches unchanged unless approved. No unavailable/dead UI or fake stats/events.",
+          "status": "VERIFIED",
+          "evidence": [
+            {
+              "path": "gates/G03/TEST-EVIDENCE.md",
+              "result": "PASS two-tenant role/isolation fixtures and exact staged migration preservation; no dead future links or invented live content."
+            },
+            {
+              "path": "gates/G03/PRODUCTION-RELEASE.md",
+              "result": "PASS real pilot canonical Victory identity/timezone/logo/theme unchanged, only verified UUID allowlisted, unpublished public DTO and all future availabilityfalse; no real content or roles modified."
+            }
+          ]
+        },
+        {
+          "id": "G03.A04",
+          "description": "Visual fidelity and accessibility evidence, old route/links regression, deploy and verify pilot homepage and admin configuration.",
+          "status": "VERIFIED",
+          "evidence": [
+            {
+              "path": "gates/G03/PRODUCTION-RELEASE.md",
+              "result": "PASS exact approved staging and production rollout, readiness/protection/existing reader/50hashes/7forcedRLS; pending actual pilot administrator publication and activation verification."
+            },
+            {
+              "path": "gates/G03/PILOT-ADMIN-REVIEW.md",
+              "result": "Required real administrator workflow; no impersonated review or publication. Owner account has existing pilot admin authority, verified read-only."
+            },
+            {
+              "path": "gates/G03/PILOT-ACTIVATION-VERIFICATION-r2.md",
+              "result": "PASS actual enabled publicationv2/config2; canonical branding/currenttheme/metadata/footer and1440/390/320 actualChrome inspected; canonicalreader200/audioSSRonly, futureflagsfalse. PriorOFFfailure preserved."
+            },
+            {
+              "path": "incidents/cowriter-20261129/release/production-verification.json",
+              "result": "PASS final API+worker sameacceptedbff54436 artifact; healthylatestReady/API100/workeronly1; exact env/grant/frontend/job/head/theme preserved. Sourcepackaging and oldworker nullable-response mismatch repaired and independentlyreviewed; actualPDF3private-draftfixtureflow verified. ProductiondirectNodeexec unavailableAzure404; actualimmutableartifactverified; ownerretry notobserved."
+            }
+          ]
+        },
+        {
+          "id": "G03.U01",
+          "description": "Pass applicable fixed \u00a710.2 universal checks and \u00a711 deployment protocol; for discovery/design verify protection, redaction, version and release evidence.",
+          "status": "VERIFIED",
+          "evidence": [
+            {
+              "path": "gates/G03/PRODUCTION-RELEASE.md",
+              "result": "PASS exact approved staging and production rollout, readiness/protection/existing reader/50hashes/7forcedRLS; pending actual pilot administrator publication and activation verification."
+            },
+            {
+              "path": "gates/G03/PILOT-ADMIN-REVIEW.md",
+              "result": "Required real administrator workflow; no impersonated review or publication. Owner account has existing pilot admin authority, verified read-only."
+            },
+            {
+              "path": "gates/G03/PILOT-ACTIVATION-VERIFICATION-r2.md",
+              "result": "PASS actual enabled publicationv2/config2; canonical branding/currenttheme/metadata/footer and1440/390/320 actualChrome inspected; canonicalreader200/audioSSRonly, futureflagsfalse. PriorOFFfailure preserved."
+            },
+            {
+              "path": "incidents/cowriter-20261129/release/production-verification.json",
+              "result": "PASS final API+worker sameacceptedbff54436 artifact; healthylatestReady/API100/workeronly1; exact env/grant/frontend/job/head/theme preserved. Sourcepackaging and oldworker nullable-response mismatch repaired and independentlyreviewed; actualPDF3private-draftfixtureflow verified. ProductiondirectNodeexec unavailableAzure404; actualimmutableartifactverified; ownerretry notobserved."
+            },
+            {
+              "path": "incidents/cowriter-20261129/provider-r3/release/production-verification.json",
+              "result": "PASS R3 exact API and worker deployment and preservation of the published homepage v2. The corrected schema was accepted by the provider and the strict fixture produced three private drafts. Owner retry outcome remains pending."
+            },
+            {
+              "path": "incidents/cowriter-20261129/OWNER-ACCEPTANCE.md",
+              "result": "PASS owner confirms actual preserved Co-Writer retry succeeded after verified R3 deployment."
+            }
+          ]
+        }
+      ],
+      "deployments": [
+        {
+          "environment": "owner-approved-local-staging-equivalent",
+          "sourceCommit": "61ec65e9059bc106cb257ab31db0b71968477846",
+          "backendImageId": "sha256:c88160180c9a74ebc8eda574fd4911be1a09d21202a4e836fb30267eca90486f",
+          "frontendImageId": "sha256:bb64021ca8fa85037b66874bda5fd2b89b2b9ab83da1b1c697852d76a4e7dec3",
+          "verification": "gates/G03/stage/RELEASE-HANDOFF.md and VISUAL-REVIEW-r1.md",
+          "status": "VERIFIED"
+        },
+        {
+          "environment": "production",
+          "sourceCommit": "61ec65e9059bc106cb257ab31db0b71968477846",
+          "apiRevision": "rooted-api--g03-homepage-r2-1128",
+          "frontendRevision": "rooted-frontend-centralus--g03-homepage-r2-1128",
+          "backendDigest": "sha256:92988a9e5248582750cc4a5c524101ed6cfa584ea37128d38435b099fde69962",
+          "frontendDigest": "sha256:3fdd3c0c2928e4cadcc1baea9cd2dc275d4b2115aba1a5b8b5727688dccffda8",
+          "verification": "gates/G03/PRODUCTION-RELEASE.md",
+          "status": "DEPLOYMENT_VERIFIED_PILOT_PUBLICATION_PENDING",
+          "migrationCount": 50
+        },
+        {
+          "environment": "production-maintenance",
+          "sourceCommit": "bf8380abdfe3f9ef063920c25ee46461cdc29f53",
+          "apiRevision": "rooted-api--cw-kjv-fix-1129",
+          "workerRevision": "rooted-worker--cw-compat-fix-1129",
+          "backendDigest": "sha256:bff5443679c4270dfa51848eaf75c35eae23978c9395328a0c6f7b42705b0ec2",
+          "frontendRevision": "rooted-frontend-centralus--g03-homepage-r2-1128",
+          "verification": "incidents/cowriter-20261129/RELEASE-HANDOFF.md",
+          "status": "VERIFIED",
+          "migrationRuns": 0
+        },
+        {
+          "environment": "production-maintenance",
+          "sourceCommit": "1f5fa13733bb7036a0e45c4076e9fefbcc0ed3a7",
+          "apiRevision": "rooted-api--cwschema-fix-1130",
+          "workerRevision": "rooted-worker--cwschema-fix-1130",
+          "backendDigest": "sha256:5b4a274bd52fa060539008ce2d9510972e162655d56c4003aa868757cd6477a5",
+          "frontendRevision": "rooted-frontend-centralus--g03-homepage-r2-1128",
+          "verification": "incidents/cowriter-20261129/provider-r3/release/production-verification.json",
+          "status": "VERIFIED",
+          "migrationRuns": 0
+        }
+      ],
+      "blockers": [],
+      "pilotEnabled": true
+    },
+    {
+      "id": "G04",
+      "weight": 6,
+      "status": "COMPLETE",
+      "owner": "STUDY-UX / CONTENT.",
+      "criteria": [
+        {
+          "id": "G04.A01",
+          "description": "Latest study/archives consistent time, metadata, primary passage and related references; existing URLs and content intact.",
+          "status": "VERIFIED",
+          "evidence": [
+            {
+              "path": "gates/G04/VISUAL-REVIEW-r1.md",
+              "result": "Exact staged archive and study metadata, primary and related Scripture, canonical links, search and empty archive passed."
+            },
+            {
+              "path": "gates/G04/reader-repair/RELEASE.md",
+              "result": "PASS owner approved and reviewed pilot v3. Exact corrected staged and production images, browser desktop/mobile placement, and live Psalm 23 and John 15:11 text verified."
+            }
+          ]
+        },
+        {
+          "id": "G04.A02",
+          "description": "Reference pane, accessible persistent player and speed/seek/rewind/resume; honest platform limits; reading progress and share cards preserve church attribution.",
+          "status": "VERIFIED",
+          "evidence": [
+            {
+              "path": "gates/G04/VISUAL-REVIEW-r1.md",
+              "result": "Exact staged Scripture, church-attributed share, real offline playback and bookmark resume passed. Final frontend resolves mobile focus and 200% text behavior."
+            },
+            {
+              "path": "gates/G04/reader-repair/RELEASE.md",
+              "result": "PASS owner approved and reviewed pilot v3. Exact corrected staged and production images, browser desktop/mobile placement, and live Psalm 23 and John 15:11 text verified."
+            }
+          ]
+        },
+        {
+          "id": "G04.A03",
+          "description": "Editorial quality checks flag duplicates, malformed references and grammar without unapproved published edits; optional private reflection entry path if growth not yet released remains hidden.",
+          "status": "VERIFIED",
+          "evidence": [
+            {
+              "path": "gates/G04/TEST-EVIDENCE.md",
+              "result": "Deterministic advisory warning coverage, actual editor advisory on saved content, preserved exact review and no publication writes."
+            }
+          ]
+        },
+        {
+          "id": "G04.A04",
+          "description": "Verify guest reading/listening, keyboard/mobile/browser behavior and actual audio asset flow; deploy and pilot verify.",
+          "status": "VERIFIED",
+          "evidence": [
+            {
+              "path": "gates/G04/VISUAL-REVIEW-r1.md",
+              "result": "Exact staging guest reading, actual playable synthetic audio, keyboard and responsive evidence passed. Production deployment and pilot activation are pending."
+            },
+            {
+              "path": "gates/G04/PRODUCTION-ROLLOUT.md",
+              "result": "PASS exact artifact rollout, readiness, 100 percent traffic, runtime preservation and signed-out compatibility. Pilot activation and post-activation verification pending."
+            },
+            {
+              "path": "gates/G04/reader-repair/RELEASE.md",
+              "result": "PASS owner approved and reviewed pilot v3. Exact corrected staged and production images, browser desktop/mobile placement, and live Psalm 23 and John 15:11 text verified."
+            }
+          ]
+        },
+        {
+          "id": "G04.U01",
+          "description": "Pass applicable fixed \u00a710.2 universal checks and \u00a711 deployment protocol; for discovery/design verify protection, redaction, version and release evidence.",
+          "status": "VERIFIED",
+          "evidence": [
+            {
+              "path": "gates/G04/SECURITY-r1.md",
+              "result": "Independent review, focused PostgreSQL isolation, contracts, lint, exact builds and staged checks passed. Production verification pending."
+            },
+            {
+              "path": "gates/G04/PRODUCTION-ROLLOUT.md",
+              "result": "PASS exact artifact rollout, readiness, 100 percent traffic, runtime preservation and signed-out compatibility. Pilot activation and post-activation verification pending."
+            },
+            {
+              "path": "gates/G04/reader-repair/RELEASE.md",
+              "result": "PASS owner approved and reviewed pilot v3. Exact corrected staged and production images, browser desktop/mobile placement, and live Psalm 23 and John 15:11 text verified."
+            }
+          ]
+        }
+      ],
+      "deployments": [
+        {
+          "environment": "owner-approved-local-staging-equivalent",
+          "sourceCommit": "b6b007dd34fcf0607e6d6e586e7cc3948a2216ad",
+          "backendImageId": "sha256:7aa316eeb52a65c5d69e7dbd8f67ce148cac865e7d4d7bd40d564d4cabc474ba",
+          "frontendImageId": "sha256:7e6b2dffd06638f627b3d4ac34f14318cd15ee32b2b74074a2380bfe7900d4fb",
+          "verification": "gates/G04/stage/frontend-replacement-v3.json and gates/G04/VISUAL-REVIEW-r1.md",
+          "status": "VERIFIED"
+        },
+        {
+          "environment": "production",
+          "sourceCommit": "b6b007dd34fcf0607e6d6e586e7cc3948a2216ad",
+          "apiRevision": "rooted-api--v2-g04-study-1201",
+          "frontendRevision": "rooted-frontend-centralus--v2-g04-study-1201",
+          "backendDigest": "sha256:4c43d8c211d12f9d551ea7b8661eeff9ba33d8eb433616aee8f249a7f59ad053",
+          "frontendDigest": "sha256:6dc2578dd72b8d1149e94f83e2ecd443dbe719cb025bba6ea59f8ced08dd2f49",
+          "verification": "gates/G04/production/final-cloud.json and gates/G04/production/production-postdeploy-smoke.json",
+          "status": "VERIFIED_PILOT_ACTIVATION_PENDING",
+          "migrationRuns": 0
+        },
+        {
+          "environment": "owner-approved-local-staging-equivalent",
+          "sourceCommit": "72ba57fa23947e96ef7112627778eb093539dca3",
+          "backendImageId": "sha256:75f6c2744b8fdb52fa58f7c68e54293e352415cc82554b8af4f4f806b672c92c",
+          "frontendImageId": "sha256:6c708de6c536b7bd00eea5a52013dcd083b7262076e6396a1af2078e3a44f362",
+          "verification": "gates/G04/reader-repair/VISUAL.md",
+          "status": "VERIFIED"
+        },
+        {
+          "environment": "production",
+          "sourceCommit": "72ba57fa23947e96ef7112627778eb093539dca3",
+          "apiRevision": "rooted-api--v2-g04-reader-fix-1201",
+          "frontendRevision": "rooted-frontend-centralus--v2-g04-reader-fix-1201",
+          "backendDigest": "sha256:f56154570ec5d6596d18cf55dd93c50fe3476af0fe7e72d55986b98d4c78b0fc",
+          "frontendDigest": "sha256:564d4bfb8a2173eb81defa208784ed10ae5eb0c2e2403b6808b3a8ccb06208f4",
+          "verification": "gates/G04/reader-repair/RELEASE.md",
+          "status": "VERIFIED",
+          "migrationRuns": 0
+        }
+      ],
+      "blockers": [],
+      "pilotEnabled": true
+    },
+    {
+      "id": "G05",
+      "weight": 8,
+      "status": "NOT_STARTED",
+      "owner": "IDENTITY / SCORING / GAME-DIRECTOR / ADMIN-UX / SECURITY.",
+      "criteria": [
+        {
+          "id": "G05.A01",
+          "description": "Verified church eligibility, optional enrollment, default alias, voluntary actual name/nickname, consent, profile changes and opt-out without lost progress; cross-device profile where supported; historical identity views follow current choice.",
+          "status": "NOT_STARTED",
+          "evidence": []
+        },
+        {
+          "id": "G05.A02",
+          "description": "Authoritative attempts, idempotent scoring, immutable content and policy versions, church timezone, equal normalized caps, rankings/ties/periods and own row; test with synthetic fixtures not production seeded scores.",
+          "status": "NOT_STARTED",
+          "evidence": []
+        },
+        {
+          "id": "G05.A03",
+          "description": "Game hub/studio shell, competition admin configuration, name/score moderation, permissions and audit; disabled/unpublished game tiles clearly omitted or marked unavailable without dead links.",
+          "status": "NOT_STARTED",
+          "evidence": []
+        },
+        {
+          "id": "G05.A04",
+          "description": "No cross-tenant leaks or public rank data, no preview points, no real-name/contact leaks, replay/concurrent-final and cap tests pass; admin cannot freely unmask anonymous identities.",
+          "status": "NOT_STARTED",
+          "evidence": []
+        },
+        {
+          "id": "G05.A05",
+          "description": "Deploy shared capabilities, visible only where functional; until G06 live ranked content exists show honest empty or unavailable state. Verify pilot config and rollback.",
+          "status": "NOT_STARTED",
+          "evidence": []
+        },
+        {
+          "id": "G05.U01",
+          "description": "Pass applicable fixed \u00a710.2 universal checks and \u00a711 deployment protocol; for discovery/design verify protection, redaction, version and release evidence.",
+          "status": "NOT_STARTED",
+          "evidence": []
+        }
+      ],
+      "deployments": [],
+      "blockers": [
+        "D004 ranked eligibility, minors and consent, retention, and moderation policy pending for dependent work.",
+        "D006 G05 capability mapping needs owner approval before dependent production actions."
+      ],
+      "pilotEnabled": false
+    },
+    {
+      "id": "G06",
+      "weight": 5,
+      "status": "NOT_STARTED",
+      "owner": "VERSE",
+      "criteria": [
+        {
+          "id": "G06.A01",
+          "description": "Approved game-specific visual mechanics, instructions, accessible interaction, wrong/right/hint/finish/replay states and responsive screenshots verified against \u00a77.",
+          "status": "NOT_STARTED",
+          "evidence": []
+        },
+        {
+          "id": "G06.A02",
+          "description": "Game-specific typed versioned content, manual editor, validation, approval and actual playable preview; preview creates no live score or SMS.",
+          "status": "NOT_STARTED",
+          "evidence": []
+        },
+        {
+          "id": "G06.A03",
+          "description": "Server-authoritative validator and score formula match all specified boundary fixtures; eligible and guest behavior, immutable answer keys, abuse protection; no generic LLM scoring.",
+          "status": "NOT_STARTED",
+          "evidence": []
+        },
+        {
+          "id": "G06.A04",
+          "description": "Game completes end-to-end and correctly updates per-game and combined leaderboard, without changing other games' points; optional profile identity preference persists; no unrelated regressions.",
+          "status": "NOT_STARTED",
+          "evidence": []
+        },
+        {
+          "id": "G06.A05",
+          "description": "Deploy exact game release to staging then production; enable approved pilot content only if church-approved; verify browser flow with approved test context and release record. If no approved real challenge exists, owner must approve one before pilot activation, never seed fictional content as real.",
+          "status": "NOT_STARTED",
+          "evidence": []
+        },
+        {
+          "id": "G06.A06",
+          "description": "Inline cloze repeated tokens, hint and first-correct logic; verify complete vertical workflow and 2/4 = 500.",
+          "status": "NOT_STARTED",
+          "evidence": []
+        },
+        {
+          "id": "G06.U01",
+          "description": "Pass applicable fixed \u00a710.2 universal checks and \u00a711 deployment protocol; for discovery/design verify protection, redaction, version and release evidence.",
+          "status": "NOT_STARTED",
+          "evidence": []
+        }
+      ],
+      "deployments": [],
+      "blockers": [],
+      "pilotEnabled": false
+    },
+    {
+      "id": "G07",
+      "weight": 4,
+      "status": "NOT_STARTED",
+      "owner": "KNOWLEDGE",
+      "criteria": [
+        {
+          "id": "G07.A01",
+          "description": "Approved game-specific visual mechanics, instructions, accessible interaction, wrong/right/hint/finish/replay states and responsive screenshots verified against \u00a77.",
+          "status": "NOT_STARTED",
+          "evidence": []
+        },
+        {
+          "id": "G07.A02",
+          "description": "Game-specific typed versioned content, manual editor, validation, approval and actual playable preview; preview creates no live score or SMS.",
+          "status": "NOT_STARTED",
+          "evidence": []
+        },
+        {
+          "id": "G07.A03",
+          "description": "Server-authoritative validator and score formula match all specified boundary fixtures; eligible and guest behavior, immutable answer keys, abuse protection; no generic LLM scoring.",
+          "status": "NOT_STARTED",
+          "evidence": []
+        },
+        {
+          "id": "G07.A04",
+          "description": "Game completes end-to-end and correctly updates per-game and combined leaderboard, without changing other games' points; optional profile identity preference persists; no unrelated regressions.",
+          "status": "NOT_STARTED",
+          "evidence": []
+        },
+        {
+          "id": "G07.A05",
+          "description": "Deploy exact game release to staging then production; enable approved pilot content only if church-approved; verify browser flow with approved test context and release record. If no approved real challenge exists, owner must approve one before pilot activation, never seed fictional content as real.",
+          "status": "NOT_STARTED",
+          "evidence": []
+        },
+        {
+          "id": "G07.A06",
+          "description": "Comprehension question flow, stable shuffled IDs and source explanation; 4/5 = 800.",
+          "status": "NOT_STARTED",
+          "evidence": []
+        },
+        {
+          "id": "G07.U01",
+          "description": "Pass applicable fixed \u00a710.2 universal checks and \u00a711 deployment protocol; for discovery/design verify protection, redaction, version and release evidence.",
+          "status": "NOT_STARTED",
+          "evidence": []
+        }
+      ],
+      "deployments": [],
+      "blockers": [],
+      "pilotEnabled": false
+    },
+    {
+      "id": "G08",
+      "weight": 4,
+      "status": "NOT_STARTED",
+      "owner": "MATCH",
+      "criteria": [
+        {
+          "id": "G08.A01",
+          "description": "Approved game-specific visual mechanics, instructions, accessible interaction, wrong/right/hint/finish/replay states and responsive screenshots verified against \u00a77.",
+          "status": "NOT_STARTED",
+          "evidence": []
+        },
+        {
+          "id": "G08.A02",
+          "description": "Game-specific typed versioned content, manual editor, validation, approval and actual playable preview; preview creates no live score or SMS.",
+          "status": "NOT_STARTED",
+          "evidence": []
+        },
+        {
+          "id": "G08.A03",
+          "description": "Server-authoritative validator and score formula match all specified boundary fixtures; eligible and guest behavior, immutable answer keys, abuse protection; no generic LLM scoring.",
+          "status": "NOT_STARTED",
+          "evidence": []
+        },
+        {
+          "id": "G08.A04",
+          "description": "Game completes end-to-end and correctly updates per-game and combined leaderboard, without changing other games' points; optional profile identity preference persists; no unrelated regressions.",
+          "status": "NOT_STARTED",
+          "evidence": []
+        },
+        {
+          "id": "G08.A05",
+          "description": "Deploy exact game release to staging then production; enable approved pilot content only if church-approved; verify browser flow with approved test context and release record. If no approved real challenge exists, owner must approve one before pilot activation, never seed fictional content as real.",
+          "status": "NOT_STARTED",
+          "evidence": []
+        },
+        {
+          "id": "G08.A06",
+          "description": "Pairing board, deselection, mismatches, keyboard equivalent; 3/4 = 750.",
+          "status": "NOT_STARTED",
+          "evidence": []
+        },
+        {
+          "id": "G08.U01",
+          "description": "Pass applicable fixed \u00a710.2 universal checks and \u00a711 deployment protocol; for discovery/design verify protection, redaction, version and release evidence.",
+          "status": "NOT_STARTED",
+          "evidence": []
+        }
+      ],
+      "deployments": [],
+      "blockers": [],
+      "pilotEnabled": false
+    },
+    {
+      "id": "G09",
+      "weight": 4,
+      "status": "NOT_STARTED",
+      "owner": "TIMELINE",
+      "criteria": [
+        {
+          "id": "G09.A01",
+          "description": "Approved game-specific visual mechanics, instructions, accessible interaction, wrong/right/hint/finish/replay states and responsive screenshots verified against \u00a77.",
+          "status": "NOT_STARTED",
+          "evidence": []
+        },
+        {
+          "id": "G09.A02",
+          "description": "Game-specific typed versioned content, manual editor, validation, approval and actual playable preview; preview creates no live score or SMS.",
+          "status": "NOT_STARTED",
+          "evidence": []
+        },
+        {
+          "id": "G09.A03",
+          "description": "Server-authoritative validator and score formula match all specified boundary fixtures; eligible and guest behavior, immutable answer keys, abuse protection; no generic LLM scoring.",
+          "status": "NOT_STARTED",
+          "evidence": []
+        },
+        {
+          "id": "G09.A04",
+          "description": "Game completes end-to-end and correctly updates per-game and combined leaderboard, without changing other games' points; optional profile identity preference persists; no unrelated regressions.",
+          "status": "NOT_STARTED",
+          "evidence": []
+        },
+        {
+          "id": "G09.A05",
+          "description": "Deploy exact game release to staging then production; enable approved pilot content only if church-approved; verify browser flow with approved test context and release record. If no approved real challenge exists, owner must approve one before pilot activation, never seed fictional content as real.",
+          "status": "NOT_STARTED",
+          "evidence": []
+        },
+        {
+          "id": "G09.A06",
+          "description": "Ordered cards and accessible reordering, valid permutations; adjacent swap 833.",
+          "status": "NOT_STARTED",
+          "evidence": []
+        },
+        {
+          "id": "G09.U01",
+          "description": "Pass applicable fixed \u00a710.2 universal checks and \u00a711 deployment protocol; for discovery/design verify protection, redaction, version and release evidence.",
+          "status": "NOT_STARTED",
+          "evidence": []
+        }
+      ],
+      "deployments": [],
+      "blockers": [],
+      "pilotEnabled": false
+    },
+    {
+      "id": "G10",
+      "weight": 4,
+      "status": "NOT_STARTED",
+      "owner": "WORDSEARCH",
+      "criteria": [
+        {
+          "id": "G10.A01",
+          "description": "Approved game-specific visual mechanics, instructions, accessible interaction, wrong/right/hint/finish/replay states and responsive screenshots verified against \u00a77.",
+          "status": "NOT_STARTED",
+          "evidence": []
+        },
+        {
+          "id": "G10.A02",
+          "description": "Game-specific typed versioned content, manual editor, validation, approval and actual playable preview; preview creates no live score or SMS.",
+          "status": "NOT_STARTED",
+          "evidence": []
+        },
+        {
+          "id": "G10.A03",
+          "description": "Server-authoritative validator and score formula match all specified boundary fixtures; eligible and guest behavior, immutable answer keys, abuse protection; no generic LLM scoring.",
+          "status": "NOT_STARTED",
+          "evidence": []
+        },
+        {
+          "id": "G10.A04",
+          "description": "Game completes end-to-end and correctly updates per-game and combined leaderboard, without changing other games' points; optional profile identity preference persists; no unrelated regressions.",
+          "status": "NOT_STARTED",
+          "evidence": []
+        },
+        {
+          "id": "G10.A05",
+          "description": "Deploy exact game release to staging then production; enable approved pilot content only if church-approved; verify browser flow with approved test context and release record. If no approved real challenge exists, owner must approve one before pilot activation, never seed fictional content as real.",
+          "status": "NOT_STARTED",
+          "evidence": []
+        },
+        {
+          "id": "G10.A06",
+          "description": "Deterministic grid, legal directions, duplicates, hints, finite generator; 4/6 = 667.",
+          "status": "NOT_STARTED",
+          "evidence": []
+        },
+        {
+          "id": "G10.U01",
+          "description": "Pass applicable fixed \u00a710.2 universal checks and \u00a711 deployment protocol; for discovery/design verify protection, redaction, version and release evidence.",
+          "status": "NOT_STARTED",
+          "evidence": []
+        }
+      ],
+      "deployments": [],
+      "blockers": [],
+      "pilotEnabled": false
+    },
+    {
+      "id": "G11",
+      "weight": 4,
+      "status": "NOT_STARTED",
+      "owner": "MEMORY",
+      "criteria": [
+        {
+          "id": "G11.A01",
+          "description": "Approved game-specific visual mechanics, instructions, accessible interaction, wrong/right/hint/finish/replay states and responsive screenshots verified against \u00a77.",
+          "status": "NOT_STARTED",
+          "evidence": []
+        },
+        {
+          "id": "G11.A02",
+          "description": "Game-specific typed versioned content, manual editor, validation, approval and actual playable preview; preview creates no live score or SMS.",
+          "status": "NOT_STARTED",
+          "evidence": []
+        },
+        {
+          "id": "G11.A03",
+          "description": "Server-authoritative validator and score formula match all specified boundary fixtures; eligible and guest behavior, immutable answer keys, abuse protection; no generic LLM scoring.",
+          "status": "NOT_STARTED",
+          "evidence": []
+        },
+        {
+          "id": "G11.A04",
+          "description": "Game completes end-to-end and correctly updates per-game and combined leaderboard, without changing other games' points; optional profile identity preference persists; no unrelated regressions.",
+          "status": "NOT_STARTED",
+          "evidence": []
+        },
+        {
+          "id": "G11.A05",
+          "description": "Deploy exact game release to staging then production; enable approved pilot content only if church-approved; verify browser flow with approved test context and release record. If no approved real challenge exists, owner must approve one before pilot activation, never seed fictional content as real.",
+          "status": "NOT_STARTED",
+          "evidence": []
+        },
+        {
+          "id": "G11.A06",
+          "description": "Deck flip/review intervals and separate objective typed ranked recall; 2/3 = 667, self-report earns zero rank credit.",
+          "status": "NOT_STARTED",
+          "evidence": []
+        },
+        {
+          "id": "G11.U01",
+          "description": "Pass applicable fixed \u00a710.2 universal checks and \u00a711 deployment protocol; for discovery/design verify protection, redaction, version and release evidence.",
+          "status": "NOT_STARTED",
+          "evidence": []
+        }
+      ],
+      "deployments": [],
+      "blockers": [],
+      "pilotEnabled": false
+    },
+    {
+      "id": "G12",
+      "weight": 7,
+      "status": "NOT_STARTED",
+      "owner": "CONTENT / ADMIN-UX / DATA.",
+      "criteria": [
+        {
+          "id": "G12.A01",
+          "description": "Journey and weekly package link existing studies, sermon source, daily Scripture, memory verse, games, recap, family guides and configured events without duplicating content; member home shows actual publication schedule.",
+          "status": "NOT_STARTED",
+          "evidence": []
+        },
+        {
+          "id": "G12.A02",
+          "description": "Unified calendar, draft/review/approve/schedule/publish/retire states, version approval invalidation and rescheduling, authorized admin/contributor actions.",
+          "status": "NOT_STARTED",
+          "evidence": []
+        },
+        {
+          "id": "G12.A03",
+          "description": "Tenant-local scheduling/DST, idempotent publishing jobs, delivery safeguards; existing study notification behavior preserved; new sends default off, consolidated digest opt-in verified with sandbox.",
+          "status": "NOT_STARTED",
+          "evidence": []
+        },
+        {
+          "id": "G12.A04",
+          "description": "Editorial approvals and manual creation of all content types, missing content gracefully omitted; no fabricated calendar data.",
+          "status": "NOT_STARTED",
+          "evidence": []
+        },
+        {
+          "id": "G12.A05",
+          "description": "Deploy and verify pilot journeys/calendar; demonstrate no unintended real messages, correct publication and rollback.",
+          "status": "NOT_STARTED",
+          "evidence": []
+        },
+        {
+          "id": "G12.U01",
+          "description": "Pass applicable fixed \u00a710.2 universal checks and \u00a711 deployment protocol; for discovery/design verify protection, redaction, version and release evidence.",
+          "status": "NOT_STARTED",
+          "evidence": []
+        }
+      ],
+      "deployments": [],
+      "blockers": [],
+      "pilotEnabled": false
+    },
+    {
+      "id": "G13",
+      "weight": 7,
+      "status": "NOT_STARTED",
+      "owner": "COWRITER / THEOLOGY / CONTENT.",
+      "criteria": [
+        {
+          "id": "G13.A01",
+          "description": "Existing Co-Writer workflows preserved; runtime capability registry and typed schemas for journey, study, six games, Scripture/memory, family, theology review and scheduling.",
+          "status": "NOT_STARTED",
+          "evidence": []
+        },
+        {
+          "id": "G13.A02",
+          "description": "Generate full weekly package or scoped item, edit/regenerate one item, visible progress and actionable failure/retry. All generation is draft; no unauthorized publish.",
+          "status": "NOT_STARTED",
+          "evidence": []
+        },
+        {
+          "id": "G13.A03",
+          "description": "Verify semantic paraphrase/typo handling, ambiguity, follow-ups, unsupported requests, exact target/version, tenant authorization and no silent failures.",
+          "status": "NOT_STARTED",
+          "evidence": []
+        },
+        {
+          "id": "G13.A04",
+          "description": "Deterministic validators and human review, approved translations and source provenance; bounded cost/concurrency; injection and tool permission checks.",
+          "status": "NOT_STARTED",
+          "evidence": []
+        },
+        {
+          "id": "G13.A05",
+          "description": "Deploy pilot Co-Writer features, verify actual authorized generation with bounded test usage and existing workflows; no real notifications or unintended published items.",
+          "status": "NOT_STARTED",
+          "evidence": []
+        },
+        {
+          "id": "G13.U01",
+          "description": "Pass applicable fixed \u00a710.2 universal checks and \u00a711 deployment protocol; for discovery/design verify protection, redaction, version and release evidence.",
+          "status": "NOT_STARTED",
+          "evidence": []
+        }
+      ],
+      "deployments": [],
+      "blockers": [],
+      "pilotEnabled": false
+    },
+    {
+      "id": "G14",
+      "weight": 5,
+      "status": "NOT_STARTED",
+      "owner": "GROWTH / IDENTITY / MEMORY.",
+      "criteria": [
+        {
+          "id": "G14.A01",
+          "description": "Saved studies, history, private reflection and prayer CRUD, memory due/review and personal best; guest vs synced member behavior transparent.",
+          "status": "NOT_STARTED",
+          "evidence": []
+        },
+        {
+          "id": "G14.A02",
+          "description": "Recorded engagement activity and memory practice accurate; no spiritual ranking, no compulsory streaks, no self-report rank points.",
+          "status": "NOT_STARTED",
+          "evidence": []
+        },
+        {
+          "id": "G14.A03",
+          "description": "Privacy controls, authorized data access/export/deletion and two-tenant tests; admin cannot read private journals or prayer lists by default.",
+          "status": "NOT_STARTED",
+          "evidence": []
+        },
+        {
+          "id": "G14.A04",
+          "description": "Approved visual fidelity and deployment; verify pilot account and guest behavior, existing study regression.",
+          "status": "NOT_STARTED",
+          "evidence": []
+        },
+        {
+          "id": "G14.U01",
+          "description": "Pass applicable fixed \u00a710.2 universal checks and \u00a711 deployment protocol; for discovery/design verify protection, redaction, version and release evidence.",
+          "status": "NOT_STARTED",
+          "evidence": []
+        }
+      ],
+      "deployments": [],
+      "blockers": [],
+      "pilotEnabled": false
+    },
+    {
+      "id": "G15",
+      "weight": 5,
+      "status": "NOT_STARTED",
+      "owner": "COMMUNITY / ADMIN-UX / SECURITY.",
+      "criteria": [
+        {
+          "id": "G15.A01",
+          "description": "Church prayer, answered prayer, testimony, encouragement and weekly discussions; visible audience and moderation/reporting flow.",
+          "status": "NOT_STARTED",
+          "evidence": []
+        },
+        {
+          "id": "G15.A02",
+          "description": "Group access and private pastoral questions restricted to designated recipients; permission and retention policy approved, no public default.",
+          "status": "NOT_STARTED",
+          "evidence": []
+        },
+        {
+          "id": "G15.A03",
+          "description": "Report, approve/hide/remove, rate limiting, audit, revocation and cross-tenant/group tests; no private data in analytics.",
+          "status": "NOT_STARTED",
+          "evidence": []
+        },
+        {
+          "id": "G15.A04",
+          "description": "Deploy approved pilot community and moderation, verify test content only and privacy; block activation if consent/retention unresolved.",
+          "status": "NOT_STARTED",
+          "evidence": []
+        },
+        {
+          "id": "G15.U01",
+          "description": "Pass applicable fixed \u00a710.2 universal checks and \u00a711 deployment protocol; for discovery/design verify protection, redaction, version and release evidence.",
+          "status": "NOT_STARTED",
+          "evidence": []
+        }
+      ],
+      "deployments": [],
+      "blockers": [],
+      "pilotEnabled": false
+    },
+    {
+      "id": "G16",
+      "weight": 5,
+      "status": "NOT_STARTED",
+      "owner": "DATA / QA / SECURITY.",
+      "criteria": [
+        {
+          "id": "G16.A01",
+          "description": "Versioned event definitions, idempotent recording, tenant/timezone semantics and qualifying Scripture actions; games/visits separated.",
+          "status": "NOT_STARTED",
+          "evidence": []
+        },
+        {
+          "id": "G16.A02",
+          "description": "Admin dashboard actual counts, explicit denominators, periods, aggregate suppression, anonymous device vs verified participant distinctions.",
+          "status": "NOT_STARTED",
+          "evidence": []
+        },
+        {
+          "id": "G16.A03",
+          "description": "Deterministic fixture counts, duplicate/retry/period boundary and tenant isolation tests; no private notes or prompts; no fabricated metrics.",
+          "status": "NOT_STARTED",
+          "evidence": []
+        },
+        {
+          "id": "G16.A04",
+          "description": "Deploy approved pilot analytics and verify live reporting honestly reflects available data, no unintended third-party collection.",
+          "status": "NOT_STARTED",
+          "evidence": []
+        },
+        {
+          "id": "G16.U01",
+          "description": "Pass applicable fixed \u00a710.2 universal checks and \u00a711 deployment protocol; for discovery/design verify protection, redaction, version and release evidence.",
+          "status": "NOT_STARTED",
+          "evidence": []
+        }
+      ],
+      "deployments": [],
+      "blockers": [],
+      "pilotEnabled": false
+    },
+    {
+      "id": "G17",
+      "weight": 6,
+      "status": "NOT_STARTED",
+      "owner": "MEMBER-AI / THEOLOGY / ORCH / QA / RELEASE.",
+      "criteria": [
+        {
+          "id": "G17.A01",
+          "description": "Member study/sermon exploration, related Scripture, family helper, weekly recap, guided memory and approved audio overview; source citations, no unsupported claims, permission/privacy/cost controls. Any unresolved required resource decision blocks applicable acceptance, not silently removed.",
+          "status": "NOT_STARTED",
+          "evidence": []
+        },
+        {
+          "id": "G17.A02",
+          "description": "One integrated end-to-end regression: guest study read/listen; admin branding; contributor creates/approves/schedules; eligible member profile choices; six games and rankings; growth/community; analytics; Co-Writer; member AI; tenant isolation and feature flags. Use targeted suites from prior gates plus this cross-module smoke, not full repeated implementation investigations.",
+          "status": "NOT_STARTED",
+          "evidence": []
+        },
+        {
+          "id": "G17.A03",
+          "description": "Compare final desktop/mobile screenshots against approved designs, verify real game interactions and admin editors; resolve any material visual drift and accessibility regressions.",
+          "status": "NOT_STARTED",
+          "evidence": []
+        },
+        {
+          "id": "G17.A04",
+          "description": "Production deployment verified, pilot activation status documented, rollback/runbook/monitoring/support docs and feature inventory complete. Wider tenant rollout requires explicit owner approval; pilot completion does not falsely imply all churches activated.",
+          "status": "NOT_STARTED",
+          "evidence": []
+        },
+        {
+          "id": "G17.A05",
+          "description": "All mandatory gates COMPLETE; 100% verified and deployed completion, no hidden deferred scope; final owner handoff includes version, deployment links, known approved limitations, test evidence, resource changes, recurring cost changes, data changes and operational instructions.",
+          "status": "NOT_STARTED",
+          "evidence": []
+        },
+        {
+          "id": "G17.U01",
+          "description": "Pass applicable fixed \u00a710.2 universal checks and \u00a711 deployment protocol; for discovery/design verify protection, redaction, version and release evidence.",
+          "status": "NOT_STARTED",
+          "evidence": []
+        }
+      ],
+      "deployments": [],
+      "blockers": [],
+      "pilotEnabled": false
+    }
+  ],
+  "nextAction": "Resume G05 from the verified G04 source using gates/G05/RESUME-r1.md. Resolve the D004 and D006 owner policies before dependent ranked activation.",
+  "sourceSnapshotCommit": "5a4a33f",
+  "candidateVersion": "G04 v2-g04-reader-fix-1201 verified and active",
+  "tests": {
+    "focused": "3 passed",
+    "contracts": "passed",
+    "typecheck": "passed frontend/backend",
+    "lint": "passed full root command",
+    "build": "passed frontend/backend",
+    "linuxImages": "both built and deployed; backend authorization artifact smoke passed",
+    "previewBrowserFixture": "PASS authorized fixture, cookie forwarding, no-store/noindex, 1440/390 no overflow, logout isolation",
+    "productionBrowserSmoke": "PASS signed-out page/API protection, existing home/church/reader200, auth flags unchanged",
+    "notRun": [
+      "hosted CI",
+      "full application integration/e2e suites (targeted unchanged baseline reused)",
+      "manual screen-reader/physical iOS/touch-device review",
+      "owner G01.1 design approval and authenticated gallery review (G00 report access previously verified)"
+    ],
+    "ownerProductionAccess": "PASS explicit owner confirmed deployed report loads after sign-in",
+    "g01ArtifactInteractions": "PASS14 cross-module cases; six scores500/800/750/833/667/667; six edited playable previews; actual Linux frontend artifact",
+    "g01Accessibility": "PASS axe WCAG A/AA11 reviewed screens, zero reported violations after focused contrast repair; keyboard,320\u20131920 and200% text scale",
+    "g01Security": "PASS independent source review, strict local-voice guards, unchanged immutable-identity/MFA boundary; no live domain/provider mutations",
+    "g01Production": "PASS exact digest revisions Healthy/latestReady/100%; readiness200; guest API401/page contains no gallery; no-store/noindex; old home/church/reader200; auth flags unchanged",
+    "G01.2": "PASS10 behavior cases,6 scores,6 edited previews,219-state fit plus targeted6 final states; source/privacy/voice, axe contrast repair, preflight and verified protected release (gates/G01/refinement/RELEASE.md).",
+    "G02 candidate": "PASS composed baseline and r3 exact artifact staging; D010 approved and production promotion verified in gates/G02/r3/PRODUCTION-RELEASE.md.",
+    "G01 rollback": "PASS both original G01.1 digests restored; Healthy/latestReady/100%; readiness200/expected runtime hash; grant1 unchanged; production auth/public-reader smoke; targeted3 tests and root typecheck.",
+    "G02 revision3 preflight": "PASS root lint/contracts/typecheck and both production Docker builds; unchanged reviewed dependencies reuse prior baselines",
+    "G02 revision3 isolated candidate": "6/6 exact-stack smoke PASS;49/49 database checksums and old-state preservation PASS; originalG01.1 API recovery PASS; populated reader detail relies on unchanged existing baseline; gates/G02/r3/RELEASE-HANDOFF.md",
+    "G02 revision3 source security": "PASS14/14 reviewed hashes unchanged and exactapproved mobilepreview; r3/SECURITY.md",
+    "G02 production release": "PASS actual Healthy/latestReady/100% both revisions;49/49hashes;current/enforced;sameapprovedCSS,lockedpreview,publicexistingreader; allnewfeaturesOFF; environment/worker/grant/templateunchanged",
+    "G03 focused source checks": "PASS integratedtypecheck; sixuniqueunitcasescovered; eightuniquePostgreSQL/runtimecasescovered withnamedfocusedrepairs; seeG03/TEST-EVIDENCE.md",
+    "G03 independent security": "PASS independent final source61ec65e; queued replay/brandActivation/integrity findings closed. Source review only; execution attributed separately.",
+    "G03 browser": "PASS fullactualadmin/contributor/memberguest workflow21.4sec; bothlayouts/fonts, restore/newreview, preservedreader/audioUI(no mediaGET),320/390/768/1440+200%reflow",
+    "G03 productionbuilds": "PASS originalG03backendtag2/frontendtag5 builds/release. Maintenance sourcebf8380a canonicalizedScripture/alignedworker; current exactartifact/deploymentproof in incidents/cowriter-20261129.",
+    "G03 mobile final review": "PASS VQ05 44px checkbox and VQ06 repair2: actual processed logo, Save bottom747.75 and Change logo44px at320/390x844/900; all upload/remove controls retained and reachable. Independent Chrome screenshots inspected; gates/G03/VISUAL-REVIEW-r1.md.",
+    "G03 exact artifact staging": "PASS canonical049->050 preserved every original table state;50hashes,7forcedRLS, oldG02recovery, role/tenant guards, exacttag2/tag5 health; ORCH rehashed34sourceinputs zero mismatches. stage/CANDIDATE.json.",
+    "G03 supplemental viewports": "PASS actual1280x800/1920x1080 public and editablebuilder captures independently inspected; Save bottom766.78 both; nohorizontaloverflow, samplekeyboardfocus3px/targets44. Initialstale1280disabledSave extension documented; requiredStartnewdraft visible.",
+    "G03 production attempt1": "050 normalmigrationPASS;50hashes/7forcedRLS/no publications. Both exactapp revisionsHealthy/latestReady/100%. Initialsmoke failedRQ01 extraAPIrobotsassertion; controllingbaselineHTMLnoindex/API401 unchanged. Recoveryinitiated underORCH instruction; not a verifiedfinalrelease.",
+    "G03 production release": "PASS r2 exactimages Healthy/latestReady/100% both;50hashes/7forcedRLS; readinesscurrent/enforced; protectedHTMLno-store/noindex/API401/no-store, existingmarketing/church/reader200/audioSSRonly; canonicalpilotunpublished/futurefalse; no real admin publication.",
+    "G03 release preservation": "PASS originalG03r2preservation. Subsequent reviewedmaintenanceupdatesAPI/workerimagesonly; fullremainingconfiguration/frontend/job/grants/currentv2 fingerprints preserved. Current incident/release/production-verification.json.",
+    "G03 owner sign-in followup": "PASS owner confirms fresh sign-in succeeded. Existing identity mismatch diagnosis preserved; no auth changes or role changes.",
+    "G03 owner publication": "Owner reports actual save/review/publication. Read-only runtime at23:52:27Z verifies head1 + matching snapshot1, pure snapshot integrityPASS, strict pilot/globaltrue, but published configuration homepage=false. No private sessions/actors queried; actual publication succeeded with visibility off.",
+    "G03 pilot activation": "PASS actual publicenabledv2/config2, canonicaltheme94e99470..., title/name/logo/footer,1440/390/320 nooverflow andcanonicalreader200/audioSSRonly; independentG03PILOT-ACTIVATION-VERIFICATION-r2.md. EarlierOffpublication evidence preserved, notoverwritten.",
+    "G04 translation confirmation": "Owner approved KJV 1769 verse redistribution in reference panes and share cards for all churches using the application. Feature activation remains pilot-scoped.",
+    "CoWriter incident source": "PASS exact production error and newline-only asset mismatch established;3 actualcopierregressions+2 resolver/source tests+1 comprehensive PGworkflow case; backendbuild/50packagedhashes/toolinglint+independentsourceSECURITY. Exactimagestage/production pending.",
+    "CoWriter incident stage": "PASS exactbackend2a428 onfreshloopbackDB canonical001-050;152sourcehashes independentlymatched; purepackagedresolver/workflowpreparePASS. ActualChromePDFextract/POST200/three-dayfixtureplan/reload/3privateunapprovedunpublisheddrafts andfreshsame-runreopenPASS;QA-HANDOFF.md. Twoharnessfixturecorrections preserved; no appsourcechanges.",
+    "CoWriter API production": "PASS exactacceptedregistrybff54436/APIrevisioncw-kjv-fix-1129 Healthy/latestReady/100; immutableartifactKJVhash/purepreparePASSoffline, productionpublicDTO/theme/auth/protection/readersunchanged. DirectproductionNodeexecNOTRUN dueAzureWebSocket404beforecode; no falseactual-runtimeclaim.",
+    "CoWriter worker compatibility": "PASS exactoldworker48assetimageschema rejectsvalidnullableoutput, acceptedcandidateaccepts;4strictwire/source/date/AzuremockregressionsPASS. Independent76old/83candidatecompiledhashreview+workerentrypoint/provider/jobclaimingpreservation; separateexplicitworkerGO andactualproductionhealth verified.",
+    "CoWriter incident production": "PASS APIcw-kjv-fix-1129 and workercw-compat-fix-1129 exactsameacceptedbff54436, actualhealthy/latestReady/API100%/workeronly1,0technicalcrashmarkers; allruntimeconfiguration/roles/grant/frontend/job/snapshotv2 unchanged. No directNodeexec afterrollout (Azureconsole404); immutableimage/nooverridingmountproof+artifactfunctionsPASS. No paidtestproviders or livecontentwrites; ownerretryNOTOBSERVED.",
+    "CoWriter actual owner retry": "Owner reportsplanningPASS withcorrect3dates butcomplete-dayHTTP400; incident reopened. Fixture results are not live-provider proof. R3 bounded actual provider schema validation planned, no owner notes or production records used.",
+    "CoWriter R3 provider": "Actualexistingprovider probe1HTTP400 invalid_json_schema/oneOf notpermitted atcontent.distribution.anyOf[0]; probe2correctedrequestHTTP200 intentionallyincomplete at32outputtoken cap,1423input+32output usage. Exactly2syntheticcalls,storefalse,no churchdata/DBwrites. Final source emits same accepted schema/input/instructions; no extra provider calls.",
+    "CoWriter R3 preflight": "PASS7unitcases,backendtypecheck/targetedlint,1comprehensivePGworkflow,independentSECURITYr3 afterobjectguardrepair1, finalimage944tag2 exact50canonicalmigrations/KJV/cachedschemaadapter,153frozenhashes matched, actualChrome strictfixturePDF/3privatedraft/reloadPASS. Productionpromotion inprogress, no success precredited.",
+    "CoWriter R3 production": "PASS exact5b4a274b image on API+workercwschema-fix-1130 Healthy/latestReady/API100/workeronly1; fullsettings/headv2/theme/frontend/job/grant preserved. Liveprovider validation2calls vsdeploymentSmoke0. DirectNodeexec NOTRUN Azure404; immutableartifactproofPASS. Actual owner retry pending.",
+    "CoWriter R3 actual owner retry": "PASS owner confirmed successful retry in the preserved conversation. G03.U01 is verified.",
+    "G04 staged implementation": "PASS 18 targeted front-end checks, focused PostgreSQL experience and audio handler, root contracts/typecheck/lint, exact Linux artifacts and final mobile/accessibility focused browser corrections. Offline PCM fixture replay verified. No live synthesis, migrations or provider config changes.",
+    "G04 production deployment": "PASS exact Azure API and frontend revisions Healthy/latestReady with 100 percent traffic. Worker, migration job and configuration preserved. Homepage v2 and auth/protected preview unchanged, canonical reader 200, enhanced reader 404 before activation. Zero production media requests.",
+    "G04 final pilot activation and correction": "PASS live v3, desktop right rail below audio, single-column mobile, Psalm 23 (six verses) and John 15:11 (one verse). Narrow KJV and Co-Writer unit regressions, real PostgreSQL authorization and focused Chrome keyboard review passed. Both app revisions Healthy/100 percent. Published study and homepage unchanged during repair."
+  },
+  "candidateSourceCommit": "72ba57fa23947e96ef7112627778eb093539dca3",
+  "latestDesignDecision": {
+    "version": "G01.1 with mobile repair",
+    "status": "APPROVED",
+    "evidence": "design/APPROVAL-G01.1-MOBILE.md",
+    "rejectedVersion": "G01.2"
+  },
+  "rolloutHold": false,
+  "mobileGameRepair": {
+    "version": "G01.1 mobile responsive repair",
+    "status": "DEPLOYED_VERIFIED",
+    "sourceCommit": "3d09d185f18201cef8b0f7f0021b0daa3b0249e3",
+    "releaseBase": "b272c0ca4b357ce4db4753b668e7a26544e83600",
+    "scope": "Seven preview CSS files only; no gameplay, authorization or member application changes",
+    "image": "rootedtogethercr-dudpd0aebzeqewa2.azurecr.io/rooted-frontend@sha256:1f2eb85ab9a2216fe16c9c85eee18af68b606232d01ea901b8cb7f508b4b2722",
+    "evidence": "gates/G01/mobile-review/RELEASE.md",
+    "revision": "rooted-frontend-centralus--g011-mobile-1127"
+  },
+  "stagingEquivalentDecision": {
+    "id": "D010",
+    "status": "APPROVED",
+    "proposal": "gates/G02/r3/STAGING-EQUIVALENT-PROPOSAL.md",
+    "candidate": "gates/G02/r3/CANDIDATE.json",
+    "url": "http://127.0.0.1:3322",
+    "newAzureResourceCost": 0,
+    "questionIssued": true,
+    "ownerResponse": "Yes, you can",
+    "evidence": "gates/G02/r3/STAGING-APPROVAL.md"
+  },
+  "foundationProduction": {
+    "status": "COMPLETE",
+    "migrationCount": 49,
+    "version": "v2-g02-foundation-20261127-3",
+    "apiRevision": "rooted-api--g02-foundation-1128",
+    "frontendRevision": "rooted-frontend-centralus--g02-foundation-1128",
+    "newModules": "OFF",
+    "evidence": "gates/G02/r3/PRODUCTION-RELEASE.md"
+  },
+  "homepageProduction": {
+    "status": "COMPLETE",
+    "sourceCommit": "61ec65e9059bc106cb257ab31db0b71968477846",
+    "migrationCount": 50,
+    "apiRevision": "rooted-api--cwschema-fix-1130",
+    "frontendRevision": "rooted-frontend-centralus--g03-homepage-r2-1128",
+    "pilotPublication": "PASS actual integrity-verified enabled publication/configurationv2; desktop/mobile/canonicalreader checked anonymously after owner publication",
+    "evidence": "gates/G03/PRODUCTION-RELEASE.md",
+    "reviewInstructions": "gates/G03/PILOT-ADMIN-REVIEW.md",
+    "workerRevision": "rooted-worker--cwschema-fix-1130",
+    "lastMaintenanceSourceCommit": "1f5fa13733bb7036a0e45c4076e9fefbcc0ed3a7",
+    "activationEvidence": "gates/G03/PILOT-ACTIVATION-VERIFICATION-r2.md"
+  },
+  "activeIncident": {
+    "id": "cowriter-20261129",
+    "status": "RESOLVED_OWNER_VERIFIED",
+    "priority": "Owner requested repair before phase gates",
+    "branch": "fix/cowriter-upload-20261129",
+    "worktree": "C:/Users/tyler/Documents/Rooted_App_cowriter_fix_20261129",
+    "sourceCommit": "1f5fa13733bb7036a0e45c4076e9fefbcc0ed3a7",
+    "cause": "Earlier KJV packaging and worker compatibility repaired; actual full-dayHTTP400 specifically reproduced from unsupported nested oneOf response schema. Corrected request accepted by real provider.",
+    "evidence": "incidents/cowriter-20261129/RELEASE-HANDOFF-r3.md",
+    "additionalFinding": "Old worker nullable-response incompatibility was reproduced and resolved by separately reviewed same-artifact worker alignment; strict validation preserved.",
+    "actualOwnerRetry": "PASS owner confirms existing Co-Writer retry succeeded after R3.",
+    "resolution": "Canonical KJV packaging, worker compatibility and the unsupported full-day response schema were repaired. Exact R3 deployment, provider schema acceptance and the isolated three-private-draft workflow are verified. The existing owner run awaits confirmation."
+  },
+  "productionTransition": "G04 is active and verified for Victory Baptist configuration/publication v3. Both repaired images are Healthy/latestReady at 100 percent traffic. See gates/G04/reader-repair/RELEASE.md."
+}

@@ -8,6 +8,14 @@ const foreign='33333333-3333-4333-8333-333333333333';
 const scope:ManagerScope={selectedStudyId:study,seriesId:null,allowedStudyIds:[study],allowedSourceIds:[source],allowedDates:['2026-11-18'],explicitPublishIntent:false};
 const task=(id:string,action:string,dependsOn:string[]=[],targetId:string|null=null)=>({id,action,dependsOn,targetId,date:null});
 
+test('failed optional work cancels only its blocked dependents and preserves independent work',()=>{
+ const plan=validateManagerPlan({intent:'add_visual',desiredEndState:'Image and study checks',assumptions:[],tasks:[task('image','generate_image',[],study),task('attach','attach_image',['image'],study),task('ready','check_readiness',[],study)]},scope);
+ const result=synthesizeManagerLedger(plan,{rounds:1,stalls:0,completed:[],failed:[{taskId:'image',code:'image_queue_unavailable'}]});
+ assert.deepEqual(result.canceled,['attach']);assert.deepEqual(result.pending,['ready']);assert.equal(result.failed.includes('image'),true);
+ const done=synthesizeManagerLedger(plan,{rounds:1,stalls:0,completed:['ready'],failed:[{taskId:'image',code:'image_queue_unavailable'}]});
+ assert.equal(done.status,'partially_completed');assert.deepEqual(done.pending,[]);
+});
+
 test('manager plan selects narrow or broad specialists without granting authority',()=>{
   const simple=simpleManagerFallback('Show study readiness',scope);
   assert.deepEqual(simple?.tasks.map(item=>item.action),['check_readiness']);

@@ -1,0 +1,25 @@
+import {chromium} from '@playwright/test';
+import assert from 'node:assert/strict';
+import {writeFile,mkdir} from 'node:fs/promises';
+const out='docs/member-experience-v2/gates/G01/mobile-review';await mkdir(out,{recursive:true});
+const browser=await chromium.launch({headless:true,executablePath:'C:/Program Files/Google/Chrome/Application/chrome.exe'});
+const context=await browser.newContext({viewport:{width:1440,height:900},reducedMotion:'reduce'});await context.addCookies([{name:'gather_session',value:'g01-local-qa',url:'http://127.0.0.1:3312'}]);
+let mode=""; const page=await context.newPage();page.setDefaultTimeout(8000);const results=[];const pageErrors=[];page.on('pageerror',e=>pageErrors.push(e.message));
+const tab=n=>page.getByRole('navigation',{name:'Design gallery sections'}).getByRole('button',{name:n,exact:true});
+const games=['Complete the Verse','Bible Knowledge','Scripture Match','Biblical Timeline','Word Search','Memory Cards'];
+async function choose(i){await tab('Bible Games').click();await page.getByRole('button',{name:games[i],exact:true}).last().click();}
+async function shot(name){await page.screenshot({path:`${out}/${mode}-${name}.png`,fullPage:true,timeout:30000,animations:"disabled"});}
+async function check(name,fn){if(process.env.CHECK_FILTER&&!process.env.CHECK_FILTER.split(',').includes(name))return;try{await fn();results.push({mode,name,status:'PASS'});}catch(e){results.push({mode,name,status:'FAIL',error:String(e.message).slice(0,1100)});try{await shot(`FAILED-${name}`);}catch(captureError){results.push({name:'capture-'+name,status:'FAIL',error:String(captureError.message).slice(0,500)});}}finally{await writeFile(`${out}/editor-results.json`,JSON.stringify({results,pageErrors},null,2));}}
+const region=n=>page.locator(`section[aria-label="${n}"]`);
+
+try{for(const [modeName,button] of [['editor390','Mobile'],['editor320','320px']]){mode=modeName;await page.goto('http://127.0.0.1:3312/admin/design-preview');await tab('Home').waitFor();await page.getByRole('button',{name:button,exact:true}).click(); await check('all-editors-actual-updated-previews',async()=>{await tab('Church admin').click();await page.getByRole('button',{name:'Bible Games Studio',exact:true}).click();
+  await page.getByLabel('Distractors (comma separated)').fill('stone, shelter');await page.getByRole('button',{name:'Apply & restart preview',exact:true}).click();await page.getByRole('button',{name:/Begin reflection/}).click();assert.equal(await page.getByRole('button',{name:/^shelter/}).count(),1);await shot('editor-1-verse');
+  await page.getByRole('button',{name:'Bible Knowledge',exact:true}).click();await page.getByLabel('Question stem').fill('Edited knowledge fixture: where is your treasure?');await page.getByRole('navigation',{name:'Question editor list'}).getByRole('button',{name:/^02/}).click();await page.getByLabel(/A human reviewer has checked/).check();await page.getByRole('button',{name:'Validate & load playable preview',exact:true}).click();await page.getByRole('button',{name:/Begin the study/}).click();assert.equal(await page.getByRole('heading',{name:'Edited knowledge fixture: where is your treasure?',exact:true}).count(),1);await shot('editor-2-knowledge');
+  await page.getByRole('button',{name:'Scripture Match',exact:true}).click();await page.getByLabel('Meaning / right item',{exact:true}).first().fill('Edited shepherd meaning');await page.getByRole('button',{name:/Apply & play preview/}).click();assert.equal(await page.getByRole('button',{name:'Edited shepherd meaning',exact:true}).count(),1);await shot('editor-3-match');
+  await page.getByRole('button',{name:'Biblical Timeline',exact:true}).click();await page.getByLabel('Event title',{exact:true}).first().fill('Creation Â· edited label');await page.getByRole('button',{name:/Apply & play fresh preview/}).click();assert.equal(await page.getByRole('heading',{name:'Creation Â· edited label',exact:true}).count(),1);await shot('editor-4-timeline');
+  await page.getByRole('button',{name:'Word Search',exact:true}).click();await page.getByLabel('Word',{exact:true}).first().fill('MERCY');await page.getByRole('button',{name:'Generate playable preview',exact:true}).click();assert.equal(await page.getByText('MERCY',{exact:true}).count(),1);await shot('editor-5-wordsearch');
+  await page.getByRole('button',{name:'Memory Cards',exact:true}).click();await page.getByLabel('Recall prompt',{exact:true}).first().fill('Recall the supplied full verse.');await page.getByLabel(/I checked sources and permission/).check();await page.getByRole('button',{name:'Apply deck & restart playable preview',exact:true}).click();await page.getByRole('button',{name:'Start recall assessment',exact:true}).click();assert.equal(await page.getByText('Recall the supplied full verse.',{exact:true}).count(),1);await shot('editor-6-memory');
+ });
+}
+console.log(JSON.stringify({results,pageErrors},null,2));if(results.some(r=>r.status==='FAIL')||pageErrors.length)process.exitCode=1;
+}finally{await browser.close();}

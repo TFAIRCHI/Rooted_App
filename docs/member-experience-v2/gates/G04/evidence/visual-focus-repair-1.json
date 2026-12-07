@@ -1,0 +1,297 @@
+{
+  "baseURL": "http://127.0.0.1:3335",
+  "chromium": "158.0.8127.37",
+  "imagePair": "{\"backend\":{\"tag\":\"rooted-backend:v2-g04-study-20261130-1\",\"imageId\":\"sha256:7aa316eeb52a65c5d69e7dbd8f67ce148cac865e7d4d7bd40d564d4cabc474ba\"},\"frontend\":{\"tag\":\"rooted-frontend:v2-g04-study-20261130-2\",\"imageId\":\"sha256:37ecb562d2a966756b5597a1ab420b5560a332328f244a1a9b9b868d706bd67d\"}}",
+  "checks": [
+    {
+      "name": "reading-save-reload-resume-keyboard",
+      "status": "FAIL",
+      "detail": "Expected values to be strictly equal:\n+ actual - expected\n\n+ 'scripture'\n- 'reflection'\n"
+    },
+    {
+      "name": "reader-and-archive-200-percent-text",
+      "status": "PASS"
+    },
+    {
+      "name": "denied-guest-and-foreign",
+      "status": "PASS",
+      "detail": {
+        "unauthenticated": 401,
+        "foreignExperience": 404,
+        "foreignCanonicalHttp": 200,
+        "foreignCanonicalRendered": "404 page with no study content"
+      }
+    },
+    {
+      "name": "enlarged-keyboard-focus",
+      "status": "PASS",
+      "detail": {
+        "top": 378.734375,
+        "bottom": 481.921875,
+        "toolbarBottom": -280.453125,
+        "position": "static"
+      }
+    },
+    {
+      "name": "canonical-tablet",
+      "status": "PASS"
+    }
+  ],
+  "measurements": [
+    {
+      "name": "reader-text200-320",
+      "width": 320,
+      "height": 844,
+      "scrollWidth": 320,
+      "outside": [],
+      "toolbarPosition": "static",
+      "articleTop": 1923.546875,
+      "toolbarHeight": 637.890625,
+      "targets": [
+        {
+          "label": "Play audio",
+          "width": 162,
+          "height": 48
+        },
+        {
+          "label": "Back 15s",
+          "width": 140,
+          "height": 48
+        },
+        {
+          "label": "Narration speed",
+          "width": 120,
+          "height": 50
+        },
+        {
+          "label": "Audio position",
+          "width": 118,
+          "height": 24
+        },
+        {
+          "label": "Save my place",
+          "width": 217,
+          "height": 48
+        },
+        {
+          "label": "Resume reading",
+          "width": 241,
+          "height": 48
+        },
+        {
+          "label": "John 6:68 · Primary passage",
+          "width": 254,
+          "height": 103
+        },
+        {
+          "label": "Share a verse card",
+          "width": 254,
+          "height": 103
+        }
+      ]
+    },
+    {
+      "name": "archive-text200-320",
+      "width": 320,
+      "height": 844,
+      "scrollWidth": 320,
+      "outside": [],
+      "toolbarPosition": null,
+      "targets": []
+    },
+    {
+      "name": "reader-text200-390",
+      "width": 390,
+      "height": 844,
+      "scrollWidth": 390,
+      "outside": [],
+      "toolbarPosition": "static",
+      "articleTop": 1435.125,
+      "toolbarHeight": 473.921875,
+      "targets": [
+        {
+          "label": "Play audio",
+          "width": 162,
+          "height": 48
+        },
+        {
+          "label": "Back 15s",
+          "width": 140,
+          "height": 48
+        },
+        {
+          "label": "Narration speed",
+          "width": 120,
+          "height": 50
+        },
+        {
+          "label": "Audio position",
+          "width": 188,
+          "height": 24
+        },
+        {
+          "label": "Save my place",
+          "width": 217,
+          "height": 48
+        },
+        {
+          "label": "Resume reading",
+          "width": 241,
+          "height": 48
+        },
+        {
+          "label": "John 6:68 · Primary passage",
+          "width": 324,
+          "height": 103
+        },
+        {
+          "label": "Share a verse card",
+          "width": 324,
+          "height": 62
+        }
+      ]
+    },
+    {
+      "name": "archive-text200-390",
+      "width": 390,
+      "height": 844,
+      "scrollWidth": 390,
+      "outside": [],
+      "toolbarPosition": null,
+      "targets": []
+    },
+    {
+      "name": "reader-text200-1440",
+      "width": 1440,
+      "height": 844,
+      "scrollWidth": 1440,
+      "outside": [],
+      "toolbarPosition": "sticky",
+      "articleTop": 1165.84375,
+      "toolbarHeight": 557.296875,
+      "targets": [
+        {
+          "label": "Play audio",
+          "width": 162,
+          "height": 48
+        },
+        {
+          "label": "Back 15s",
+          "width": 140,
+          "height": 50
+        },
+        {
+          "label": "Narration speed",
+          "width": 120,
+          "height": 50
+        },
+        {
+          "label": "Audio position",
+          "width": 140,
+          "height": 24
+        },
+        {
+          "label": "Save my place",
+          "width": 217,
+          "height": 48
+        },
+        {
+          "label": "Resume reading",
+          "width": 241,
+          "height": 48
+        },
+        {
+          "label": "John 6:68 · Primary passage",
+          "width": 664,
+          "height": 62
+        },
+        {
+          "label": "Share a verse card",
+          "width": 664,
+          "height": 62
+        }
+      ]
+    },
+    {
+      "name": "archive-text200-1440",
+      "width": 1440,
+      "height": 844,
+      "scrollWidth": 1440,
+      "outside": [],
+      "toolbarPosition": null,
+      "targets": []
+    },
+    {
+      "name": "keyboard-focus-text200-320",
+      "top": 378.734375,
+      "bottom": 481.921875,
+      "toolbarBottom": -280.453125,
+      "position": "static"
+    },
+    {
+      "name": "reader-768x1024",
+      "width": 768,
+      "height": 1024,
+      "scrollWidth": 768,
+      "outside": [],
+      "toolbarPosition": "sticky",
+      "articleTop": 439.09375,
+      "toolbarHeight": 265.78125,
+      "targets": [
+        {
+          "label": "Play audio",
+          "width": 92,
+          "height": 44
+        },
+        {
+          "label": "Back 15s",
+          "width": 81,
+          "height": 44
+        },
+        {
+          "label": "Narration speed",
+          "width": 81,
+          "height": 44
+        },
+        {
+          "label": "Audio position",
+          "width": 204,
+          "height": 24
+        },
+        {
+          "label": "Save my place",
+          "width": 120,
+          "height": 44
+        },
+        {
+          "label": "Resume reading",
+          "width": 131,
+          "height": 44
+        },
+        {
+          "label": "John 6:68 · Primary passage",
+          "width": 339,
+          "height": 44
+        },
+        {
+          "label": "Share a verse card",
+          "width": 339,
+          "height": 44
+        }
+      ]
+    },
+    {
+      "name": "archive-768x1024",
+      "width": 768,
+      "height": 1024,
+      "scrollWidth": 768,
+      "outside": [],
+      "toolbarPosition": null,
+      "targets": []
+    }
+  ],
+  "audio": [],
+  "blocked": [],
+  "chromeErrors": [],
+  "status": "FAIL"
+}

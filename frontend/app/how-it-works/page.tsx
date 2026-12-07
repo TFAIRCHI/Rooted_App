@@ -1,4 +1,4 @@
-import { HowItWorks } from "../../components/public/marketing-pages";
+import { HowItWorks } from "../../components/public/platform-tour/page";
 import { marketingPages } from "../../lib/marketing";
 import { publicMetadata } from "../../lib/public-metadata";
 

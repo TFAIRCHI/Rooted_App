@@ -1,0 +1,17 @@
+{
+  "model": "gpt-5.6-luna",
+  "title": "Abiding in Christ for a Difficult Conversation",
+  "references": [
+    "John 15:5"
+  ],
+  "clip": {
+    "candidateId": "21b4eb71-cb5f-473b-b684-0276d7f08f0b",
+    "placement": "before_reflection",
+    "introduction": "The following short teaching reinforces Jesus’ vine-and-branches image and applies dependence on him to difficult conversations.",
+    "rationale": "This clip closely supports the study’s objective, Scripture focus, and practical movement from dependence on Christ to patient listening and truthful speech. Its context is complete, and it fits naturally before the reflection."
+  },
+  "usage": {
+    "inputTokens": 1781,
+    "outputTokens": 906
+  }
+}

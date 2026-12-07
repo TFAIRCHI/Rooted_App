@@ -1,0 +1,177 @@
+.sources {
+  container-type: inline-size;
+  margin-block: 10px;
+  border: 1px solid var(--rt-line, #dce5df);
+  border-radius: 9px;
+  background: var(--rt-white, #fffefb);
+  min-width: 0;
+}
+.sources > summary {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  gap: 8px;
+  padding: 8px 12px;
+  cursor: pointer;
+  color: #245c4c;
+  font-weight: 650;
+}
+.sources > summary::after {
+  content: "＋";
+  margin-inline-start: auto;
+}
+.sources[open] > summary::after { content: "−"; }
+.sources > summary small,
+.sourceHeading small {
+  color: #476363;
+  font-weight: 400;
+}
+.sourceContent,
+.editor {
+  padding: 12px;
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+.sourceContent p,
+.editor p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.sourceForm {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) max-content;
+  align-items: end;
+  gap: 8px;
+}
+.sourceForm > button { justify-self: start; }
+@container (max-width: 390px) {
+  .sourceForm { grid-template-columns: minmax(0, 1fr) max-content; }
+  .sourceForm > label:first-child { grid-column: 1 / -1; }
+}
+.sourceContent label,
+.editor label {
+  display: grid;
+  gap: 5px;
+  margin: 0;
+  font-size: .86rem;
+  font-weight: 600;
+  min-width: 0;
+}
+.sourceContent label > :is(input:not([type="checkbox"]), select, textarea),
+.editor label > :is(input:not([type="checkbox"]), select, textarea) {
+  width: 100%;
+  min-width: 0;
+  font-size: .875rem;
+}
+.sourceContent button,
+.editor button {
+  min-height: 36px;
+  max-width: 100%;
+}
+.sourceList,
+.candidates {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.sourceList > li,
+.candidates > li {
+  display: grid;
+  gap: 8px;
+  border-top: 1px solid var(--rt-line, #dce5df);
+  padding: 12px 0;
+}
+.sourceList > li:last-child,
+.candidates > li:last-child { padding-bottom: 0; }
+.sourceHeading {
+  display: flex;
+  align-items: baseline;
+  gap: 8px 12px;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  overflow-wrap: anywhere;
+}
+.sourceHeading small { display: block; }
+.status {
+  font-size: .75rem;
+  color: #28574b;
+  font-weight: 650;
+}
+.sourceContent label.check,
+.editor label.check {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+  font-weight: 500;
+}
+.check input { width: auto; }
+.actions {
+  display: flex;
+  align-items: end;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.actions .role { width: min(100%, 160px); }
+.sourceContent .findings > summary {
+  cursor: pointer;
+  min-height: 36px;
+  padding-block: 8px;
+  color: #245c4c;
+  font-weight: 650;
+}
+.findings > :not(summary) { margin-block: 8px; }
+.candidates small { color: #476363; }
+.caution {
+  border-inline-start: 3px solid #a76822;
+  padding-inline-start: 8px;
+  color: #68421c;
+}
+.rangeInputs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.editor .rangeInputs input[type="range"] {
+  padding: 0;
+  min-height: 28px;
+  accent-color: #28634c;
+}
+.timeline {
+  position: relative;
+  height: 7px;
+  border-radius: 8px;
+  background: #ccdcd4;
+}
+.timeline span {
+  position: absolute;
+  height: 7px;
+  border-radius: 8px;
+  background: #28634c;
+}
+.editor section {
+  border-top: 1px solid var(--rt-line, #dce5df);
+  padding-top: 10px;
+}
+.editor section h4 { margin: 0 0 5px; }
+.editor :is(p, small, label) { overflow-wrap: anywhere; }
+.editor .attribution { color: #476363; }
+.review {
+  border-top: 1px solid var(--rt-line, #dce5df);
+  padding-block: 6px;
+}
+.review summary {
+  cursor: pointer;
+  min-height: 44px;
+  padding: 4px 2px;
+}
+.review small {
+  display: block;
+  color: #476363;
+  padding-inline-start: 16px;
+}
+.review p { margin: 6px 0; }
+@media (max-width: 480px) {
+  .sourceContent button,
+  .editor button { min-height: 44px; }
+}

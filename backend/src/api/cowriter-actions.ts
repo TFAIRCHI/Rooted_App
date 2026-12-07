@@ -32,7 +32,6 @@ export async function previewCowriterAction(client: PoolClient, member: Membersh
   const from = slot.local_date.toISOString().slice(0, 10);
   demand(from !== action.destinationDate, 422, 'same_date', 'This study is already on the requested date.');
   demand(!(await everPublished(client, churchId, action.slotId)), 409, 'published_study_date_immutable', 'Published studies cannot be moved; create a new study for the destination date.');
-  demand(!(await client.query('SELECT 1 FROM slots WHERE church_id=$1 AND local_date=$2 AND id<>$3 AND deleted_at IS NULL AND withdrawn_at IS NULL', [churchId, action.destinationDate, action.slotId])).rowCount, 409, 'date_conflict', 'Another study already uses that church date.');
   return { kind: action.kind, studyId: action.slotId, from, to: action.destinationDate, contentTitles: content.length, slotEtag: action.slotEtag, consequence: 'Moving the study cancels pending delivery and renews final approval.' };
 }
 

@@ -22,7 +22,7 @@ export function StudyImages({churchId,content,csrf,canEdit,beforeAttach,onAttach
     const [assetList,taskList]=await Promise.all([api<{configured:boolean;items:ImageAsset[]}>(path),api<{items:ImageTask[]}>(path+"/tasks")]);
     setAssets(assetList.data.items);setConfigured(assetList.data.configured);setTasks(taskList.data.items);
   },[path]);
-  useEffect(()=>{let active=true;const refresh=async()=>{try{if(active)await load();}catch{/* Keep editing available if this optional feature is unavailable. */}};void refresh();return()=>{active=false;};},[load]);
+  useEffect(()=>{let active=true;const refresh=async()=>{try{if(active)await load();}catch(failure){if(active)setError(failure instanceof Error?failure.message:"Image status is unavailable. Your study can still be edited.");}};void refresh();return()=>{active=false;};},[load]);
   useEffect(()=>{const timer=setInterval(()=>{if(document.visibilityState==='visible')void load().catch(()=>{});},5000);return()=>clearInterval(timer);},[load]);
   async function submit(){
     setBusy(true);setError("");

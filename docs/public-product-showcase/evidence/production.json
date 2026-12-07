@@ -1,0 +1,23 @@
+{
+  "origin": "https://rooted-together.com",
+  "httpChecks": 42,
+  "navigation": [
+    "Home",
+    "Why Rooted",
+    "How it works",
+    "AI Co-writer",
+    "The Power of 4",
+    "Questions",
+    "Team sign in",
+    "Get started"
+  ],
+  "pillars": 5,
+  "perspectives": 4,
+  "steps": 11,
+  "reducedMotion": true,
+  "compactCapture": true,
+  "marketingApiRequests": 0,
+  "consoleErrors": [],
+  "signedOutStatus": 401,
+  "pilotReaderStatus": 200
+}

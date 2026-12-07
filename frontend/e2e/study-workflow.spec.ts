@@ -5,52 +5,45 @@ test('guided co-writer resumes and creates three fully populated drafts through 
   await page.goto('/api/v1/auth/login?persona=contributor');await page.waitForURL(url=>!url.pathname.startsWith('/api/'));
   await page.goto(`/studies?church=${church}`);
   const workspace=await(await page.request.get(prefix+'/workspace')).json();
-  const launcher=page.getByRole('button',{name:'Plan studies with co-writer'});
-  await expect(page.locator('.cowriter-launcher:visible').first()).toBeVisible();
+  const launcher=page.getByRole('button',{name:'Open Study Co-Writer'});
+  await expect(page.locator('.cowriter-launcher:visible,.workflow-popup:not([hidden])').first()).toBeVisible();
   // A selected day may own the floating launcher; its assistant provides the same church-level entry.
-  if(await launcher.isVisible())await launcher.click();else{await page.getByRole('button',{name:'Open study co-writer'}).click();await page.getByRole('button',{name:'Co-writer menu',exact:true}).click();await page.getByRole('button',{name:'Plan studies · create a multi-day draft set'}).click();}
-  await expect(page.getByRole('dialog',{name:'Study planning co-writer'})).toBeVisible();
+  if(await launcher.isVisible())await launcher.click();
+  await expect(page.getByRole('dialog',{name:'Study Co-Writer'})).toBeVisible();
   await page.getByRole('button',{name:'Expand planning panel'}).click();
   await expect(page.getByLabel('Previous planning conversations')).not.toBeVisible();
   await expect(page.getByLabel('Planning study series')).not.toBeVisible();
-  await expect(page.getByLabel('Message the planning co-writer')).toBeEmpty();
-  await page.getByLabel('Message the planning co-writer').fill('Create three studies for next week from these notes: John 6:68. Trust in Jesus can coexist with honest questions. Take a faithful next step.');
+  await expect(page.getByLabel('Message the Study Co-Writer')).toBeEmpty();
+  await page.getByLabel('Message the Study Co-Writer').fill('Help me plan next week’s studies one day at a time.');
   const chatResponse=page.waitForResponse(response=>response.url().endsWith('/study-workflows/chat')&&response.request().method()==='POST');
   await page.getByRole('button',{name:'Send planning message'}).click();const submitted=await chatResponse;expect(submitted.status(),await submitted.text()).toBe(200);const initial=await submitted.json();
   await expect(page.getByRole('log',{name:'Planning conversation history'})).toContainText('Who is the audience');
   await expect(page.getByRole('navigation',{name:'Co-writer tools and conversations'})).not.toBeVisible();
   await expect(page.getByLabel('Planning study series')).not.toBeVisible();
-  await page.getByLabel('Message the planning co-writer').fill('Adults with varied Bible knowledge. Explain simply.');
-  await page.getByLabel('Message the planning co-writer').press('Enter');
+  await page.getByLabel('Message the Study Co-Writer').fill('Adults with varied Bible knowledge. Explain simply. Use these reviewed notes: John 6:68. Trust in Jesus can coexist with honest questions. Take a faithful next step.');
+  await page.getByLabel('Message the Study Co-Writer').press('Enter');
   await expect.poll(async()=>{const saved=await(await page.request.get(prefix+'/study-workflows/'+initial.id)).json();return saved.messages.length;}).toBe(4);
-  await page.getByLabel('Message the planning co-writer').fill('Okay sounds great. Create these now.');
+  await page.getByLabel('Message the Study Co-Writer').fill('Okay sounds great. Create these now.');
   await page.getByRole('button',{name:'Send planning message',exact:true}).click();
   await expect(page.getByRole('heading',{name:'Have I understood your request?'})).toBeVisible();
   const before=await(await page.request.get(prefix+'/workspace')).json();expect(before.slots.length).toBe(workspace.slots.length);
-  await page.getByLabel('Message the planning co-writer').fill('Make the explanations simple enough for someone new to church.');
+  await page.getByLabel('Message the Study Co-Writer').fill('Make the explanations simple enough for someone new to church.');
   await page.getByRole('button',{name:'Send planning message',exact:true}).click();
   await expect(page.getByRole('log',{name:'Planning conversation history'})).toContainText('Make the explanations simple');
   await expect(page.getByRole('log',{name:'Planning conversation history'})).toContainText('I have reviewed your feedback');
-  await expect(page.getByRole('button',{name:'Confirm understanding of my request'})).toBeDisabled();
+  await expect(page.getByRole('button',{name:'Confirm plan & create draft'})).toBeDisabled();
+  // Resume the reviewed conversation before any generation is authorized.
+  await page.reload();if(await launcher.isVisible())await launcher.click();await page.getByRole('button',{name:'Co-writer menu',exact:true}).click();await page.getByLabel('Previous planning conversations').selectOption(initial.id);
+  await expect(page.getByRole('button',{name:'Confirm plan & create draft'})).toBeDisabled();
   await page.getByRole('checkbox',{name:'I reviewed these notes and have permission to use them as the study grounding.'}).check();
-  await page.getByRole('button',{name:'Confirm understanding of my request'}).click();
-  await expect(page.getByRole('region',{name:'Proposed study day'})).toBeVisible();
-  await expect(page.getByLabel('Day 1 title')).not.toBeVisible();
-  await page.getByRole('button',{name:'Co-writer menu',exact:true}).click();
-  await expect(page.getByLabel('Day 1 title')).toBeVisible();await expect(page.getByLabel('Day 2 title')).toHaveCount(0);
-  await page.getByLabel('Central takeaway').fill('Trust includes bringing our questions honestly.');
-  await page.getByRole('button',{name:'Co-writer menu',exact:true}).click();
-  await page.getByRole('button',{name:'Review day 1 direction',exact:true}).click();
-  await expect(page.getByRole('button',{name:'Confirm & create day 1'})).toBeVisible();
-  const savedPlan=await(await page.request.get(prefix+'/study-workflows/'+initial.id)).json();expect(savedPlan.plan.direction.takeaway).toContain('bringing our questions');
-  await page.reload();
-  await expect(page.locator('.cowriter-launcher:visible').first()).toBeVisible();
-  if(await launcher.isVisible())await launcher.click();else{await page.getByRole('button',{name:'Open study co-writer'}).click();await page.getByRole('button',{name:'Co-writer menu',exact:true}).click();await page.getByRole('button',{name:'Plan studies · create a multi-day draft set'}).click();}
-  await expect(page.getByRole('button',{name:'Confirm & create day 1'})).not.toBeVisible();
-  await page.getByRole('button',{name:'Co-writer menu',exact:true}).click();
-  await page.getByLabel('Previous planning conversations').selectOption(initial.id);
-  for(let day=1;day<=3;day++){
-    if(day>1){await expect(page.getByRole('region',{name:'Proposed study day'})).toContainText(`Day ${day}:`);await page.getByRole('button',{name:`Review day ${day} direction`,exact:true}).click();}
+  await page.getByRole('button',{name:'Confirm plan & create draft'}).click();
+  await expect.poll(async()=>{const run=await(await page.request.get(prefix+'/study-workflows/'+initial.id)).json();return run.mapping.length;},{timeout:25000}).toBe(1);
+  expect((await(await page.request.get(prefix+'/workspace')).json()).slots.length).toBe(workspace.slots.length+1);
+  for(let day=2;day<=3;day++){
+    await expect(page.getByRole('region',{name:'Proposed study day'})).toContainText(`Day ${day}:`);
+    if(day===2){await page.getByRole('button',{name:'Co-writer menu',exact:true}).click();await expect(page.getByLabel('Day 2 title')).toBeVisible();await expect(page.getByLabel('Day 3 title')).toHaveCount(0);await page.getByLabel('Central takeaway').fill('Trust includes bringing our questions honestly.');await page.getByRole('button',{name:'Co-writer menu',exact:true}).click();}
+    await page.getByRole('button',{name:`Review day ${day} direction`,exact:true}).click();
+    if(day===2){const savedPlan=await(await page.request.get(prefix+'/study-workflows/'+initial.id)).json();expect(savedPlan.plan.direction.takeaway).toContain('bringing our questions');}
     await page.getByRole('button',{name:`Confirm & create day ${day}`,exact:true}).click();
     await expect.poll(async()=>{const run=await(await page.request.get(prefix+'/study-workflows/'+initial.id)).json();return run.mapping.length;},{timeout:25000}).toBe(day);
     const checkpoint=await(await page.request.get(prefix+'/workspace')).json();expect(checkpoint.slots.length).toBe(workspace.slots.length+day);
@@ -64,7 +57,7 @@ test('guided co-writer resumes and creates three fully populated drafts through 
   await expect(page.getByRole('log',{name:'Planning conversation history'})).toContainText('Make the explanations simple');
   const result=await(await page.request.get(prefix+'/study-workflows/'+initial.id)).json();expect(result.state).toBe('drafts_saved');expect(result.mapping).toHaveLength(3);
   expect(result.orchestration.filter((task:{id:string;state:string})=>task.id.startsWith('draft:')&&task.state==='completed')).toHaveLength(3);
-  await page.setViewportSize({width:390,height:844});const bounds=await page.getByRole('dialog',{name:'Study planning co-writer'}).boundingBox();expect(bounds!.x).toBeGreaterThanOrEqual(0);expect(bounds!.x+bounds!.width).toBeLessThanOrEqual(390);
+  await page.setViewportSize({width:390,height:844});const bounds=await page.getByRole('dialog',{name:'Study Co-Writer'}).boundingBox();expect(bounds!.x).toBeGreaterThanOrEqual(0);expect(bounds!.x+bounds!.width).toBeLessThanOrEqual(390);
   await page.screenshot({path:'frontend/test-results/workflow-mobile.png',fullPage:true});
   for(const day of result.mapping){
     const content=await(await page.request.get(prefix+'/content/'+day.contentId)).json();expect(content.status).toBe('draft');expect(content.approvalId).toBeNull();expect(content.livePublicationId).toBeNull();
@@ -84,12 +77,12 @@ test('Enter sends a request without setup and the conversation survives reload',
   await page.goto(`/studies?church=${church}`);
   const before=await(await page.request.get(prefix+'/workspace')).json();
   async function openPlanning(){
-    const launcher=page.getByRole('button',{name:'Plan studies with co-writer'});await expect(page.locator('.cowriter-launcher:visible').first()).toBeVisible();
-    if(await launcher.isVisible())await launcher.click();else{await page.getByRole('button',{name:'Open study co-writer'}).click();await page.getByRole('button',{name:'Co-writer menu',exact:true}).click();await page.getByRole('button',{name:'Plan studies · create a multi-day draft set'}).click();}
+    const launcher=page.getByRole('button',{name:'Open Study Co-Writer'});await expect(page.locator('.cowriter-launcher:visible,.workflow-popup:not([hidden])').first()).toBeVisible();
+    if(await launcher.isVisible())await launcher.click();
   }
   await openPlanning();
   const request='Create a study to be delivered on Wednesday next week about the life of Paul and how the Lord radically changed his life.';
-  const composer=page.getByLabel('Message the planning co-writer');await composer.fill(request);await composer.press('Shift+Enter');await expect(composer).toHaveValue(request+'\n');
+  const composer=page.getByLabel('Message the Study Co-Writer');await composer.fill(request);await composer.press('Shift+Enter');await expect(composer).toHaveValue(request+'\n');
   const initialBounds=await composer.boundingBox();const composerNode=await composer.elementHandle();
   const submitted=page.waitForResponse(response=>response.url().endsWith('/study-workflows/chat')&&response.request().method()==='POST');await composer.press('Enter');const response=await submitted;expect(response.status(),await response.text()).toBe(200);const run=await response.json();
   await expect(page.getByRole('log',{name:'Planning conversation history'})).toContainText(request);await expect(page.getByRole('log',{name:'Planning conversation history'})).toContainText('Who is the audience');

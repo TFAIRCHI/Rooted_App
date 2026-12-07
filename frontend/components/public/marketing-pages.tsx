@@ -1,40 +1,9 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { MarketingAction, MarketingFrame, MarketingIntro } from "./marketing-frame";
-import { CowriterExample, DifferenceDetails, LegacyMarketingLinks, MarketingTour, TrustQuestion, WeekExample } from "./marketing-interactions";
+import { CowriterExample, TrustQuestion } from "./marketing-interactions";
 
 function Page({ children }: { children: ReactNode }) { return <MarketingFrame><main id="main" className="wrap" tabIndex={-1}>{children}</main></MarketingFrame>; }
-
-function SermonToPhone() {
-  return <div className="hero-art" role="img" aria-label="A Sunday message becomes four short moments in Scripture through the week. Illustrative church content.">
-    <div className="art-halo" /><div className="art-orbit" /><div className="sunburst" aria-hidden="true">☼</div>
-    <div className="sermon-book"><svg className="book-icon" viewBox="0 0 32 32" aria-hidden="true"><path d="M6 29V14l10-8 10 8v15ZM12 29V19h8v10M16 6V1m-4 3h8" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" /></svg><small>IT STARTS ON SUNDAY</small><p>A message<br />worth living<br />all week.</p><span>Your pastor. Your church.<br />A shared direction.</span><div className="book-note">From the pew<br />to the everyday.</div></div>
-    <div className="phone"><div className="phone-speaker" /><small>HARBOR CHURCH · ROOTED</small><p>A little time.<br />Deeper roots.</p>{[["MON", "Remain in Him", "John 15:1–8"], ["WED", "Room to grow", "Explore the passage"], ["FRI", "At your table", "Reflect together"], ["SAT", "One next step", "Put it into practice"]].map(([day, title, text]) => <div className="phone-day" key={day}><b>{day}</b><span>{title}<small>{text}</small></span></div>)}<span className="phone-foot">YOUR WEEK IN THE WORD</span></div>
-  </div>;
-}
-
-export function MarketingHome() {
-  return <Page><LegacyMarketingLinks /><section className="home-grid"><div className="hero-copy"><p className="eyebrow">YOUR SERMON. THEIR EVERYDAY.</p><h1>Let Sunday<br />take root.<br /><em>All week long.</em></h1><p className="lede">Turn your church’s teaching into weekday Bible studies, with an AI co-writer to help plan and draft. Your team reviews. Your people grow in Scripture.</p><div className="actions"><MarketingAction href="/get-started">Get started with your church</MarketingAction><Link className="text-link" href="/how-it-works">See how it works →</Link></div><p className="subtle">Here to read? <Link href="/find-church">Find your church →</Link></p></div><SermonToPhone /></section>
-    <aside className="home-trail" aria-label="Explore Rooted"><span>A little time.<br /><em>A shared direction.</em></span>{[["THE PURPOSE", "Why Rooted", "/why-rooted"], ["THE EXPERIENCE", "Take a look inside", "/how-it-works"], ["THE RHYTHM", "Why four days?", "/power-of-four"]].map(([label, text, href]) => <Link key={href} href={href}><small>{label}</small>{text}<span aria-hidden="true">↗</span></Link>)}</aside>
-  </Page>;
-}
-
-export function WhyRooted() {
-  return <Page><MarketingIntro eyebrow="A SHARED DIRECTION" title={<>More room for<br />the message to grow.</>}>Keep the teaching your church already shares connected to the life your people actually live.</MarketingIntro><a className="text-link page-shortcut" href="#example-week">See an example week ↓</a>
-    <section className="why-layout"><div className="outcomes">{[
-      ["Stay connected beyond Sunday.", "Go further in what you heard through Scripture, reflection, and a practical response to carry into the day."],
-      ["Prepare hearts for what’s next.", "Use an upcoming teaching outline to help your people meet the passage before gathering together."],
-      ["Bring the message home.", "Make room for conversation around the table, on the drive, or in a quiet moment of your own."],
-    ].map(([title, text], index) => <article key={title}><span className="number">0{index + 1}</span><div><h2>{title}</h2><p>{text}</p></div></article>)}</div><WeekExample /></section>
-    <div className="bottom-note"><DifferenceDetails><div className="difference-content">{[
-      ["Your church’s teaching.", "Build around your own passage, notes, and direction."], ["Human direction.", "The co-writer assists; your team edits, reviews, and approves."], ["Preparation to participation.", "Connect the team’s workspace to a focused member experience."], ["A rhythm beyond the feed.", "Return to a study calendar, Scripture, reflection, and practical responses."],
-    ].map(([title, text]) => <p key={title}><strong>{title}</strong>{text}</p>)}</div></DifferenceDetails><Link className="text-link" href="/how-it-works">See the experience →</Link></div>
-  </Page>;
-}
-
-export function HowItWorks() {
-  return <Page><MarketingIntro eyebrow="FROM PREPARATION TO PARTICIPATION" title="One church. Two thoughtful experiences.">Bring sermon notes or an outline → shape a study with the co-writer → review and publish → read and reflect.</MarketingIntro><MarketingTour /><div className="bottom-note"><p><strong>Human review comes before publication.</strong><br />The church decides what is ready to share.</p><MarketingAction href="/ai-co-writer" secondary>Explore the AI co-writer</MarketingAction></div></Page>;
-}
 
 export function AICowriter() {
   return <Page><MarketingIntro eyebrow="HELPFUL AI. HUMAN DIRECTION." title={<>A little input.<br />A helpful head start.</>}>Start with a passage, sermon notes, or an upcoming outline. Shape a plan, then refine the study in your church’s voice.</MarketingIntro><a className="text-link page-shortcut" href="#example-co-writer">See the co-writer example ↓</a>

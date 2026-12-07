@@ -1,5 +1,5 @@
 {
-  "checkedAt": "2026-10-30T18:34:41.538Z",
+  "checkedAt": "2026-11-12T23:05:19.842Z",
   "measurements": [
     {
       "route": "/",
@@ -340,7 +340,7 @@
     {
       "route": "/",
       "size": "mobile",
-      "height": 1244,
+      "height": 1261,
       "width": 390,
       "viewport": 390,
       "mainTop": 76
@@ -348,7 +348,7 @@
     {
       "route": "/why-rooted",
       "size": "mobile",
-      "height": 1464,
+      "height": 1481,
       "width": 390,
       "viewport": 390,
       "mainTop": 76
@@ -356,7 +356,7 @@
     {
       "route": "/how-it-works",
       "size": "mobile",
-      "height": 1253,
+      "height": 1269,
       "width": 390,
       "viewport": 390,
       "mainTop": 76
@@ -364,7 +364,7 @@
     {
       "route": "/ai-co-writer",
       "size": "mobile",
-      "height": 1416,
+      "height": 1432,
       "width": 390,
       "viewport": 390,
       "mainTop": 76
@@ -372,7 +372,7 @@
     {
       "route": "/power-of-four",
       "size": "mobile",
-      "height": 1331,
+      "height": 1347,
       "width": 390,
       "viewport": 390,
       "mainTop": 76
@@ -380,7 +380,7 @@
     {
       "route": "/questions",
       "size": "mobile",
-      "height": 1187,
+      "height": 1204,
       "width": 390,
       "viewport": 390,
       "mainTop": 76
@@ -388,7 +388,7 @@
     {
       "route": "/",
       "size": "small-mobile",
-      "height": 1215,
+      "height": 1231,
       "width": 320,
       "viewport": 320,
       "mainTop": 76
@@ -396,7 +396,7 @@
     {
       "route": "/why-rooted",
       "size": "small-mobile",
-      "height": 1615,
+      "height": 1632,
       "width": 320,
       "viewport": 320,
       "mainTop": 76
@@ -404,7 +404,7 @@
     {
       "route": "/how-it-works",
       "size": "small-mobile",
-      "height": 1256,
+      "height": 1273,
       "width": 320,
       "viewport": 320,
       "mainTop": 76
@@ -412,7 +412,7 @@
     {
       "route": "/ai-co-writer",
       "size": "small-mobile",
-      "height": 1586,
+      "height": 1602,
       "width": 320,
       "viewport": 320,
       "mainTop": 76
@@ -420,7 +420,7 @@
     {
       "route": "/power-of-four",
       "size": "small-mobile",
-      "height": 1384,
+      "height": 1400,
       "width": 320,
       "viewport": 320,
       "mainTop": 76
@@ -428,7 +428,7 @@
     {
       "route": "/questions",
       "size": "small-mobile",
-      "height": 1251,
+      "height": 1268,
       "width": 320,
       "viewport": 320,
       "mainTop": 76

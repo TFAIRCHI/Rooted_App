@@ -1,0 +1,11 @@
+{
+  "checkedAtUtc": "2026-11-30T12:11:52.717867+00:00",
+  "revision": "rooted-worker--cwschema-fix-1130",
+  "replica": "rooted-worker--cwschema-fix-1130-7d7c564d7f-98vwn",
+  "mode": "read-only existing console logs; technical marker counts only; log text not emitted or saved",
+  "commandSucceeded": true,
+  "workerIterationFailureMarkers": 0,
+  "uncaughtExceptionMarkers": 0,
+  "unhandledRejectionMarkers": 0,
+  "status": "PASS"
+}

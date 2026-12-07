@@ -1,0 +1,94 @@
+{
+  "started": "2026-11-30T04:11:16.438Z",
+  "source": "bf8380abdfe3f9ef063920c25ee46461cdc29f53",
+  "image": "sha256:2a428ae27b6ca371dd8ed2edb00baa3d7992bbc556797d971de820c315a3f018",
+  "origin": "http://127.0.0.1:3334",
+  "browser": "actual installed Google Chrome",
+  "fixture": true,
+  "actions": [
+    "Signed in through real demo-login UI with synthetic Anna authoring identity",
+    "Actual file input decoded selectable PDF text using unchanged PDF.js path",
+    "Send real POST study-workflows returned 200 with accepted extracted PDF source and queued planning",
+    "Reload retained same conversation and three-day plan"
+  ],
+  "responses": [
+    {
+      "path": "/api/v1/churches/10000000-0000-4000-8000-000000000001/study-workflows",
+      "status": 200
+    },
+    {
+      "path": "/api/v1/churches/10000000-0000-4000-8000-000000000001/study-workflows/f42a3fbd-7b53-41fc-885f-6663b39a7c13/plan",
+      "status": 200
+    },
+    {
+      "path": "/api/v1/churches/10000000-0000-4000-8000-000000000001/study-workflows/f42a3fbd-7b53-41fc-885f-6663b39a7c13/confirm",
+      "status": 200
+    }
+  ],
+  "pageErrors": [],
+  "initial": {
+    "id": "f42a3fbd-7b53-41fc-885f-6663b39a7c13",
+    "state": "plan_queued",
+    "sourceIncludesJohn": true,
+    "sourceIncludesFictionalNote": true
+  },
+  "plan": {
+    "state": "direction_review",
+    "theme": "Fixture: honest faith",
+    "days": [
+      {
+        "date": "2027-01-25",
+        "theme": "Trust",
+        "title": "Fixture day 1",
+        "objective": "Explore honest faith",
+        "references": [
+          "John 3:16"
+        ]
+      },
+      {
+        "date": "2027-01-27",
+        "theme": "Trust",
+        "title": "Fixture day 3",
+        "objective": "Explore honest faith",
+        "references": [
+          "John 3:16"
+        ]
+      },
+      {
+        "date": "2027-01-29",
+        "theme": "Trust",
+        "title": "Fixture day 5",
+        "objective": "Explore honest faith",
+        "references": [
+          "John 3:16"
+        ]
+      }
+    ]
+  },
+  "drafts": [
+    {
+      "date": "2027-01-25",
+      "status": "draft",
+      "approvalId": null,
+      "livePublicationId": null,
+      "title": "Fixture study 2027-01-25"
+    },
+    {
+      "date": "2027-01-27",
+      "status": "draft",
+      "approvalId": null,
+      "livePublicationId": null,
+      "title": "Fixture study 2027-01-27"
+    },
+    {
+      "date": "2027-01-29",
+      "status": "draft",
+      "approvalId": null,
+      "livePublicationId": null,
+      "title": "Fixture study 2027-01-29"
+    }
+  ],
+  "result": "FAIL",
+  "failure": "Error: expect(locator).toBeVisible() failed\n\nLocator: getByRole('dialog', { name: 'Study Co-Writer', exact: true }).getByRole('heading', { name: 'All study drafts saved', exact: true })\nExpected: visible\nTimeout: 5000ms\nError: element(s) not found\n\nCall log:\n  - Expect \"toBeVisible\" getByRole('dialog', { name: 'Study Co-Writer', exact: true }).getByRole('heading', { name: 'All study drafts saved', exact: true }) with timeout 5000ms\n  - waiting for getByRole('dialog', { name: 'Study Co-Writer', exact: true }).getByRole('heading', { name: 'All study drafts saved', exact: true })\n\n    at captureRawStack (C:\\Users\\tyler\\Documents\\Rooted_App_cowriter_fix_20261129\\node_modules\\playwright-core\\lib\\coreBundle.js:9282:17)\n    at callMatcherAsStep (C:\\Users\\tyler\\Documents\\Rooted_App_cowriter_fix_20261129\\node_modules\\playwright\\lib\\matchers\\expect.js:13316:57)\n    at Object.toBeVisible (C:\\Users\\tyler\\Documents\\Rooted_App_cowriter_fix_20261129\\node_modules\\playwright\\lib\\matchers\\expect.js:13308:23)\n    at C:\\Users\\tyler\\Documents\\Rooted_App_cowriter_fix_20261129\\docs\\member-experience-v2\\incidents\\cowriter-20261129\\qa\\browser-pass.mjs:65:86",
+  "finished": "2026-11-30T04:11:33.683Z"
+}

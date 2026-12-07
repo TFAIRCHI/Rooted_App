@@ -1,17 +1,22 @@
 "use client";
 
-import { useState, useEffect, useRef, useCallback } from "react";
+import { useState, useEffect, useRef, useCallback, type ReactNode } from "react";
 import { api, type Session } from "../lib/api";
 import type { Aggregate, Slot, Member } from "../lib/types";
 import { statusLabel } from "../lib/types";
 import { Badge, Notice } from "./ui";
 import { RevisionComments } from "./plan-editor";
 import { contentPayload, type ContentDraft } from "../lib/content";
-import { AIAssistance } from "./ai-assistance";
+
 import { canEditStudy } from "../lib/study-permissions";
 import { legacyRecoveryKey } from "../lib/drafts";
+import { videoPolicySettingsHref } from "../lib/video-sources";
 import { StudyComposer } from "./study-composer";
-import { StudyCowriter } from "./study-cowriter";
+import { StudyAdaptation } from "./study-adaptation";
+import { StudyDistribution } from "./study-distribution";
+import { ModularStudyBuilder } from "./modular-study-builder";
+import { isVideoBlock, VideoSegmentReview, type VideoBlock } from "./video-segment-editor";
+
 import { StudyImages } from "./study-images";
 import { DraftStudyPreview } from './draft-study-preview';
 import type { ContentPayload } from "../lib/generated/contracts";
@@ -42,7 +47,7 @@ function draftFromContent(aggregate: Aggregate): ContentDraft {
     ]),
   ) as unknown as ContentDraft;
   const reading = aggregate.head?.payload.scriptureReading as { featuredVerse?: number } | undefined;
-  return { ...fieldsDraft, ...(reading?.featuredVerse ? { featuredVerse: reading.featuredVerse } : {}),...(aggregate.head?.payload.quiz?{quiz:aggregate.head.payload.quiz as ContentPayload["quiz"]}:{}),...(aggregate.head?.payload.matching?{matching:aggregate.head.payload.matching as ContentPayload["matching"]}:{}) };
+  return { ...fieldsDraft, ...(aggregate.head?.payload.distribution?{distribution:aggregate.head.payload.distribution as ContentPayload["distribution"]}:{}), ...(aggregate.head?.payload.blocks?{blocks:aggregate.head.payload.blocks as ContentPayload["blocks"]}:{}),...(typeof aggregate.head?.payload.audience==='string'?{audience:aggregate.head.payload.audience}:{}), ...(reading?.featuredVerse ? { featuredVerse: reading.featuredVerse } : {}),...(aggregate.head?.payload.quiz?{quiz:aggregate.head.payload.quiz as ContentPayload["quiz"]}:{}),...(aggregate.head?.payload.matching?{matching:aggregate.head.payload.matching as ContentPayload["matching"]}:{}) };
 }
 
 export type ContentEditorProps = {
@@ -53,6 +58,9 @@ export type ContentEditorProps = {
   session: Session;
   refresh: () => Promise<void>;
   workflow?: boolean;
+  onPlan?: () => void;
+  studySettings?: ReactNode;
+  studyContext?: ReactNode;
   onDraftChange?: (draft: ContentDraft, payload?:Record<string,unknown>) => void;
   onAggregateChange?: (aggregate: Aggregate) => void;
   beforeSubmit?: () => Promise<boolean>;
@@ -77,18 +85,27 @@ export function ContentEditor({
   session,
   refresh,
   workflow = false,
+  onPlan,
+  studySettings,
+  studyContext,
   onDraftChange,
   onAggregateChange,
   beforeSubmit,
   workflowStep = 0,
   onWorkflowStepChange,
 }: ContentEditorProps) {
+  const [toolTab,setToolTab]=useState("blocks");
   const [content, setContent] = useState(initial);
-  const [assist, setAssist] = useState(false);
+
   const [adoptionUndo, setAdoptionUndo] = useState<ContentDraft | null>(null);
   const [draft, setDraft] = useState<ContentDraft>(() =>
     draftFromContent(initial),
   );
+  const unreviewedVideoCount = draft.blocks?.filter(block => block.video && block.video.reviewStatus !== "approved").length ?? 0;
+  const savedReviewVideos = workflowStep === 1 && Array.isArray(content.head?.payload.blocks)
+    ? (content.head.payload.blocks as NonNullable<ContentPayload["blocks"]>).filter(isVideoBlock) : [];
+  const pendingVideoEditors = useRef(new Set<string>());
+  const [videoEditorPending, setVideoEditorPending] = useState(false);
   const [dirty, setDirty] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -107,6 +124,7 @@ export function ContentEditor({
   const conflictRef = useRef(false);
   const mounted = useRef(true);
   const saveAttempt = useRef<{ fingerprint: string; key: string } | null>(null);
+  const videoReviewAttempts = useRef(new Map<string, VideoBlock>());
   const [review, setReview] = useState<ReviewData | null>(null);
   const [approverId, setApproverId] = useState("");
   const [reviewNote, setReviewNote] = useState("");
@@ -222,7 +240,7 @@ export function ContentEditor({
       if (legacyKey) localStorage.removeItem(legacyKey);
     }
   }, [key, legacyKey]);
-  function edit(field: string, value: string | number | ContentPayload["quiz"] | ContentPayload["matching"] | null) {
+  function edit(field: string, value: string | number | ContentPayload["distribution"] | ContentPayload["blocks"] | ContentPayload["quiz"] | ContentPayload["matching"] | null) {
     const next = { ...draftRef.current, [field]: value };
     draftRef.current = next;
     dirtyRef.current = true;
@@ -249,10 +267,15 @@ export function ContentEditor({
     if (!dirtyRef.current) return headRef.current;
     const candidate = draftRef.current;
     const base = headRef.current;
+    const reviews = (candidate.blocks ?? []).flatMap(block => {
+      const reviewed = videoReviewAttempts.current.get(block.id);
+      return reviewed === block ? [[block.id, reviewed] as const] : [];
+    });
     const body = {
       baseRevisionId: base.headRevisionId,
       planApprovalId: plan.approvalId,
       payload: contentPayload(candidate, base.head?.payload),
+      ...(reviews.length ? { videoReviewBlockIds: reviews.map(([id]) => id) } : {}),
     };
     const fingerprint = JSON.stringify({ etag: base.etag, body });
     if (saveAttempt.current?.fingerprint !== fingerprint)
@@ -268,6 +291,9 @@ export function ContentEditor({
           body,
         });
         headRef.current = result.data;
+        for (const [id, reviewed] of reviews) if (videoReviewAttempts.current.get(id) === reviewed) {
+          videoReviewAttempts.current.delete(id);
+        }
         saveAttempt.current = null;
         const savedLatest =
           JSON.stringify(candidate) === JSON.stringify(draftRef.current);
@@ -275,6 +301,11 @@ export function ContentEditor({
         if (mounted.current) {
           setContent(result.data);
           if (savedLatest) {
+            if (candidate.blocks?.some(block => block.type === "video_segment") && Array.isArray(result.data.head?.payload.blocks)) {
+              const savedDraft = { ...candidate, blocks: result.data.head.payload.blocks as ContentPayload["blocks"] };
+              draftRef.current = savedDraft;
+              setDraft(savedDraft);
+            }
             setDirty(false);
             localStorage.removeItem(key);
             if (legacyKey) localStorage.removeItem(legacyKey);
@@ -327,6 +358,8 @@ export function ContentEditor({
     setBusy(true);
     setError("");
     try {
+      if (action === "/submit" && pendingVideoEditors.current.size)
+        throw new Error("Save or discard the open video segment edits before submitting this study.");
       if (
         action === "/submit" &&
         workflow &&
@@ -393,7 +426,9 @@ export function ContentEditor({
       setBusy(false);
     }
   }
-  function advanceWorkflow() {
+  useEffect(()=>{function prepare(event:Event){const detail=(event as CustomEvent<{studyId?:string;promise:Promise<void>}>).detail;if(detail.studyId&&detail.studyId!==content.id)return;detail.promise=(async()=>{if(detail.studyId&&pendingVideoEditors.current.size)throw new Error('Save or discard the open video segment edits before sending this Co-Writer request.');let saved=await save();while(mounted.current&&saved&&dirtyRef.current&&!conflictRef.current)saved=await save();if(!saved||conflictRef.current)throw new Error('Save or resolve the current study changes before sending a Co-Writer request.');})();}window.addEventListener('rooted:prepare-study',prepare);return()=>window.removeEventListener('rooted:prepare-study',prepare);});
+  async function advanceWorkflow() {
+    if(!await save())return;
     if (!onWorkflowStepChange) return;
     if (
       workflowStep === 1 &&
@@ -410,11 +445,12 @@ export function ContentEditor({
       className="content-section"
       data-workflow-step={workflow ? workflowStep : undefined}
     >
+      {workflow&&<nav className="studio-stages" aria-label="Study stages"><button type="button" disabled={busy||!!conflict} onClick={async()=>{const saved=await save();if(saved)onPlan?.();}}>1. Plan</button>{['Build','Review','Schedule & publish'].map((label,index)=><button type="button" key={label} aria-current={workflowStep===index?'step':undefined} disabled={busy||!!conflict} onClick={async()=>{const saved=await save();if(saved)onWorkflowStepChange?.(index);}}>{index+2}. {label}</button>)}<span>{slot.localDate} · {slot.localTime} · {statusLabel(content.status)}</span></nav>}
       <div className="panel-heading">
         <div>
           <p className="eyebrow">
-            Step {workflowStep + 1} ·{" "}
-            {["Create Study", "Gain Approval", "Publish Study"][workflowStep]}
+            Stage {workflowStep + 2} ·{" "}
+            {["Build", "Review & approval", "Schedule & publish"][workflowStep]}
           </p>
           <h2>
             {workflowStep === 0
@@ -426,6 +462,7 @@ export function ContentEditor({
         </div>
         <Badge>Study {statusLabel(content.status)}</Badge>
       </div>
+      <p className="stage-save-status" role="status">{status}</p>
       <div
         className="creator-editing-area"
         hidden={workflow && workflowStep !== 0}
@@ -512,13 +549,26 @@ export function ContentEditor({
               </button>
             </Notice>
           )}
-          <StudyComposer
+          <nav className="builder-tools" aria-label="Study builder tools">{['blocks','settings','media'].map(tab=><button type="button" key={tab} aria-pressed={toolTab===tab} onClick={()=>setToolTab(tab)}>{tab==='blocks'?'Study builder':tab==='settings'?'Study settings':'Images & activities'}</button>)}<button type="button" aria-pressed={history} onClick={()=>{setHistory(true);setToolTab("history");}}>Version history</button></nav>
+          <div hidden={toolTab!=="blocks"}><ModularStudyBuilder key={content.id} context={studyContext} studyId={content.id} churchId={canEdit ? churchId : undefined} csrf={session.csrfToken} canAnalyzeVideo={capabilities.includes("ai:use")} videoPolicyHref={videoPolicySettingsHref(churchId,capabilities)} videoActive={toolTab==="blocks" && workflowStep===0} draft={draft} disabled={!canEdit || busy} onPendingVideoEdit={(id,pending)=>{
+            if(pending)pendingVideoEditors.current.add(id);
+            else pendingVideoEditors.current.delete(id);
+            if(mounted.current)setVideoEditorPending(pendingVideoEditors.current.size>0);
+          }} onChange={(next,reviewedVideo)=>{
+            if(reviewedVideo)videoReviewAttempts.current.set(reviewedVideo.id,reviewedVideo);
+            for(const [id,reviewed] of videoReviewAttempts.current)if(!next.blocks?.includes(reviewed))videoReviewAttempts.current.delete(id);
+            draftRef.current=next;dirtyRef.current=true;setDraft(next);setDirty(true);setStatus("Saved on this device; not synced");
+            try{localStorage.setItem(key,JSON.stringify({draft:next,savedAt:Date.now(),baseRevisionId:headRef.current.headRevisionId,base:headRef.current.head?.payload}));}catch{setError("Local recovery is unavailable. Save your draft before leaving.");}
+          }} />
+          </div><div hidden={toolTab!=="settings"}>{workflowStep===0&&studySettings}<details className="legacy-study-editor"><summary>Full content editor & message preview</summary><StudyComposer
             key={content.id}
             draft={draft}
             edit={edit}
             disabled={!canEdit || busy}
-          />
-          <StudyImages churchId={churchId} content={content} csrf={session.csrfToken} canEdit={canEdit&&!busy} beforeAttach={save} onAttached={current=>{headRef.current=current;setContent(current);setDraft(draftFromContent(current));dirtyRef.current=false;setDirty(false);setStatus("Image attached to a new draft revision");}} />
+          /></details>
+          {canEdit&&session.churches.find(church=>church.id===churchId)?.capabilities.includes("series:manage")&&<StudyAdaptation churchId={churchId} session={session} prepare={async()=>{let current=await save();while(mounted.current&&current&&dirtyRef.current&&!conflictRef.current)current=await save();return mounted.current?current:null;}}/>}
+          <StudyDistribution churchId={churchId} value={draft.distribution} disabled={!canEdit||busy} onChange={value=>edit("distribution",value)}/>
+          </div><div hidden={toolTab!=="media"}><StudyImages churchId={churchId} content={content} csrf={session.csrfToken} canEdit={canEdit&&!busy} beforeAttach={save} onAttached={current=>{headRef.current=current;setContent(current);setDraft(draftFromContent(current));dirtyRef.current=false;setDirty(false);setStatus("Image attached to a new draft revision");}} />
           {!draft.quiz&&canEdit&&<button type="button" disabled={busy} onClick={()=>edit("quiz",{type:"multiple_choice",prompt:"What does this passage teach?",choices:["First answer","Second answer","Third answer"],correctIndex:0,explanation:"Explain why this answer follows from the passage.",reference:draft.referencesText?.split("\n").map(item=>item.trim()).find(Boolean)??""})}>Add review quiz</button>}
           {draft.quiz&&<section className="reading-preview" aria-label="Review quiz editor"><h3>Review quiz</h3><p>Check the answer and passage before requesting approval. Changes create a new draft revision.</p><label>Question<input value={draft.quiz.prompt} maxLength={500} disabled={!canEdit||busy} onChange={event=>edit("quiz",{...draft.quiz!,prompt:event.target.value})} /></label>{draft.quiz.choices.map((choice,index)=><label key={index}>Choice {index+1}<input value={choice} maxLength={200} disabled={!canEdit||busy} onChange={event=>edit("quiz",{...draft.quiz!,choices:draft.quiz!.choices.map((item,choiceIndex)=>choiceIndex===index?event.target.value:item)})} /></label>)}<label>Correct answer<select value={draft.quiz.correctIndex} disabled={!canEdit||busy} onChange={event=>edit("quiz",{...draft.quiz!,correctIndex:Number(event.target.value)})}>{draft.quiz.choices.map((choice,index)=><option key={index} value={index}>{index+1} · {choice}</option>)}</select></label><label>Explanation<textarea value={draft.quiz.explanation} maxLength={1000} disabled={!canEdit||busy} onChange={event=>edit("quiz",{...draft.quiz!,explanation:event.target.value})} /></label><label>Passage reference<input value={draft.quiz.reference} maxLength={100} disabled={!canEdit||busy} onChange={event=>edit("quiz",{...draft.quiz!,reference:event.target.value})} /></label><button type="button" disabled={!canEdit||busy} onClick={()=>edit("quiz",null)}>Remove quiz</button></section>}
           {!draft.matching&&canEdit&&<button type="button" disabled={busy} onClick={()=>edit("matching",{type:"matching",prompt:"Match each idea to the passage.",pairs:[{left:"First idea",right:"First passage detail"},{left:"Second idea",right:"Second passage detail"},{left:"Third idea",right:"Third passage detail"}],explanation:"Explain how the passage supports these matches.",reference:draft.referencesText?.split("\n").map(item=>item.trim()).find(Boolean)??""})}>Add matching activity</button>}
@@ -534,7 +584,7 @@ export function ContentEditor({
               </select></label>
             </section>;
           })()}
-          <div className="footer-actions">
+          </div><div className="footer-actions">
             <button onClick={() => setPreview(!preview)}>
               {preview ? "Close reading preview" : "Preview reading"}
             </button>
@@ -550,6 +600,8 @@ export function ContentEditor({
                     !canEdit ||
                     busy ||
                     content.status === "in_review" ||
+                    videoEditorPending ||
+                    unreviewedVideoCount > 0 ||
                     !!conflict
                   }
                   onClick={() => void command("/submit")}
@@ -559,6 +611,7 @@ export function ContentEditor({
               )}
             </div>
           </div>
+          {!workflow && (videoEditorPending || unreviewedVideoCount > 0) && <p role="status">{videoEditorPending ? "Save or discard the open video segment edits before submitting this study." : "Review or remove every video segment that needs approval before submitting this study."}</p>}
           <div className="actions">
             <button
               className="text-button"
@@ -569,8 +622,7 @@ export function ContentEditor({
             {!workflow && (
               <button
                 className="text-button"
-                aria-expanded={assist}
-                onClick={() => setAssist(!assist)}
+                onClick={() => window.dispatchEvent(new CustomEvent('rooted:plan-studies',{detail:{selectedStudyId:content.id}}))}
               >
                 Ask AI for full-study assistance
               </button>
@@ -610,87 +662,19 @@ export function ContentEditor({
             </section>
           )}
         </div>
-        <StudyCowriter
-          key={`${session.user.id}:${churchId}:${content.id}:${slot.localDate}`}
-          churchId={churchId}
-          study={content}
-          slotId={slot.id}
-          slotEtag={slot.etag}
-          onMoved={(destination) => { window.location.assign(`/studies?church=${churchId}&month=${destination.slice(0, 7)}&slot=${slot.id}`); }}
-          session={session}
-          unsaved={dirty || !!conflict}
-          prepare={() => {
-            if (dirtyRef.current || conflictRef.current || saveRef.current) throw new Error("Save or resolve your editor changes first.");
-            return headRef.current;
-          }}
-          onAdopt={(current) => {
-            if (dirtyRef.current) {
-              setConflict(current);
-              conflictRef.current = true;
-              setStatus("Proposal saved; resolve your newer local edits before continuing.");
-              return;
-            }
-            setAdoptionUndo({ ...draftRef.current });
-            headRef.current = current;
-            setContent(current);
-            const next = draftFromContent(current);
-            draftRef.current = next;
-            setDraft(next);
-            setStatus("Co-writer proposal adopted as a new saved draft revision");
-          }}
-          active={!workflow || workflowStep === 0}
-          title={draft.title}
-          date={new Date(slot.localDate + "T12:00:00Z").toLocaleDateString(
-            "en-US",
-            {
-              weekday: "long",
-              month: "short",
-              day: "numeric",
-              timeZone: "UTC",
-            },
-          )}
-        />
       </div>
-      {assist && (
-        <AIAssistance
-          mode="proposal"
-          churchId={churchId}
-          aggregate={content}
-          session={session}
-          unsaved={dirty}
-          prepare={async () => {
-            let current = await save();
-            while (
-              mounted.current &&
-              current &&
-              dirtyRef.current &&
-              !conflictRef.current
-            )
-              current = await save();
-            return mounted.current ? current : null;
-          }}
-          onAdopt={(current) => {
-            setAdoptionUndo({ ...draftRef.current });
-            headRef.current = current;
-            setContent(current);
-            const next = draftFromContent(current);
-            draftRef.current = next;
-            setDraft(next);
-            dirtyRef.current = false;
-            setDirty(false);
-            setStatus(
-              "Adopted content field saved as a new backend draft revision",
-            );
-          }}
-        />
-      )}
       {workflow && (
         <section
+          hidden={workflowStep !== 1}
           className="card review-assignment"
           aria-labelledby="study-approval-heading"
         >
           <p className="eyebrow">Step 2 · Gain Approval</p>
           <h2 id="study-approval-heading">One final study approval</h2>
+          {savedReviewVideos.length > 0 && <section aria-label="Video segments in this revision">
+            <h3>Video segments in this revision</h3>
+            {savedReviewVideos.map(block => <VideoSegmentReview key={block.id} block={block} />)}
+          </section>}
           {review?.request && (
             <p className="muted">
               {review.request.status === "pending"
@@ -704,6 +688,13 @@ export function ContentEditor({
                 Save your completed study and choose another active contributor
                 with approval permission.
               </p>
+              {(videoEditorPending || unreviewedVideoCount > 0) && <div role="status">
+                <p>{videoEditorPending ? "Save or discard the open video segment edits in Build before submitting this study." : "Review or remove every video segment that needs approval in Build before submitting this study."}</p>
+                <button type="button" disabled={busy} onClick={() => {
+                  setToolTab("blocks");
+                  onWorkflowStepChange?.(0);
+                }}>Review video segments in Build</button>
+              </div>}
               <fieldset disabled={!canEdit || busy}>
                 <label htmlFor="study-approver">Approver</label>
                 <select
@@ -741,6 +732,8 @@ export function ContentEditor({
                   !canEdit ||
                   busy ||
                   !!conflict ||
+                  videoEditorPending ||
+                  unreviewedVideoCount > 0 ||
                   !eligibleApprovers.some(
                     (member) => member.userId === approverId,
                   )
@@ -814,11 +807,13 @@ export function ContentEditor({
         </section>
       )}
       <section
+        hidden={workflow && workflowStep !== 2}
         className="card publish-study-card"
         aria-labelledby="study-publish-heading"
       >
         <p className="eyebrow">Step 3 · Publish Study</p>
         <h2 id="study-publish-heading">Share with your church.</h2>
+        {workflowStep===2&&<><p>Changing recipients or delivery details creates a draft that needs fresh approval.</p><StudyDistribution churchId={churchId} value={draft.distribution} disabled={!canEdit||busy} onChange={value=>edit("distribution",value)}/>{studySettings}</>}
         {["approved", "scheduled", "published"].includes(content.status) ? (
           <>
             <p>
@@ -869,6 +864,9 @@ export function ContentEditor({
                 </>
               )}
             </div>
+            {!capabilities.includes("publication:schedule") && content.status !== "published" && (
+              <p role="status">Your account does not currently have publishing permission. Ask your church administrator to update your contributor access, then refresh this page.</p>
+            )}
             {content.livePublicationId && (
               <a
                 className="button"
@@ -885,7 +883,7 @@ export function ContentEditor({
           </p>
         )}
       </section>
-      {history && (
+      {history && (!workflow||workflowStep===0) && (
         <RevisionComments
           prefix={prefix}
           aggregate={content}
@@ -914,9 +912,9 @@ export function ContentEditor({
                 (workflowStep === 1 &&
                   (content.status === "in_review" ||
                     (["draft", "changes_requested"].includes(content.status) &&
-                      !eligibleApprovers.some(
+                      (videoEditorPending || unreviewedVideoCount > 0 || !eligibleApprovers.some(
                         (member) => member.userId === approverId,
-                      ))))
+                      )))))
               }
               onClick={advanceWorkflow}
             >

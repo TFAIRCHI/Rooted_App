@@ -18,6 +18,6 @@ export function ChurchLogo({ src, className }: { src?: string | null; className:
   return src && failed !== src ? <img className={className} src={src} alt="" onError={() => setFailed(src)} /> : null;
 }
 
-export function ChurchBrand({ name, theme }: { name: string; theme?: BrandTheme }) {
-  return <a href="/" className="church-brand brand" aria-label={`${name} · Rooted home`}><span className="church-logo-stage"><ChurchLogo src={sidebarLogo(theme)} className="brand-logo" /></span><strong className="church-name">{name}</strong><span className="rooted-label">Rooted</span></a>;
+export function ChurchBrand({ name, theme, productName="Rooted",href="/" }: { name: string; theme?: BrandTheme;productName?:string;href?:string }) {
+  return <a href={href} className="church-brand brand" aria-label={`${name} · Rooted home`}><span className="church-logo-stage"><ChurchLogo src={sidebarLogo(theme)} className="brand-logo" /></span><strong className="church-name">{name}</strong><span className="rooted-label">{productName}</span></a>;
 }

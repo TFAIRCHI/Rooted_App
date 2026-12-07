@@ -1,0 +1,76 @@
+{
+  "version": "v2-g02-foundation-20261127-3",
+  "status": "PRODUCTION_VERIFIED",
+  "sourceCommit": "dbba24bfcd0b120fbb05d354c08ea1546acee4b0",
+  "images": {
+    "backend": {
+      "tag": "rooted-backend:v2-g02-foundation-20261127-3",
+      "imageId": "sha256:61f4da166db9db9e3b047e8dafb913fea6a0d56920f3b1dbbb9f846848ce4506",
+      "platform": "linux/amd64"
+    },
+    "frontend": {
+      "tag": "rooted-frontend:v2-g02-foundation-20261127-3",
+      "imageId": "sha256:67894092ea2d6ffc7f8e9e43d00f80053f93842e63c9572ab144ebda810f39c4",
+      "platform": "linux/amd64"
+    },
+    "originalG011RecoveryApi": {
+      "tag": "rooted-backend:v2-g01-gallery-20261127-1",
+      "imageId": "sha256:75a40f3938075d46347e05c83271c80af3e24f240483e16e776b6050d6753237",
+      "platform": "linux/amd64"
+    }
+  },
+  "sourceHashes": {
+    "backend/contracts/member-v2.ts": "0e2c686ac67d51b7d0cc1190936b7cf9fb1cad72a3139de4dec4eb8e0fe93df5",
+    "backend/contracts/study-workflow.ts": "4a779eb312f795f842f94a26785af6600950fb3e18415aaea14a51e310ba8039",
+    "backend/migrations/049_member_v2_foundation.sql": "3ec88fdb2731634185eb6bd2edc41ef193232325f915491c51bb8dda08d15bb8",
+    "backend/migrations/checksums.json": "713716727d5c5dd038e076e704331201acdcc8451649bdeeb1b1d3ab8469196f",
+    "backend/scripts/prepare-migrations.mjs": "deb5f23decd9fbdab04f37f9635eb3ae76709b6234b3caec842e5bedd5cf75f7",
+    "backend/src/infrastructure/config.ts": "a270cee53a1f836c1233a3fb84095bca3f33bce27743784cf96fd4b19c7d1122",
+    "backend/src/infrastructure/database.ts": "e4eff80b2b3d6d261431e4b158576c3a21fa80bf81ff28ac14f7a6008e794aa8",
+    "backend/src/integrations/study-workflow.ts": "42d3cdff743461d8b3e7ccc33e658aeeab08ad772e74b5a43c07fefb8557a403",
+    "backend/src/modules/member-v2-configuration.ts": "922281c2623b27830bbeabca8ce17c4ef57a1c72591cb77222ea2bd5cd8d8c38",
+    "backend/src/modules/member-v2-private.ts": "79d639e05d4f7fa5469c884af64cbb12477a0e9305c2addf6a721af974fadc7b",
+    "Dockerfile": "c65b34cd2f07adb27a23a110ff274f23271c2e8ad3ea4e26a02702bb68100bb3",
+    "frontend/app/studio-stages.css": "dfd937fe6df7552a6f64f803598daf63e83c9f21b6f726538e601ee1509a8bd4",
+    "frontend/components/content-editor-with-preview.tsx": "fa26d3e04e4e22ae57f64d1fde088378314c08d6a27d91f5a6ec3812505ea05a",
+    "frontend/components/settings-view.tsx": "a332a11571638ef4e6363c17a141d62caa9fe1ded8cafa13a50ae0ddb1d815df",
+    "frontend/components/design-preview/gallery.module.css": "96df531d251d65cf5f1bb462b223e4c9270e40c0ea235cd6a35699ec6ff1ed76",
+    "frontend/components/design-preview/verse.module.css": "d7262baa3531a596f355c25a8ecceebf1de80db26043685356cf17809ec4e2f2",
+    "frontend/components/design-preview/knowledge.module.css": "42fff8d973d7062d93f3be2d8bdd120b334b35520277bfa65425c08e6930b05d",
+    "frontend/components/design-preview/match.module.css": "0860a41e90daae39e56f97e7bc78e13c60821822dcca14a03570af61beaa90c6",
+    "frontend/components/design-preview/timeline.module.css": "3e57046156001db2c8dc9918403bef9013d1f576103b71452e28f469c17da57b",
+    "frontend/components/design-preview/wordsearch.module.css": "bd0ceded9f719f7f786a328d1525a2d93c808c6bfcc41d7e4b9b6990b058327c",
+    "frontend/components/design-preview/memory.module.css": "74326c24b49d6f66d847581d848f5fd128d323748f24a1aafb71cc7f16702848",
+    ".dockerignore": "c19d1021676d78dc2ccffcebdf8359cc24d2e0388efd77bbac8c12051e39df90",
+    "package.json": "fa363b003803cffe2477cc02e7fe1fdb2a2d56f6ab64e7ac71dee89ae3a6e37e",
+    "package-lock.json": "22fcf3536da3ddfe0ab8b0fddde455ccc5575bc437f8841a17f3b256a1837d3b"
+  },
+  "sourceHashEncoding": "SHA256 of workspace bytes supplied to Docker; Docker migration packaging canonicalizes SQL LF",
+  "reviewUrl": "http://127.0.0.1:3322/admin/design-preview",
+  "publicUrl": "http://127.0.0.1:3322/c/grace",
+  "apiUrl": "http://127.0.0.1:4402/health/ready",
+  "recoveryApiUrl": "http://127.0.0.1:4403/health/ready",
+  "database": "gather_g02_stage_533b4d91337548a9ae8aa8a23a26c840",
+  "migration": "049_member_v2_foundation.sql",
+  "stagingApproval": true,
+  "productionMigrationRun": true,
+  "cloudMutation": true,
+  "newModules": "OFF",
+  "providers": "OFF",
+  "newCapabilityGrants": 0,
+  "newConfigurationRows": 0,
+  "exactStackSmoke": "6/6 PASS",
+  "publishedStudyDetail": "NOT RUN: existing synthetic fixture contains no published items; unchanged public-reader browser baseline reused",
+  "presentationFixture": "private-network synthetic response only for fictional g02_r3_presentation cookie; no platform grant/session; normal API still denies",
+  "historicalUpgradeProof": "../evidence/packaged-048-baseline.json and packaged-049-upgrade.json reused;49 checksums and old-state hash reverified read-only",
+  "limitations": [
+    "No hosted staging/production deployment",
+    "No live identity/provider calls",
+    "D010 owner decision required before staging-equivalent credit/promotion"
+  ],
+  "approvalEvidence": "STAGING-APPROVAL.md",
+  "migrationExecution": "rooted-migrate-qluq4ts",
+  "productionEvidence": "PRODUCTION-RELEASE.md",
+  "productionBackendDigest": "sha256:ba7386eef056d679c65a1925ca8e6a8a16ccc04fedd6ce53c006cedb4350b308",
+  "productionFrontendDigest": "sha256:6de60f9617973ca33ce1aad185501a8b4ac781ac2faacfeb9861d3f5ddd86af7"
+}

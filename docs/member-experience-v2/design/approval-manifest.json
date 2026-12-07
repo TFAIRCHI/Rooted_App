@@ -1,0 +1,1445 @@
+{
+  "version": "G01.1",
+  "status": "APPROVED",
+  "approved": true,
+  "screens": [
+    {
+      "id": "HOME-DESKTOP",
+      "status": "APPROVED",
+      "artifact": "frontend/components/design-preview/gallery.tsx",
+      "screenshots": [
+        "gates/G01/evidence/home-1440.png"
+      ],
+      "ownerDecision": "design/APPROVAL-G01.1.md",
+      "evidenceNote": "Representative base-state capture; inspect exact state using gallery controls and source. Not every state has a separate PNG.",
+      "interactionPath": "Top gallery tab for HOME; use viewport, tenant, role and State controls; see REVIEW.md"
+    },
+    {
+      "id": "HOME-TABLET",
+      "status": "APPROVED",
+      "artifact": "frontend/components/design-preview/gallery.tsx",
+      "screenshots": [
+        "gates/G01/evidence/home-768.png"
+      ],
+      "ownerDecision": "design/APPROVAL-G01.1.md",
+      "evidenceNote": "Representative base-state capture; inspect exact state using gallery controls and source. Not every state has a separate PNG.",
+      "interactionPath": "Top gallery tab for HOME; use viewport, tenant, role and State controls; see REVIEW.md"
+    },
+    {
+      "id": "HOME-MOBILE",
+      "status": "APPROVED",
+      "artifact": "frontend/components/design-preview/gallery.tsx",
+      "screenshots": [
+        "gates/G01/evidence/home-390.png"
+      ],
+      "ownerDecision": "design/APPROVAL-G01.1.md",
+      "evidenceNote": "Representative base-state capture; inspect exact state using gallery controls and source. Not every state has a separate PNG.",
+      "interactionPath": "Top gallery tab for HOME; use viewport, tenant, role and State controls; see REVIEW.md"
+    },
+    {
+      "id": "HOME-ALTERNATE-TENANT",
+      "status": "APPROVED",
+      "artifact": "frontend/components/design-preview/gallery.tsx",
+      "screenshots": [
+        "gates/G01/evidence/home-synthetic-1440.png"
+      ],
+      "ownerDecision": "design/APPROVAL-G01.1.md",
+      "evidenceNote": "Representative base-state capture; inspect exact state using gallery controls and source. Not every state has a separate PNG.",
+      "interactionPath": "Top gallery tab for HOME; use viewport, tenant, role and State controls; see REVIEW.md"
+    },
+    {
+      "id": "HOME-GUEST",
+      "status": "APPROVED",
+      "artifact": "frontend/components/design-preview/gallery.tsx",
+      "screenshots": [
+        "gates/G01/evidence/home-1440.png"
+      ],
+      "ownerDecision": "design/APPROVAL-G01.1.md",
+      "evidenceNote": "Representative base-state capture; inspect exact state using gallery controls and source. Not every state has a separate PNG.",
+      "interactionPath": "Top gallery tab for HOME; use viewport, tenant, role and State controls; see REVIEW.md"
+    },
+    {
+      "id": "HOME-ELIGIBLE",
+      "status": "APPROVED",
+      "artifact": "frontend/components/design-preview/gallery.tsx",
+      "screenshots": [
+        "gates/G01/evidence/home-1440.png"
+      ],
+      "ownerDecision": "design/APPROVAL-G01.1.md",
+      "evidenceNote": "Representative base-state capture; inspect exact state using gallery controls and source. Not every state has a separate PNG.",
+      "interactionPath": "Top gallery tab for HOME; use viewport, tenant, role and State controls; see REVIEW.md"
+    },
+    {
+      "id": "HOME-EMPTY",
+      "status": "APPROVED",
+      "artifact": "frontend/components/design-preview/gallery.tsx",
+      "screenshots": [
+        "gates/G01/evidence/home-1440.png"
+      ],
+      "ownerDecision": "design/APPROVAL-G01.1.md",
+      "evidenceNote": "Representative base-state capture; inspect exact state using gallery controls and source. Not every state has a separate PNG.",
+      "interactionPath": "Top gallery tab for HOME; use viewport, tenant, role and State controls; see REVIEW.md"
+    },
+    {
+      "id": "HOME-FAILURE",
+      "status": "APPROVED",
+      "artifact": "frontend/components/design-preview/gallery.tsx",
+      "screenshots": [
+        "gates/G01/evidence/home-1440.png"
+      ],
+      "ownerDecision": "design/APPROVAL-G01.1.md",
+      "evidenceNote": "Representative base-state capture; inspect exact state using gallery controls and source. Not every state has a separate PNG.",
+      "interactionPath": "Top gallery tab for HOME; use viewport, tenant, role and State controls; see REVIEW.md"
+    },
+    {
+      "id": "HOME-MISSING-ASSETS",
+      "status": "APPROVED",
+      "artifact": "frontend/components/design-preview/gallery.tsx",
+      "screenshots": [
+        "gates/G01/evidence/home-1440.png"
+      ],
+      "ownerDecision": "design/APPROVAL-G01.1.md",
+      "evidenceNote": "Representative base-state capture; inspect exact state using gallery controls and source. Not every state has a separate PNG.",
+      "interactionPath": "Top gallery tab for HOME; use viewport, tenant, role and State controls; see REVIEW.md"
+    },
+    {
+      "id": "HOME-LONG-CONTENT",
+      "status": "APPROVED",
+      "artifact": "frontend/components/design-preview/gallery.tsx",
+      "screenshots": [
+        "gates/G01/evidence/home-1440.png"
+      ],
+      "ownerDecision": "design/APPROVAL-G01.1.md",
+      "evidenceNote": "Representative base-state capture; inspect exact state using gallery controls and source. Not every state has a separate PNG.",
+      "interactionPath": "Top gallery tab for HOME; use viewport, tenant, role and State controls; see REVIEW.md"
+    },
+    {
+      "id": "STUDY-READER",
+      "status": "APPROVED",
+      "artifact": "frontend/components/design-preview/gallery.tsx",
+      "screenshots": [
+        "gates/G01/evidence/study-reader-source-local.png"
+      ],
+      "ownerDecision": "design/APPROVAL-G01.1.md",
+      "evidenceNote": "Representative base-state capture; inspect exact state using gallery controls and source. Not every state has a separate PNG.",
+      "interactionPath": "Top gallery tab for STUDY; use viewport, tenant, role and State controls; see REVIEW.md"
+    },
+    {
+      "id": "STUDY-ARCHIVE",
+      "status": "APPROVED",
+      "artifact": "frontend/components/design-preview/gallery.tsx",
+      "screenshots": [
+        "gates/G01/evidence/study-reader-source-local.png"
+      ],
+      "ownerDecision": "design/APPROVAL-G01.1.md",
+      "evidenceNote": "Representative base-state capture; inspect exact state using gallery controls and source. Not every state has a separate PNG.",
+      "interactionPath": "Top gallery tab for STUDY; use viewport, tenant, role and State controls; see REVIEW.md"
+    },
+    {
+      "id": "STUDY-SCRIPTURE-PANE",
+      "status": "APPROVED",
+      "artifact": "frontend/components/design-preview/gallery.tsx",
+      "screenshots": [
+        "gates/G01/evidence/study-reader-source-local.png"
+      ],
+      "ownerDecision": "design/APPROVAL-G01.1.md",
+      "evidenceNote": "Representative base-state capture; inspect exact state using gallery controls and source. Not every state has a separate PNG.",
+      "interactionPath": "Top gallery tab for STUDY; use viewport, tenant, role and State controls; see REVIEW.md"
+    },
+    {
+      "id": "STUDY-AUDIO",
+      "status": "APPROVED",
+      "artifact": "frontend/components/design-preview/gallery.tsx",
+      "screenshots": [
+        "gates/G01/evidence/study-reader-source-local.png"
+      ],
+      "ownerDecision": "design/APPROVAL-G01.1.md",
+      "evidenceNote": "Representative base-state capture; inspect exact state using gallery controls and source. Not every state has a separate PNG.",
+      "interactionPath": "Top gallery tab for STUDY; use viewport, tenant, role and State controls; see REVIEW.md"
+    },
+    {
+      "id": "STUDY-SHARING",
+      "status": "APPROVED",
+      "artifact": "frontend/components/design-preview/gallery.tsx",
+      "screenshots": [
+        "gates/G01/evidence/study-reader-source-local.png"
+      ],
+      "ownerDecision": "design/APPROVAL-G01.1.md",
+      "evidenceNote": "Representative base-state capture; inspect exact state using gallery controls and source. Not every state has a separate PNG.",
+      "interactionPath": "Top gallery tab for STUDY; use viewport, tenant, role and State controls; see REVIEW.md"
+    },
+    {
+      "id": "STUDY-COMPLETION-RESUME",
+      "status": "APPROVED",
+      "artifact": "frontend/components/design-preview/gallery.tsx",
+      "screenshots": [
+        "gates/G01/evidence/study-reader-source-local.png"
+      ],
+      "ownerDecision": "design/APPROVAL-G01.1.md",
+      "evidenceNote": "Representative base-state capture; inspect exact state using gallery controls and source. Not every state has a separate PNG.",
+      "interactionPath": "Top gallery tab for STUDY; use viewport, tenant, role and State controls; see REVIEW.md"
+    },
+    {
+      "id": "IDENTITY-ANONYMOUS",
+      "status": "APPROVED",
+      "artifact": "frontend/components/design-preview/gallery.tsx",
+      "screenshots": [
+        "gates/G01/evidence/profile-consent-ranks.png"
+      ],
+      "ownerDecision": "design/APPROVAL-G01.1.md",
+      "evidenceNote": "Representative base-state capture; inspect exact state using gallery controls and source. Not every state has a separate PNG.",
+      "interactionPath": "Top gallery tab for IDENTITY; use viewport, tenant, role and State controls; see REVIEW.md"
+    },
+    {
+      "id": "IDENTITY-ACTUAL-NAME",
+      "status": "APPROVED",
+      "artifact": "frontend/components/design-preview/gallery.tsx",
+      "screenshots": [
+        "gates/G01/evidence/profile-consent-ranks.png"
+      ],
+      "ownerDecision": "design/APPROVAL-G01.1.md",
+      "evidenceNote": "Representative base-state capture; inspect exact state using gallery controls and source. Not every state has a separate PNG.",
+      "interactionPath": "Top gallery tab for IDENTITY; use viewport, tenant, role and State controls; see REVIEW.md"
+    },
+    {
+      "id": "IDENTITY-NICKNAME",
+      "status": "APPROVED",
+      "artifact": "frontend/components/design-preview/gallery.tsx",
+      "screenshots": [
+        "gates/G01/evidence/profile-consent-ranks.png"
+      ],
+      "ownerDecision": "design/APPROVAL-G01.1.md",
+      "evidenceNote": "Representative base-state capture; inspect exact state using gallery controls and source. Not every state has a separate PNG.",
+      "interactionPath": "Top gallery tab for IDENTITY; use viewport, tenant, role and State controls; see REVIEW.md"
+    },
+    {
+      "id": "IDENTITY-OPT-OUT-REJOIN",
+      "status": "APPROVED",
+      "artifact": "frontend/components/design-preview/gallery.tsx",
+      "screenshots": [
+        "gates/G01/evidence/profile-consent-ranks.png"
+      ],
+      "ownerDecision": "design/APPROVAL-G01.1.md",
+      "evidenceNote": "Representative base-state capture; inspect exact state using gallery controls and source. Not every state has a separate PNG.",
+      "interactionPath": "Top gallery tab for IDENTITY; use viewport, tenant, role and State controls; see REVIEW.md"
+    },
+    {
+      "id": "IDENTITY-ELIGIBILITY",
+      "status": "APPROVED",
+      "artifact": "frontend/components/design-preview/gallery.tsx",
+      "screenshots": [
+        "gates/G01/evidence/profile-consent-ranks.png"
+      ],
+      "ownerDecision": "design/APPROVAL-G01.1.md",
+      "evidenceNote": "Representative base-state capture; inspect exact state using gallery controls and source. Not every state has a separate PNG.",
+      "interactionPath": "Top gallery tab for IDENTITY; use viewport, tenant, role and State controls; see REVIEW.md"
+    },
+    {
+      "id": "IDENTITY-PRIVACY-CONTROLS",
+      "status": "APPROVED",
+      "artifact": "frontend/components/design-preview/gallery.tsx",
+      "screenshots": [
+        "gates/G01/evidence/profile-consent-ranks.png"
+      ],
+      "ownerDecision": "design/APPROVAL-G01.1.md",
+      "evidenceNote": "Representative base-state capture; inspect exact state using gallery controls and source. Not every state has a separate PNG.",
+      "interactionPath": "Top gallery tab for IDENTITY; use viewport, tenant, role and State controls; see REVIEW.md"
+    },
+    {
+      "id": "RANK-GAME",
+      "status": "APPROVED",
+      "artifact": "frontend/components/design-preview/gallery.tsx",
+      "screenshots": [
+        "gates/G01/evidence/profile-consent-ranks.png"
+      ],
+      "ownerDecision": "design/APPROVAL-G01.1.md",
+      "evidenceNote": "Representative base-state capture; inspect exact state using gallery controls and source. Not every state has a separate PNG.",
+      "interactionPath": "Top gallery tab for RANK; use viewport, tenant, role and State controls; see REVIEW.md"
+    },
+    {
+      "id": "RANK-OVERALL",
+      "status": "APPROVED",
+      "artifact": "frontend/components/design-preview/gallery.tsx",
+      "screenshots": [
+        "gates/G01/evidence/profile-consent-ranks.png"
+      ],
+      "ownerDecision": "design/APPROVAL-G01.1.md",
+      "evidenceNote": "Representative base-state capture; inspect exact state using gallery controls and source. Not every state has a separate PNG.",
+      "interactionPath": "Top gallery tab for RANK; use viewport, tenant, role and State controls; see REVIEW.md"
+    },
+    {
+      "id": "RANK-WEEK",
+      "status": "APPROVED",
+      "artifact": "frontend/components/design-preview/gallery.tsx",
+      "screenshots": [
+        "gates/G01/evidence/profile-consent-ranks.png"
+      ],
+      "ownerDecision": "design/APPROVAL-G01.1.md",
+      "evidenceNote": "Representative base-state capture; inspect exact state using gallery controls and source. Not every state has a separate PNG.",
+      "interactionPath": "Top gallery tab for RANK; use viewport, tenant, role and State controls; see REVIEW.md"
+    },
+    {
+      "id": "RANK-MONTH",
+      "status": "APPROVED",
+      "artifact": "frontend/components/design-preview/gallery.tsx",
+      "screenshots": [
+        "gates/G01/evidence/profile-consent-ranks.png"
+      ],
+      "ownerDecision": "design/APPROVAL-G01.1.md",
+      "evidenceNote": "Representative base-state capture; inspect exact state using gallery controls and source. Not every state has a separate PNG.",
+      "interactionPath": "Top gallery tab for RANK; use viewport, tenant, role and State controls; see REVIEW.md"
+    },
+    {
+      "id": "RANK-ALL-TIME",
+      "status": "APPROVED",
+      "artifact": "frontend/components/design-preview/gallery.tsx",
+      "screenshots": [
+        "gates/G01/evidence/profile-consent-ranks.png"
+      ],
+      "ownerDecision": "design/APPROVAL-G01.1.md",
+      "evidenceNote": "Representative base-state capture; inspect exact state using gallery controls and source. Not every state has a separate PNG.",
+      "interactionPath": "Top gallery tab for RANK; use viewport, tenant, role and State controls; see REVIEW.md"
+    },
+    {
+      "id": "RANK-OWN-ROW",
+      "status": "APPROVED",
+      "artifact": "frontend/components/design-preview/gallery.tsx",
+      "screenshots": [
+        "gates/G01/evidence/profile-consent-ranks.png"
+      ],
+      "ownerDecision": "design/APPROVAL-G01.1.md",
+      "evidenceNote": "Representative base-state capture; inspect exact state using gallery controls and source. Not every state has a separate PNG.",
+      "interactionPath": "Top gallery tab for RANK; use viewport, tenant, role and State controls; see REVIEW.md"
+    },
+    {
+      "id": "RANK-EMPTY",
+      "status": "APPROVED",
+      "artifact": "frontend/components/design-preview/gallery.tsx",
+      "screenshots": [
+        "gates/G01/evidence/profile-consent-ranks.png"
+      ],
+      "ownerDecision": "design/APPROVAL-G01.1.md",
+      "evidenceNote": "Representative base-state capture; inspect exact state using gallery controls and source. Not every state has a separate PNG.",
+      "interactionPath": "Top gallery tab for RANK; use viewport, tenant, role and State controls; see REVIEW.md"
+    },
+    {
+      "id": "RANK-LOADING",
+      "status": "APPROVED",
+      "artifact": "frontend/components/design-preview/gallery.tsx",
+      "screenshots": [
+        "gates/G01/evidence/profile-consent-ranks.png"
+      ],
+      "ownerDecision": "design/APPROVAL-G01.1.md",
+      "evidenceNote": "Representative base-state capture; inspect exact state using gallery controls and source. Not every state has a separate PNG.",
+      "interactionPath": "Top gallery tab for RANK; use viewport, tenant, role and State controls; see REVIEW.md"
+    },
+    {
+      "id": "RANK-GUEST-RESTRICTED",
+      "status": "APPROVED",
+      "artifact": "frontend/components/design-preview/gallery.tsx",
+      "screenshots": [
+        "gates/G01/evidence/profile-consent-ranks.png"
+      ],
+      "ownerDecision": "design/APPROVAL-G01.1.md",
+      "evidenceNote": "Representative base-state capture; inspect exact state using gallery controls and source. Not every state has a separate PNG.",
+      "interactionPath": "Top gallery tab for RANK; use viewport, tenant, role and State controls; see REVIEW.md"
+    },
+    {
+      "id": "ADMIN-DASHBOARD",
+      "status": "APPROVED",
+      "artifact": "frontend/components/design-preview/gallery.tsx",
+      "screenshots": [
+        "gates/G01/evidence/church-admin.png"
+      ],
+      "ownerDecision": "design/APPROVAL-G01.1.md",
+      "evidenceNote": "Representative base-state capture; inspect exact state using gallery controls and source. Not every state has a separate PNG.",
+      "interactionPath": "Top gallery tab for ADMIN; use viewport, tenant, role and State controls; see REVIEW.md"
+    },
+    {
+      "id": "ADMIN-HOMEPAGE-BUILDER",
+      "status": "APPROVED",
+      "artifact": "frontend/components/design-preview/gallery.tsx",
+      "screenshots": [
+        "gates/G01/evidence/church-admin.png"
+      ],
+      "ownerDecision": "design/APPROVAL-G01.1.md",
+      "evidenceNote": "Representative base-state capture; inspect exact state using gallery controls and source. Not every state has a separate PNG.",
+      "interactionPath": "Top gallery tab for ADMIN; use viewport, tenant, role and State controls; see REVIEW.md"
+    },
+    {
+      "id": "ADMIN-DRAFT-PREVIEW-PUBLISH-RESTORE",
+      "status": "APPROVED",
+      "artifact": "frontend/components/design-preview/gallery.tsx",
+      "screenshots": [
+        "gates/G01/evidence/church-admin.png"
+      ],
+      "ownerDecision": "design/APPROVAL-G01.1.md",
+      "evidenceNote": "Representative base-state capture; inspect exact state using gallery controls and source. Not every state has a separate PNG.",
+      "interactionPath": "Top gallery tab for ADMIN; use viewport, tenant, role and State controls; see REVIEW.md"
+    },
+    {
+      "id": "ADMIN-COWRITER-PACKAGE-GENERATION",
+      "status": "APPROVED",
+      "artifact": "frontend/components/design-preview/gallery.tsx",
+      "screenshots": [
+        "gates/G01/evidence/church-admin.png"
+      ],
+      "ownerDecision": "design/APPROVAL-G01.1.md",
+      "evidenceNote": "Representative base-state capture; inspect exact state using gallery controls and source. Not every state has a separate PNG.",
+      "interactionPath": "Top gallery tab for ADMIN; use viewport, tenant, role and State controls; see REVIEW.md"
+    },
+    {
+      "id": "ADMIN-PACKAGE-REVIEW",
+      "status": "APPROVED",
+      "artifact": "frontend/components/design-preview/gallery.tsx",
+      "screenshots": [
+        "gates/G01/evidence/church-admin.png"
+      ],
+      "ownerDecision": "design/APPROVAL-G01.1.md",
+      "evidenceNote": "Representative base-state capture; inspect exact state using gallery controls and source. Not every state has a separate PNG.",
+      "interactionPath": "Top gallery tab for ADMIN; use viewport, tenant, role and State controls; see REVIEW.md"
+    },
+    {
+      "id": "ADMIN-CALENDAR-SCHEDULING",
+      "status": "APPROVED",
+      "artifact": "frontend/components/design-preview/gallery.tsx",
+      "screenshots": [
+        "gates/G01/evidence/church-admin.png"
+      ],
+      "ownerDecision": "design/APPROVAL-G01.1.md",
+      "evidenceNote": "Representative base-state capture; inspect exact state using gallery controls and source. Not every state has a separate PNG.",
+      "interactionPath": "Top gallery tab for ADMIN; use viewport, tenant, role and State controls; see REVIEW.md"
+    },
+    {
+      "id": "ADMIN-PERMISSIONS",
+      "status": "APPROVED",
+      "artifact": "frontend/components/design-preview/gallery.tsx",
+      "screenshots": [
+        "gates/G01/evidence/church-admin.png"
+      ],
+      "ownerDecision": "design/APPROVAL-G01.1.md",
+      "evidenceNote": "Representative base-state capture; inspect exact state using gallery controls and source. Not every state has a separate PNG.",
+      "interactionPath": "Top gallery tab for ADMIN; use viewport, tenant, role and State controls; see REVIEW.md"
+    },
+    {
+      "id": "ADMIN-ANALYTICS",
+      "status": "APPROVED",
+      "artifact": "frontend/components/design-preview/gallery.tsx",
+      "screenshots": [
+        "gates/G01/evidence/church-admin.png"
+      ],
+      "ownerDecision": "design/APPROVAL-G01.1.md",
+      "evidenceNote": "Representative base-state capture; inspect exact state using gallery controls and source. Not every state has a separate PNG.",
+      "interactionPath": "Top gallery tab for ADMIN; use viewport, tenant, role and State controls; see REVIEW.md"
+    },
+    {
+      "id": "ADMIN-COMPETITION-CONFIG",
+      "status": "APPROVED",
+      "artifact": "frontend/components/design-preview/gallery.tsx",
+      "screenshots": [
+        "gates/G01/evidence/church-admin.png"
+      ],
+      "ownerDecision": "design/APPROVAL-G01.1.md",
+      "evidenceNote": "Representative base-state capture; inspect exact state using gallery controls and source. Not every state has a separate PNG.",
+      "interactionPath": "Top gallery tab for ADMIN; use viewport, tenant, role and State controls; see REVIEW.md"
+    },
+    {
+      "id": "ADMIN-ALIAS-SCORE-MODERATION",
+      "status": "APPROVED",
+      "artifact": "frontend/components/design-preview/gallery.tsx",
+      "screenshots": [
+        "gates/G01/evidence/church-admin.png"
+      ],
+      "ownerDecision": "design/APPROVAL-G01.1.md",
+      "evidenceNote": "Representative base-state capture; inspect exact state using gallery controls and source. Not every state has a separate PNG.",
+      "interactionPath": "Top gallery tab for ADMIN; use viewport, tenant, role and State controls; see REVIEW.md"
+    },
+    {
+      "id": "GROWTH-SAVED",
+      "status": "APPROVED",
+      "artifact": "frontend/components/design-preview/gallery.tsx",
+      "screenshots": [
+        "gates/G01/evidence/my-growth.png"
+      ],
+      "ownerDecision": "design/APPROVAL-G01.1.md",
+      "evidenceNote": "Representative base-state capture; inspect exact state using gallery controls and source. Not every state has a separate PNG.",
+      "interactionPath": "Top gallery tab for GROWTH; use viewport, tenant, role and State controls; see REVIEW.md"
+    },
+    {
+      "id": "GROWTH-HISTORY",
+      "status": "APPROVED",
+      "artifact": "frontend/components/design-preview/gallery.tsx",
+      "screenshots": [
+        "gates/G01/evidence/my-growth.png"
+      ],
+      "ownerDecision": "design/APPROVAL-G01.1.md",
+      "evidenceNote": "Representative base-state capture; inspect exact state using gallery controls and source. Not every state has a separate PNG.",
+      "interactionPath": "Top gallery tab for GROWTH; use viewport, tenant, role and State controls; see REVIEW.md"
+    },
+    {
+      "id": "GROWTH-PRIVATE-REFLECTIONS-PRAYERS",
+      "status": "APPROVED",
+      "artifact": "frontend/components/design-preview/gallery.tsx",
+      "screenshots": [
+        "gates/G01/evidence/my-growth.png"
+      ],
+      "ownerDecision": "design/APPROVAL-G01.1.md",
+      "evidenceNote": "Representative base-state capture; inspect exact state using gallery controls and source. Not every state has a separate PNG.",
+      "interactionPath": "Top gallery tab for GROWTH; use viewport, tenant, role and State controls; see REVIEW.md"
+    },
+    {
+      "id": "GROWTH-MEMORY-DUE",
+      "status": "APPROVED",
+      "artifact": "frontend/components/design-preview/gallery.tsx",
+      "screenshots": [
+        "gates/G01/evidence/my-growth.png"
+      ],
+      "ownerDecision": "design/APPROVAL-G01.1.md",
+      "evidenceNote": "Representative base-state capture; inspect exact state using gallery controls and source. Not every state has a separate PNG.",
+      "interactionPath": "Top gallery tab for GROWTH; use viewport, tenant, role and State controls; see REVIEW.md"
+    },
+    {
+      "id": "GROWTH-GUEST-LOCAL",
+      "status": "APPROVED",
+      "artifact": "frontend/components/design-preview/gallery.tsx",
+      "screenshots": [
+        "gates/G01/evidence/my-growth.png"
+      ],
+      "ownerDecision": "design/APPROVAL-G01.1.md",
+      "evidenceNote": "Representative base-state capture; inspect exact state using gallery controls and source. Not every state has a separate PNG.",
+      "interactionPath": "Top gallery tab for GROWTH; use viewport, tenant, role and State controls; see REVIEW.md"
+    },
+    {
+      "id": "COMMUNITY-PRAYER-ANSWERED",
+      "status": "APPROVED",
+      "artifact": "frontend/components/design-preview/gallery.tsx",
+      "screenshots": [
+        "gates/G01/evidence/community-private-moderation.png"
+      ],
+      "ownerDecision": "design/APPROVAL-G01.1.md",
+      "evidenceNote": "Representative base-state capture; inspect exact state using gallery controls and source. Not every state has a separate PNG.",
+      "interactionPath": "Top gallery tab for COMMUNITY; use viewport, tenant, role and State controls; see REVIEW.md"
+    },
+    {
+      "id": "COMMUNITY-TESTIMONY",
+      "status": "APPROVED",
+      "artifact": "frontend/components/design-preview/gallery.tsx",
+      "screenshots": [
+        "gates/G01/evidence/community-private-moderation.png"
+      ],
+      "ownerDecision": "design/APPROVAL-G01.1.md",
+      "evidenceNote": "Representative base-state capture; inspect exact state using gallery controls and source. Not every state has a separate PNG.",
+      "interactionPath": "Top gallery tab for COMMUNITY; use viewport, tenant, role and State controls; see REVIEW.md"
+    },
+    {
+      "id": "COMMUNITY-DISCUSSION",
+      "status": "APPROVED",
+      "artifact": "frontend/components/design-preview/gallery.tsx",
+      "screenshots": [
+        "gates/G01/evidence/community-private-moderation.png"
+      ],
+      "ownerDecision": "design/APPROVAL-G01.1.md",
+      "evidenceNote": "Representative base-state capture; inspect exact state using gallery controls and source. Not every state has a separate PNG.",
+      "interactionPath": "Top gallery tab for COMMUNITY; use viewport, tenant, role and State controls; see REVIEW.md"
+    },
+    {
+      "id": "COMMUNITY-GROUPS",
+      "status": "APPROVED",
+      "artifact": "frontend/components/design-preview/gallery.tsx",
+      "screenshots": [
+        "gates/G01/evidence/community-private-moderation.png"
+      ],
+      "ownerDecision": "design/APPROVAL-G01.1.md",
+      "evidenceNote": "Representative base-state capture; inspect exact state using gallery controls and source. Not every state has a separate PNG.",
+      "interactionPath": "Top gallery tab for COMMUNITY; use viewport, tenant, role and State controls; see REVIEW.md"
+    },
+    {
+      "id": "COMMUNITY-PASTORAL-QUESTION",
+      "status": "APPROVED",
+      "artifact": "frontend/components/design-preview/gallery.tsx",
+      "screenshots": [
+        "gates/G01/evidence/community-private-moderation.png"
+      ],
+      "ownerDecision": "design/APPROVAL-G01.1.md",
+      "evidenceNote": "Representative base-state capture; inspect exact state using gallery controls and source. Not every state has a separate PNG.",
+      "interactionPath": "Top gallery tab for COMMUNITY; use viewport, tenant, role and State controls; see REVIEW.md"
+    },
+    {
+      "id": "COMMUNITY-AUDIENCE-MODERATION",
+      "status": "APPROVED",
+      "artifact": "frontend/components/design-preview/gallery.tsx",
+      "screenshots": [
+        "gates/G01/evidence/community-private-moderation.png"
+      ],
+      "ownerDecision": "design/APPROVAL-G01.1.md",
+      "evidenceNote": "Representative base-state capture; inspect exact state using gallery controls and source. Not every state has a separate PNG.",
+      "interactionPath": "Top gallery tab for COMMUNITY; use viewport, tenant, role and State controls; see REVIEW.md"
+    },
+    {
+      "id": "MEMBERAI-STUDY-SERMON-QA",
+      "status": "APPROVED",
+      "artifact": "frontend/components/design-preview/gallery.tsx",
+      "screenshots": [
+        "gates/G01/evidence/member-ai-grounded.png"
+      ],
+      "ownerDecision": "design/APPROVAL-G01.1.md",
+      "evidenceNote": "Representative base-state capture; inspect exact state using gallery controls and source. Not every state has a separate PNG.",
+      "interactionPath": "Top gallery tab for MEMBERAI; use viewport, tenant, role and State controls; see REVIEW.md"
+    },
+    {
+      "id": "MEMBERAI-RELATED-SCRIPTURE",
+      "status": "APPROVED",
+      "artifact": "frontend/components/design-preview/gallery.tsx",
+      "screenshots": [
+        "gates/G01/evidence/member-ai-grounded.png"
+      ],
+      "ownerDecision": "design/APPROVAL-G01.1.md",
+      "evidenceNote": "Representative base-state capture; inspect exact state using gallery controls and source. Not every state has a separate PNG.",
+      "interactionPath": "Top gallery tab for MEMBERAI; use viewport, tenant, role and State controls; see REVIEW.md"
+    },
+    {
+      "id": "MEMBERAI-FAMILY-HELP",
+      "status": "APPROVED",
+      "artifact": "frontend/components/design-preview/gallery.tsx",
+      "screenshots": [
+        "gates/G01/evidence/member-ai-grounded.png"
+      ],
+      "ownerDecision": "design/APPROVAL-G01.1.md",
+      "evidenceNote": "Representative base-state capture; inspect exact state using gallery controls and source. Not every state has a separate PNG.",
+      "interactionPath": "Top gallery tab for MEMBERAI; use viewport, tenant, role and State controls; see REVIEW.md"
+    },
+    {
+      "id": "MEMBERAI-WEEKLY-RECAP",
+      "status": "APPROVED",
+      "artifact": "frontend/components/design-preview/gallery.tsx",
+      "screenshots": [
+        "gates/G01/evidence/member-ai-grounded.png"
+      ],
+      "ownerDecision": "design/APPROVAL-G01.1.md",
+      "evidenceNote": "Representative base-state capture; inspect exact state using gallery controls and source. Not every state has a separate PNG.",
+      "interactionPath": "Top gallery tab for MEMBERAI; use viewport, tenant, role and State controls; see REVIEW.md"
+    },
+    {
+      "id": "MEMBERAI-MEMORY-GUIDE",
+      "status": "APPROVED",
+      "artifact": "frontend/components/design-preview/gallery.tsx",
+      "screenshots": [
+        "gates/G01/evidence/member-ai-grounded.png"
+      ],
+      "ownerDecision": "design/APPROVAL-G01.1.md",
+      "evidenceNote": "Representative base-state capture; inspect exact state using gallery controls and source. Not every state has a separate PNG.",
+      "interactionPath": "Top gallery tab for MEMBERAI; use viewport, tenant, role and State controls; see REVIEW.md"
+    },
+    {
+      "id": "MEMBERAI-AUDIO-OVERVIEW",
+      "status": "APPROVED",
+      "artifact": "frontend/components/design-preview/gallery.tsx",
+      "screenshots": [
+        "gates/G01/evidence/member-ai-grounded.png"
+      ],
+      "ownerDecision": "design/APPROVAL-G01.1.md",
+      "evidenceNote": "Representative base-state capture; inspect exact state using gallery controls and source. Not every state has a separate PNG.",
+      "interactionPath": "Top gallery tab for MEMBERAI; use viewport, tenant, role and State controls; see REVIEW.md"
+    },
+    {
+      "id": "MEMBERAI-SOURCE-MISSING-FAILURE",
+      "status": "APPROVED",
+      "artifact": "frontend/components/design-preview/gallery.tsx",
+      "screenshots": [
+        "gates/G01/evidence/member-ai-grounded.png"
+      ],
+      "ownerDecision": "design/APPROVAL-G01.1.md",
+      "evidenceNote": "Representative base-state capture; inspect exact state using gallery controls and source. Not every state has a separate PNG.",
+      "interactionPath": "Top gallery tab for MEMBERAI; use viewport, tenant, role and State controls; see REVIEW.md"
+    },
+    {
+      "id": "VERSE-INSTRUCTIONS",
+      "status": "APPROVED",
+      "artifact": "frontend/components/design-preview/verse.tsx",
+      "screenshots": [
+        "gates/G01/evidence/game-1-intro.png"
+      ],
+      "ownerDecision": "design/APPROVAL-G01.1.md",
+      "evidenceNote": "Representative base-state capture; inspect exact state using gallery controls and source. Not every state has a separate PNG.",
+      "interactionPath": "Bible Games > VERSE; Church admin > Bible Games Studio for manual editor"
+    },
+    {
+      "id": "VERSE-PLAY",
+      "status": "APPROVED",
+      "artifact": "frontend/components/design-preview/verse.tsx",
+      "screenshots": [
+        "gates/G01/evidence/game-1-intro.png"
+      ],
+      "ownerDecision": "design/APPROVAL-G01.1.md",
+      "evidenceNote": "Representative base-state capture; inspect exact state using gallery controls and source. Not every state has a separate PNG.",
+      "interactionPath": "Bible Games > VERSE; Church admin > Bible Games Studio for manual editor"
+    },
+    {
+      "id": "VERSE-WRONG-HINT-FEEDBACK",
+      "status": "APPROVED",
+      "artifact": "frontend/components/design-preview/verse.tsx",
+      "screenshots": [
+        "gates/G01/evidence/game-1-intro.png"
+      ],
+      "ownerDecision": "design/APPROVAL-G01.1.md",
+      "evidenceNote": "Representative base-state capture; inspect exact state using gallery controls and source. Not every state has a separate PNG.",
+      "interactionPath": "Bible Games > VERSE; Church admin > Bible Games Studio for manual editor"
+    },
+    {
+      "id": "VERSE-FINISH-REPLAY",
+      "status": "APPROVED",
+      "artifact": "frontend/components/design-preview/verse.tsx",
+      "screenshots": [
+        "gates/G01/evidence/game-1-intro.png"
+      ],
+      "ownerDecision": "design/APPROVAL-G01.1.md",
+      "evidenceNote": "Representative base-state capture; inspect exact state using gallery controls and source. Not every state has a separate PNG.",
+      "interactionPath": "Bible Games > VERSE; Church admin > Bible Games Studio for manual editor"
+    },
+    {
+      "id": "VERSE-EDITOR-PLAYABLE-PREVIEW",
+      "status": "APPROVED",
+      "artifact": "frontend/components/design-preview/verse.tsx",
+      "screenshots": [
+        "gates/G01/evidence/editor-1-verse.png"
+      ],
+      "ownerDecision": "design/APPROVAL-G01.1.md",
+      "evidenceNote": "Representative base-state capture; inspect exact state using gallery controls and source. Not every state has a separate PNG.",
+      "interactionPath": "Bible Games > VERSE; Church admin > Bible Games Studio for manual editor"
+    },
+    {
+      "id": "VERSE-VALIDATION",
+      "status": "APPROVED",
+      "artifact": "frontend/components/design-preview/verse.tsx",
+      "screenshots": [
+        "gates/G01/evidence/game-1-intro.png"
+      ],
+      "ownerDecision": "design/APPROVAL-G01.1.md",
+      "evidenceNote": "Representative base-state capture; inspect exact state using gallery controls and source. Not every state has a separate PNG.",
+      "interactionPath": "Bible Games > VERSE; Church admin > Bible Games Studio for manual editor"
+    },
+    {
+      "id": "KNOWLEDGE-INSTRUCTIONS",
+      "status": "APPROVED",
+      "artifact": "frontend/components/design-preview/knowledge.tsx",
+      "screenshots": [
+        "gates/G01/evidence/game-2-intro.png"
+      ],
+      "ownerDecision": "design/APPROVAL-G01.1.md",
+      "evidenceNote": "Representative base-state capture; inspect exact state using gallery controls and source. Not every state has a separate PNG.",
+      "interactionPath": "Bible Games > KNOWLEDGE; Church admin > Bible Games Studio for manual editor"
+    },
+    {
+      "id": "KNOWLEDGE-PLAY",
+      "status": "APPROVED",
+      "artifact": "frontend/components/design-preview/knowledge.tsx",
+      "screenshots": [
+        "gates/G01/evidence/game-2-intro.png"
+      ],
+      "ownerDecision": "design/APPROVAL-G01.1.md",
+      "evidenceNote": "Representative base-state capture; inspect exact state using gallery controls and source. Not every state has a separate PNG.",
+      "interactionPath": "Bible Games > KNOWLEDGE; Church admin > Bible Games Studio for manual editor"
+    },
+    {
+      "id": "KNOWLEDGE-WRONG-HINT-FEEDBACK",
+      "status": "APPROVED",
+      "artifact": "frontend/components/design-preview/knowledge.tsx",
+      "screenshots": [
+        "gates/G01/evidence/game-2-intro.png"
+      ],
+      "ownerDecision": "design/APPROVAL-G01.1.md",
+      "evidenceNote": "Representative base-state capture; inspect exact state using gallery controls and source. Not every state has a separate PNG.",
+      "interactionPath": "Bible Games > KNOWLEDGE; Church admin > Bible Games Studio for manual editor"
+    },
+    {
+      "id": "KNOWLEDGE-FINISH-REPLAY",
+      "status": "APPROVED",
+      "artifact": "frontend/components/design-preview/knowledge.tsx",
+      "screenshots": [
+        "gates/G01/evidence/game-2-intro.png"
+      ],
+      "ownerDecision": "design/APPROVAL-G01.1.md",
+      "evidenceNote": "Representative base-state capture; inspect exact state using gallery controls and source. Not every state has a separate PNG.",
+      "interactionPath": "Bible Games > KNOWLEDGE; Church admin > Bible Games Studio for manual editor"
+    },
+    {
+      "id": "KNOWLEDGE-EDITOR-PLAYABLE-PREVIEW",
+      "status": "APPROVED",
+      "artifact": "frontend/components/design-preview/knowledge.tsx",
+      "screenshots": [
+        "gates/G01/evidence/editor-2-knowledge.png"
+      ],
+      "ownerDecision": "design/APPROVAL-G01.1.md",
+      "evidenceNote": "Representative base-state capture; inspect exact state using gallery controls and source. Not every state has a separate PNG.",
+      "interactionPath": "Bible Games > KNOWLEDGE; Church admin > Bible Games Studio for manual editor"
+    },
+    {
+      "id": "KNOWLEDGE-VALIDATION",
+      "status": "APPROVED",
+      "artifact": "frontend/components/design-preview/knowledge.tsx",
+      "screenshots": [
+        "gates/G01/evidence/game-2-intro.png"
+      ],
+      "ownerDecision": "design/APPROVAL-G01.1.md",
+      "evidenceNote": "Representative base-state capture; inspect exact state using gallery controls and source. Not every state has a separate PNG.",
+      "interactionPath": "Bible Games > KNOWLEDGE; Church admin > Bible Games Studio for manual editor"
+    },
+    {
+      "id": "MATCH-INSTRUCTIONS",
+      "status": "APPROVED",
+      "artifact": "frontend/components/design-preview/match.tsx",
+      "screenshots": [
+        "gates/G01/evidence/game-3-intro.png"
+      ],
+      "ownerDecision": "design/APPROVAL-G01.1.md",
+      "evidenceNote": "Representative base-state capture; inspect exact state using gallery controls and source. Not every state has a separate PNG.",
+      "interactionPath": "Bible Games > MATCH; Church admin > Bible Games Studio for manual editor"
+    },
+    {
+      "id": "MATCH-PLAY",
+      "status": "APPROVED",
+      "artifact": "frontend/components/design-preview/match.tsx",
+      "screenshots": [
+        "gates/G01/evidence/game-3-intro.png"
+      ],
+      "ownerDecision": "design/APPROVAL-G01.1.md",
+      "evidenceNote": "Representative base-state capture; inspect exact state using gallery controls and source. Not every state has a separate PNG.",
+      "interactionPath": "Bible Games > MATCH; Church admin > Bible Games Studio for manual editor"
+    },
+    {
+      "id": "MATCH-WRONG-HINT-FEEDBACK",
+      "status": "APPROVED",
+      "artifact": "frontend/components/design-preview/match.tsx",
+      "screenshots": [
+        "gates/G01/evidence/game-3-intro.png"
+      ],
+      "ownerDecision": "design/APPROVAL-G01.1.md",
+      "evidenceNote": "Representative base-state capture; inspect exact state using gallery controls and source. Not every state has a separate PNG.",
+      "interactionPath": "Bible Games > MATCH; Church admin > Bible Games Studio for manual editor"
+    },
+    {
+      "id": "MATCH-FINISH-REPLAY",
+      "status": "APPROVED",
+      "artifact": "frontend/components/design-preview/match.tsx",
+      "screenshots": [
+        "gates/G01/evidence/game-3-intro.png"
+      ],
+      "ownerDecision": "design/APPROVAL-G01.1.md",
+      "evidenceNote": "Representative base-state capture; inspect exact state using gallery controls and source. Not every state has a separate PNG.",
+      "interactionPath": "Bible Games > MATCH; Church admin > Bible Games Studio for manual editor"
+    },
+    {
+      "id": "MATCH-EDITOR-PLAYABLE-PREVIEW",
+      "status": "APPROVED",
+      "artifact": "frontend/components/design-preview/match.tsx",
+      "screenshots": [
+        "gates/G01/evidence/editor-3-match.png"
+      ],
+      "ownerDecision": "design/APPROVAL-G01.1.md",
+      "evidenceNote": "Representative base-state capture; inspect exact state using gallery controls and source. Not every state has a separate PNG.",
+      "interactionPath": "Bible Games > MATCH; Church admin > Bible Games Studio for manual editor"
+    },
+    {
+      "id": "MATCH-VALIDATION",
+      "status": "APPROVED",
+      "artifact": "frontend/components/design-preview/match.tsx",
+      "screenshots": [
+        "gates/G01/evidence/game-3-intro.png"
+      ],
+      "ownerDecision": "design/APPROVAL-G01.1.md",
+      "evidenceNote": "Representative base-state capture; inspect exact state using gallery controls and source. Not every state has a separate PNG.",
+      "interactionPath": "Bible Games > MATCH; Church admin > Bible Games Studio for manual editor"
+    },
+    {
+      "id": "TIMELINE-INSTRUCTIONS",
+      "status": "APPROVED",
+      "artifact": "frontend/components/design-preview/timeline.tsx",
+      "screenshots": [
+        "gates/G01/evidence/game-4-intro.png"
+      ],
+      "ownerDecision": "design/APPROVAL-G01.1.md",
+      "evidenceNote": "Representative base-state capture; inspect exact state using gallery controls and source. Not every state has a separate PNG.",
+      "interactionPath": "Bible Games > TIMELINE; Church admin > Bible Games Studio for manual editor"
+    },
+    {
+      "id": "TIMELINE-PLAY",
+      "status": "APPROVED",
+      "artifact": "frontend/components/design-preview/timeline.tsx",
+      "screenshots": [
+        "gates/G01/evidence/game-4-intro.png"
+      ],
+      "ownerDecision": "design/APPROVAL-G01.1.md",
+      "evidenceNote": "Representative base-state capture; inspect exact state using gallery controls and source. Not every state has a separate PNG.",
+      "interactionPath": "Bible Games > TIMELINE; Church admin > Bible Games Studio for manual editor"
+    },
+    {
+      "id": "TIMELINE-WRONG-HINT-FEEDBACK",
+      "status": "APPROVED",
+      "artifact": "frontend/components/design-preview/timeline.tsx",
+      "screenshots": [
+        "gates/G01/evidence/game-4-intro.png"
+      ],
+      "ownerDecision": "design/APPROVAL-G01.1.md",
+      "evidenceNote": "Representative base-state capture; inspect exact state using gallery controls and source. Not every state has a separate PNG.",
+      "interactionPath": "Bible Games > TIMELINE; Church admin > Bible Games Studio for manual editor"
+    },
+    {
+      "id": "TIMELINE-FINISH-REPLAY",
+      "status": "APPROVED",
+      "artifact": "frontend/components/design-preview/timeline.tsx",
+      "screenshots": [
+        "gates/G01/evidence/game-4-intro.png"
+      ],
+      "ownerDecision": "design/APPROVAL-G01.1.md",
+      "evidenceNote": "Representative base-state capture; inspect exact state using gallery controls and source. Not every state has a separate PNG.",
+      "interactionPath": "Bible Games > TIMELINE; Church admin > Bible Games Studio for manual editor"
+    },
+    {
+      "id": "TIMELINE-EDITOR-PLAYABLE-PREVIEW",
+      "status": "APPROVED",
+      "artifact": "frontend/components/design-preview/timeline.tsx",
+      "screenshots": [
+        "gates/G01/evidence/editor-4-timeline.png"
+      ],
+      "ownerDecision": "design/APPROVAL-G01.1.md",
+      "evidenceNote": "Representative base-state capture; inspect exact state using gallery controls and source. Not every state has a separate PNG.",
+      "interactionPath": "Bible Games > TIMELINE; Church admin > Bible Games Studio for manual editor"
+    },
+    {
+      "id": "TIMELINE-VALIDATION",
+      "status": "APPROVED",
+      "artifact": "frontend/components/design-preview/timeline.tsx",
+      "screenshots": [
+        "gates/G01/evidence/game-4-intro.png"
+      ],
+      "ownerDecision": "design/APPROVAL-G01.1.md",
+      "evidenceNote": "Representative base-state capture; inspect exact state using gallery controls and source. Not every state has a separate PNG.",
+      "interactionPath": "Bible Games > TIMELINE; Church admin > Bible Games Studio for manual editor"
+    },
+    {
+      "id": "WORDSEARCH-INSTRUCTIONS",
+      "status": "APPROVED",
+      "artifact": "frontend/components/design-preview/wordsearch.tsx",
+      "screenshots": [
+        "gates/G01/evidence/game-5-intro.png"
+      ],
+      "ownerDecision": "design/APPROVAL-G01.1.md",
+      "evidenceNote": "Representative base-state capture; inspect exact state using gallery controls and source. Not every state has a separate PNG.",
+      "interactionPath": "Bible Games > WORDSEARCH; Church admin > Bible Games Studio for manual editor"
+    },
+    {
+      "id": "WORDSEARCH-PLAY",
+      "status": "APPROVED",
+      "artifact": "frontend/components/design-preview/wordsearch.tsx",
+      "screenshots": [
+        "gates/G01/evidence/game-5-intro.png"
+      ],
+      "ownerDecision": "design/APPROVAL-G01.1.md",
+      "evidenceNote": "Representative base-state capture; inspect exact state using gallery controls and source. Not every state has a separate PNG.",
+      "interactionPath": "Bible Games > WORDSEARCH; Church admin > Bible Games Studio for manual editor"
+    },
+    {
+      "id": "WORDSEARCH-WRONG-HINT-FEEDBACK",
+      "status": "APPROVED",
+      "artifact": "frontend/components/design-preview/wordsearch.tsx",
+      "screenshots": [
+        "gates/G01/evidence/game-5-intro.png"
+      ],
+      "ownerDecision": "design/APPROVAL-G01.1.md",
+      "evidenceNote": "Representative base-state capture; inspect exact state using gallery controls and source. Not every state has a separate PNG.",
+      "interactionPath": "Bible Games > WORDSEARCH; Church admin > Bible Games Studio for manual editor"
+    },
+    {
+      "id": "WORDSEARCH-FINISH-REPLAY",
+      "status": "APPROVED",
+      "artifact": "frontend/components/design-preview/wordsearch.tsx",
+      "screenshots": [
+        "gates/G01/evidence/game-5-intro.png"
+      ],
+      "ownerDecision": "design/APPROVAL-G01.1.md",
+      "evidenceNote": "Representative base-state capture; inspect exact state using gallery controls and source. Not every state has a separate PNG.",
+      "interactionPath": "Bible Games > WORDSEARCH; Church admin > Bible Games Studio for manual editor"
+    },
+    {
+      "id": "WORDSEARCH-EDITOR-PLAYABLE-PREVIEW",
+      "status": "APPROVED",
+      "artifact": "frontend/components/design-preview/wordsearch.tsx",
+      "screenshots": [
+        "gates/G01/evidence/editor-5-wordsearch.png"
+      ],
+      "ownerDecision": "design/APPROVAL-G01.1.md",
+      "evidenceNote": "Representative base-state capture; inspect exact state using gallery controls and source. Not every state has a separate PNG.",
+      "interactionPath": "Bible Games > WORDSEARCH; Church admin > Bible Games Studio for manual editor"
+    },
+    {
+      "id": "WORDSEARCH-VALIDATION",
+      "status": "APPROVED",
+      "artifact": "frontend/components/design-preview/wordsearch.tsx",
+      "screenshots": [
+        "gates/G01/evidence/game-5-intro.png"
+      ],
+      "ownerDecision": "design/APPROVAL-G01.1.md",
+      "evidenceNote": "Representative base-state capture; inspect exact state using gallery controls and source. Not every state has a separate PNG.",
+      "interactionPath": "Bible Games > WORDSEARCH; Church admin > Bible Games Studio for manual editor"
+    },
+    {
+      "id": "MEMORY-INSTRUCTIONS",
+      "status": "APPROVED",
+      "artifact": "frontend/components/design-preview/memory.tsx",
+      "screenshots": [
+        "gates/G01/evidence/game-6-intro.png"
+      ],
+      "ownerDecision": "design/APPROVAL-G01.1.md",
+      "evidenceNote": "Representative base-state capture; inspect exact state using gallery controls and source. Not every state has a separate PNG.",
+      "interactionPath": "Bible Games > MEMORY; Church admin > Bible Games Studio for manual editor"
+    },
+    {
+      "id": "MEMORY-PLAY",
+      "status": "APPROVED",
+      "artifact": "frontend/components/design-preview/memory.tsx",
+      "screenshots": [
+        "gates/G01/evidence/game-6-intro.png"
+      ],
+      "ownerDecision": "design/APPROVAL-G01.1.md",
+      "evidenceNote": "Representative base-state capture; inspect exact state using gallery controls and source. Not every state has a separate PNG.",
+      "interactionPath": "Bible Games > MEMORY; Church admin > Bible Games Studio for manual editor"
+    },
+    {
+      "id": "MEMORY-WRONG-HINT-FEEDBACK",
+      "status": "APPROVED",
+      "artifact": "frontend/components/design-preview/memory.tsx",
+      "screenshots": [
+        "gates/G01/evidence/game-6-intro.png"
+      ],
+      "ownerDecision": "design/APPROVAL-G01.1.md",
+      "evidenceNote": "Representative base-state capture; inspect exact state using gallery controls and source. Not every state has a separate PNG.",
+      "interactionPath": "Bible Games > MEMORY; Church admin > Bible Games Studio for manual editor"
+    },
+    {
+      "id": "MEMORY-FINISH-REPLAY",
+      "status": "APPROVED",
+      "artifact": "frontend/components/design-preview/memory.tsx",
+      "screenshots": [
+        "gates/G01/evidence/game-6-intro.png"
+      ],
+      "ownerDecision": "design/APPROVAL-G01.1.md",
+      "evidenceNote": "Representative base-state capture; inspect exact state using gallery controls and source. Not every state has a separate PNG.",
+      "interactionPath": "Bible Games > MEMORY; Church admin > Bible Games Studio for manual editor"
+    },
+    {
+      "id": "MEMORY-EDITOR-PLAYABLE-PREVIEW",
+      "status": "APPROVED",
+      "artifact": "frontend/components/design-preview/memory.tsx",
+      "screenshots": [
+        "gates/G01/evidence/editor-6-memory.png"
+      ],
+      "ownerDecision": "design/APPROVAL-G01.1.md",
+      "evidenceNote": "Representative base-state capture; inspect exact state using gallery controls and source. Not every state has a separate PNG.",
+      "interactionPath": "Bible Games > MEMORY; Church admin > Bible Games Studio for manual editor"
+    },
+    {
+      "id": "MEMORY-VALIDATION",
+      "status": "APPROVED",
+      "artifact": "frontend/components/design-preview/memory.tsx",
+      "screenshots": [
+        "gates/G01/evidence/game-6-intro.png"
+      ],
+      "ownerDecision": "design/APPROVAL-G01.1.md",
+      "evidenceNote": "Representative base-state capture; inspect exact state using gallery controls and source. Not every state has a separate PNG.",
+      "interactionPath": "Bible Games > MEMORY; Church admin > Bible Games Studio for manual editor"
+    }
+  ],
+  "prototypeCommit": "b272c0ca4b357ce4db4753b668e7a26544e83600",
+  "ownerAction": null,
+  "requiredScopes": [
+    "member-home-responsive-two-tenants",
+    "study-archive-audio-sharing",
+    "six-games-and-editors",
+    "identity-rankings-moderation",
+    "admin-builder-dashboard-calendar-cowriter-permissions-analytics",
+    "growth-family-community-member-ai"
+  ],
+  "referencesStatus": "DIRECTIONAL_ONLY",
+  "preparedAtUtc": "2026-11-26T23:26:02.244798+00:00",
+  "preparationOnly": false,
+  "releaseVersion": "v2-g01-gallery-20261127-1",
+  "reviewUrl": "https://rooted-together.com/admin/design-preview",
+  "frozenAtUtc": "2026-11-27T00:16:54.540130+00:00",
+  "sourceFiles": [
+    {
+      "path": "frontend/components/design-preview/gallery.module.css",
+      "sha256": "15eaa047c479e46c2ede83efe80745efe695262d7199670e47a8c1b019bc65a1"
+    },
+    {
+      "path": "frontend/components/design-preview/gallery.tsx",
+      "sha256": "55b7221247e83d6cb0f422eacd1a8c286743e56b0d43ad5538b07a8d8ef095a3"
+    },
+    {
+      "path": "frontend/components/design-preview/game-contract.ts",
+      "sha256": "c65fd8d3bd885526dfe598f331a0cf5627dc33b7dfb82fa5d2e4b28ef87f4c20"
+    },
+    {
+      "path": "frontend/components/design-preview/knowledge.module.css",
+      "sha256": "ff0df859df9a0e135759a3bbbeeaac5f8e2e2a8218dbd87d48a64f358030b4f0"
+    },
+    {
+      "path": "frontend/components/design-preview/knowledge.tsx",
+      "sha256": "3d6a44905f4aeb611af5b9dc232413d5b6fffc3c6b8cc51f480a469a4a5f5439"
+    },
+    {
+      "path": "frontend/components/design-preview/match.module.css",
+      "sha256": "5abdf729d161e9678d7318fc372fb2805ff1b05b49761c64ed664a9a9042655c"
+    },
+    {
+      "path": "frontend/components/design-preview/match.tsx",
+      "sha256": "76b085dfb040ca39171d592fa618ff3a7c0c9b393c881082dfd61b5921a9d9a7"
+    },
+    {
+      "path": "frontend/components/design-preview/memory.module.css",
+      "sha256": "bfc40f16b3b88b3e7f8946d0ba7e8dcf1677b3f819a92a07105d05452001b9d2"
+    },
+    {
+      "path": "frontend/components/design-preview/memory.tsx",
+      "sha256": "4fd9688592988a2559c00fddd42dc196c51c1e426fa3def02416a2decd57a5d0"
+    },
+    {
+      "path": "frontend/components/design-preview/timeline.module.css",
+      "sha256": "de29bc25409e5a176bbe3197a3f5cb481219493e8b4b3a77f124a64332973f7e"
+    },
+    {
+      "path": "frontend/components/design-preview/timeline.tsx",
+      "sha256": "573ba873f68a6f2d19671499c3c0923204c5cf1fcde97009afbf7362f870a832"
+    },
+    {
+      "path": "frontend/components/design-preview/verse.module.css",
+      "sha256": "116f7b11999b21516a61e28dd6dca687aff70351a5eaf0fe70617190f0adc3ad"
+    },
+    {
+      "path": "frontend/components/design-preview/verse.tsx",
+      "sha256": "009d14f6e0a362e1d0aacf76158a7b99a2d08a820fd1e8ddfa36cc84c48e2a70"
+    },
+    {
+      "path": "frontend/components/design-preview/wordsearch.module.css",
+      "sha256": "0e3607477252343dffea2f190bbadcb8cd33c6a4135e7efa5e4b47e7a5326e08"
+    },
+    {
+      "path": "frontend/components/design-preview/wordsearch.tsx",
+      "sha256": "514ecb2c9040282d57659df7395a740fafd5322088d3a2863d5d662a1715fbba"
+    }
+  ],
+  "captures": [
+    {
+      "path": "gates/G01/evidence/builder-live-preview.png",
+      "sha256": "509717ff3e3c0a526f1854a0cc8fbc9bb7d8cca128172a9b4deaf57eaf58dcc8",
+      "approvalReference": true
+    },
+    {
+      "path": "gates/G01/evidence/calendar-scheduled-version.png",
+      "sha256": "3630579d8a031435e83fa849f6b1850a13983ee747ab1fbd822446a27f5e4eeb",
+      "approvalReference": true
+    },
+    {
+      "path": "gates/G01/evidence/church-admin.png",
+      "sha256": "ce65b7dd1de1280ea7c83d0c708569c3c3b651faf0b297b471ec2443cf4af2e0",
+      "approvalReference": true
+    },
+    {
+      "path": "gates/G01/evidence/community-private-moderation.png",
+      "sha256": "4a6a45201d8240ece08a1cb0c0447cfc85e32be0252ecf713a09eb3428fbb3b9",
+      "approvalReference": true
+    },
+    {
+      "path": "gates/G01/evidence/community.png",
+      "sha256": "85f617b153245fc74707696a8bcf1feae498f69e209ac250ff380f8435e3de04",
+      "approvalReference": true
+    },
+    {
+      "path": "gates/G01/evidence/editor-1-verse.png",
+      "sha256": "ca53835be94a3e73932297939959b06460a22ae7e8d158eed0452a02ef58fa99",
+      "approvalReference": true
+    },
+    {
+      "path": "gates/G01/evidence/editor-2-knowledge.png",
+      "sha256": "914e4db85aaa9b9df4456ab72212aa3212ea759804e84280ac4cc745a3ddb549",
+      "approvalReference": true
+    },
+    {
+      "path": "gates/G01/evidence/editor-3-match.png",
+      "sha256": "63e418f571b46a1c5b06de94f0824f058d8c8b96137c1f9220111f881da9cca2",
+      "approvalReference": true
+    },
+    {
+      "path": "gates/G01/evidence/editor-4-timeline.png",
+      "sha256": "cb64b83028d89f4fbdd1f892aad3786fb3d2ce3c44b45f49b755d2ae5c450781",
+      "approvalReference": true
+    },
+    {
+      "path": "gates/G01/evidence/editor-5-wordsearch.png",
+      "sha256": "2db377cd0cd01ed102c7ef1f4615d0fc0601d0329e336b3993f1f6eb039b9d23",
+      "approvalReference": true
+    },
+    {
+      "path": "gates/G01/evidence/editor-6-memory.png",
+      "sha256": "6f9b6f84e6ec28bd34d782c216292e2a96a18b8fc65157fded170daf1603584e",
+      "approvalReference": true
+    },
+    {
+      "path": "gates/G01/evidence/FAILED-all-editors-actual-updated-previews.png",
+      "sha256": "6cd90bf1da0e5771c9bfb38c229556d312564ccbd13d433d5c61be50b787d7a5",
+      "approvalReference": false
+    },
+    {
+      "path": "gates/G01/evidence/FAILED-builder-publish-restore-isolation.png",
+      "sha256": "53ad8385b8c014a84540b42f914b95e8cbd9f654fc294c4d412275aff2dc8c0a",
+      "approvalReference": false
+    },
+    {
+      "path": "gates/G01/evidence/FAILED-community-audience-moderation-private.png",
+      "sha256": "6419a0c91c75d434e2227d45c91ecb7ba85074374a983864a05970fb2cdc91f7",
+      "approvalReference": false
+    },
+    {
+      "path": "gates/G01/evidence/FAILED-growth-private-crud.png",
+      "sha256": "aa49dd7241881d54aac48e348882367515b14017944c4997e4cb4fce22afd526",
+      "approvalReference": false
+    },
+    {
+      "path": "gates/G01/evidence/FAILED-member-ai-source-and-failure.png",
+      "sha256": "bfdbd71526f54ddac9b29d9cd5a1eab021d3350dba8de42a5b85d407527aa7ee",
+      "approvalReference": false
+    },
+    {
+      "path": "gates/G01/evidence/FAILED-mobile-all-games-320-and-text-scale.png",
+      "sha256": "72c2a56792634d7499d9836b9736ba872891d755fddd941ddf7079d4127a556d",
+      "approvalReference": false
+    },
+    {
+      "path": "gates/G01/evidence/game-1-320.png",
+      "sha256": "9880fc5971d61f34babc7cce97133bfc6f2f54fe67e2b22965aec375ab622345",
+      "approvalReference": true
+    },
+    {
+      "path": "gates/G01/evidence/game-1-intro.png",
+      "sha256": "bf4956d9535a2f74755b0c7045e25dd69c4f0b0813529749debf57215076c938",
+      "approvalReference": true
+    },
+    {
+      "path": "gates/G01/evidence/game-2-320.png",
+      "sha256": "87ddb4007f01fd3dd82034031f22516753ae04beceeb3250561c2150b560097a",
+      "approvalReference": true
+    },
+    {
+      "path": "gates/G01/evidence/game-2-intro.png",
+      "sha256": "785ef6c8f66659f10556d36140a5b31d69a8a996979bb6750268b68222b22c53",
+      "approvalReference": true
+    },
+    {
+      "path": "gates/G01/evidence/game-3-320.png",
+      "sha256": "26bda66d6002cb8080d3a5cebad5650c9fda667233faded32e30e15433cfc78c",
+      "approvalReference": true
+    },
+    {
+      "path": "gates/G01/evidence/game-3-intro.png",
+      "sha256": "592c87084d717544ae9072fc727d07f766e2b29fd59d5167d58d2dead252f3cd",
+      "approvalReference": true
+    },
+    {
+      "path": "gates/G01/evidence/game-4-320.png",
+      "sha256": "241442a1f687ac59e3d680b354cb0cb1e4e1c534951f0e03e6cf17e4ee4d26fc",
+      "approvalReference": true
+    },
+    {
+      "path": "gates/G01/evidence/game-4-intro.png",
+      "sha256": "485446b54bd13b77638ea1be48d18dc93708ffe773b75d73207cd17ef74a0ef1",
+      "approvalReference": true
+    },
+    {
+      "path": "gates/G01/evidence/game-5-320.png",
+      "sha256": "85a2dea8c45d5a06d7ac7dc3fe63276b27363d01144ac78d16d9ee4e5c8aeec6",
+      "approvalReference": true
+    },
+    {
+      "path": "gates/G01/evidence/game-5-intro.png",
+      "sha256": "5e33453586a4caf826a53e594b968d26bc633bb86bafa5970b2221104a0e5a6b",
+      "approvalReference": true
+    },
+    {
+      "path": "gates/G01/evidence/game-6-320.png",
+      "sha256": "939fdf19c5ad703f396ce548fde0597b6d6f5d2cdda9f17bd4266f806134e9d7",
+      "approvalReference": true
+    },
+    {
+      "path": "gates/G01/evidence/game-6-intro.png",
+      "sha256": "939182dcae377dce97e41936ec0ead0447f0b818cd0b123ee66fafd11dba9893",
+      "approvalReference": true
+    },
+    {
+      "path": "gates/G01/evidence/home-1280.png",
+      "sha256": "4dc0bd01e9f0728b758ec9caaa162b04b9fd28900d6a1994d338372578fadabe",
+      "approvalReference": true
+    },
+    {
+      "path": "gates/G01/evidence/home-1440.png",
+      "sha256": "a32a051081ed882a3fd1c4a037579036bb3840b2a8a4941dd2281e601c3c1a48",
+      "approvalReference": true
+    },
+    {
+      "path": "gates/G01/evidence/home-1920.png",
+      "sha256": "493d6dc4775e1bff536386bef268f304b891492144930ae47388bfe0e14a5aeb",
+      "approvalReference": true
+    },
+    {
+      "path": "gates/G01/evidence/home-320.png",
+      "sha256": "ecd8ab458199fdd87acebdd89f5b93fe1c5ecceb7b3d02a5f46fd75cbb27faee",
+      "approvalReference": true
+    },
+    {
+      "path": "gates/G01/evidence/home-390.png",
+      "sha256": "cffc62395cac4ac50095e7671490e0f09f2c44d9e63e67e3d03f200c67fd13c4",
+      "approvalReference": true
+    },
+    {
+      "path": "gates/G01/evidence/home-768.png",
+      "sha256": "9676d0e8f6f8bb6797eb1790f917f337538d0e38d52cb7550edce6031672c23b",
+      "approvalReference": true
+    },
+    {
+      "path": "gates/G01/evidence/home-synthetic-1440.png",
+      "sha256": "511a44248bc78a582755fa6867f66667d8945a441f5d7168a4bbedb51c3483c9",
+      "approvalReference": true
+    },
+    {
+      "path": "gates/G01/evidence/home-synthetic-390.png",
+      "sha256": "7aba7d1d0eaf5193d9afc39c8e97b36f253f4f6593ffdfddd0e50c067f641467",
+      "approvalReference": true
+    },
+    {
+      "path": "gates/G01/evidence/home-text-200.png",
+      "sha256": "fd9c9ae90d583854359589dd9e4d21e2bc946ddba881cc93be20b094dfe54b6f",
+      "approvalReference": true
+    },
+    {
+      "path": "gates/G01/evidence/knowledge-result-800.png",
+      "sha256": "ed47ba2adf1aa25a9f5a2682a65122d0ac9d8dc8babba4c311f3adbacc568de7",
+      "approvalReference": true
+    },
+    {
+      "path": "gates/G01/evidence/match-result-750.png",
+      "sha256": "7306803bc11ca76405a3a28892da74ea4f2800d250eb5fe5de02acf671400d0c",
+      "approvalReference": true
+    },
+    {
+      "path": "gates/G01/evidence/member-ai-grounded.png",
+      "sha256": "4df6f8d9ce3853d80c5b0ae7f82f9a34c318fc7bb9c192a783c35e86a9850bdb",
+      "approvalReference": true
+    },
+    {
+      "path": "gates/G01/evidence/memory-result-667.png",
+      "sha256": "37f7bde794801ce8807a3b75c53e32dc86c3c5d303d8522c297e2f58f4856640",
+      "approvalReference": true
+    },
+    {
+      "path": "gates/G01/evidence/my-growth.png",
+      "sha256": "7bdb00d0f9e388e0b6bfb4893e18188632fb59d56c9bf3acc13e1b32426290a1",
+      "approvalReference": true
+    },
+    {
+      "path": "gates/G01/evidence/profile-consent-ranks.png",
+      "sha256": "0c98552414f1dbc07dab9a88d25880cd420246a2508edad96d3f8f1e95c29dc3",
+      "approvalReference": true
+    },
+    {
+      "path": "gates/G01/evidence/profile-ranks.png",
+      "sha256": "0b47b9492d4a109cfefd0c0db7095e1799cc1ea304eae432048581d03c3dd9d2",
+      "approvalReference": true
+    },
+    {
+      "path": "gates/G01/evidence/progress.png",
+      "sha256": "0a43a17518d68d01dcc4df79147327ede59ea3f8453a8dcc1a5e2f11c3ca540c",
+      "approvalReference": true
+    },
+    {
+      "path": "gates/G01/evidence/state-empty.png",
+      "sha256": "10629c138102a02427ba1dbfa799414d56ef6948455637dddabe224e9b13e175",
+      "approvalReference": true
+    },
+    {
+      "path": "gates/G01/evidence/state-error.png",
+      "sha256": "7b84d1fde0f6e469f009e85355ce382ee86b1f9aa4d9b7e226a8191cc650fabb",
+      "approvalReference": true
+    },
+    {
+      "path": "gates/G01/evidence/state-loading.png",
+      "sha256": "aa8586e0d72a8cca5a14d06fa14bbd00313bab803fb9bb52f9cd3c30fc102d7b",
+      "approvalReference": true
+    },
+    {
+      "path": "gates/G01/evidence/state-offline.png",
+      "sha256": "ae0a895ca7c24e76a511788895859a7c9e9572aafb18e7258acaf7f62ed9ba1a",
+      "approvalReference": true
+    },
+    {
+      "path": "gates/G01/evidence/studies.png",
+      "sha256": "d84d082d94d4c61a5d8e394789bc6163a44c1bbded092a0564ddc57e6803b578",
+      "approvalReference": true
+    },
+    {
+      "path": "gates/G01/evidence/study-helper.png",
+      "sha256": "a9942b7d0ef14a674f5fbfec0384387b3ff0d3f7c27ba6d3576f49f0655b2850",
+      "approvalReference": true
+    },
+    {
+      "path": "gates/G01/evidence/study-reader-source-local.png",
+      "sha256": "ebefb69a96b5391ddefcd839fd2d800d51e5e1f212586f24df960cb08a875ee2",
+      "approvalReference": true
+    },
+    {
+      "path": "gates/G01/evidence/study-reader-source-remote-blocked.png",
+      "sha256": "ebefb69a96b5391ddefcd839fd2d800d51e5e1f212586f24df960cb08a875ee2",
+      "approvalReference": true
+    },
+    {
+      "path": "gates/G01/evidence/timeline-result-833.png",
+      "sha256": "29e78610002bf4065474f38e6d0c4d9b79082801f127ef80acbc2980f7c270a5",
+      "approvalReference": true
+    },
+    {
+      "path": "gates/G01/evidence/verse-result-500.png",
+      "sha256": "684a277737080e0e1c892f36f624f709b5dadeb15551d665b6289af9c117e03b",
+      "approvalReference": true
+    },
+    {
+      "path": "gates/G01/evidence/wordsearch-result-667.png",
+      "sha256": "7a197dad5ff59eccf18901a7b72f87bdf041628cc73043fbe35f955a3618c20c",
+      "approvalReference": true
+    }
+  ],
+  "provenance": {
+    "directionalReferences": "Original owner-supplied files preserved under design/references; not approved production design or church assets.",
+    "fonts": "Existing bundled Inter/Lora with OFL files under frontend/public/workspace.",
+    "art": "Original code-drawn generic landscape and six tile SVGs, no fabricated church photography/logo.",
+    "fixtures": "Synthetic studies, users, standings, metrics, package and community state; supplied KJV examples and cited paraphrases. Production rights/translation and interpretation approvals remain downstream.",
+    "speech": "Only explicitly localService device voices; text/timing-only fallback. No live voice provider call."
+  },
+  "approvalScope": "All95 listed screen/state entries, both tenant examples, desktop/tablet/mobile layouts, six distinct playable mechanics/results and six functional editors, plus member/admin/identity/growth/community/member-AI flows.",
+  "approvalInstruction": "Owner must explicitly approve G01.1 across mandatory scope, or identify rejected domains/screens and requested changes. Login verification or general continuation does not approve unshown designs.",
+  "deployment": {
+    "environment": "production-protected-preview",
+    "apiRevision": "rooted-api--v2-g01-gallery-1127",
+    "frontendRevision": "rooted-frontend-centralus--v2-g01-gallery-1127",
+    "apiDigest": "sha256:4775931534de01ca6feec88ce02b37e7ed7222b58614df88a4b83c814ba89568",
+    "frontendDigest": "sha256:cbca138e8a14e94268097e644f53f27967b29d834e308bdca16634d3837997f6",
+    "health": "Healthy; one replica each; latestReady and100% traffic",
+    "ownerDesignApproval": "PENDING \u2014 explicit owner versioned action required"
+  },
+  "approvalEvidence": "design/APPROVAL-G01.1.md",
+  "frozenOriginal": "design/manifests/G01.1.json",
+  "refinement": "G01.2 owner-directed wording/task layout; evidence recorded separately",
+  "currentDeployedVersion": "G01.1",
+  "currentDeployedApproval": "Original baseline restored at owner request; further refinement/rollout on hold",
+  "rolloutHold": true,
+  "latestOwnerDecision": "gates/G01/rollback/RELEASE.md",
+  "ownerDecision": "design/APPROVAL-G01.1-MOBILE.md",
+  "supplementalApprovedEvidence": "gates/G01/mobile-review/RELEASE.md",
+  "approvedSourceCommit": "3d09d185f18201cef8b0f7f0021b0daa3b0249e3"
+}

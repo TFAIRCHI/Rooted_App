@@ -1,0 +1,72 @@
+import { chromium, expect } from '@playwright/test';
+import { writeFileSync, mkdirSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import assert from 'node:assert/strict';
+
+const out=fileURLToPath(new URL('./',import.meta.url));
+mkdirSync(out,{recursive:true});
+const lines=['Synthetic Co-Writer QA notes - fictional material only.','John 3:16','Fictional Cedar Group discusses receiving a gift with gratitude.','Teaching notes: God loves the world. Consider belief and eternal life.','Discuss one thoughtful act of kindness this week.'];
+const stream='BT /F1 12 Tf 50 760 Td '+lines.map((line,i)=>(i?'0 -22 Td ':'')+`(${line}) Tj`).join('\n')+' ET';
+const objects=['<< /Type /Catalog /Pages 2 0 R >>','<< /Type /Pages /Kids [3 0 R] /Count 1 >>','<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>','<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>',`<< /Length ${Buffer.byteLength(stream)} >>\nstream\n${stream}\nendstream`];
+let pdf='%PDF-1.4\n';const offsets=[0];
+for(let i=0;i<objects.length;i++){offsets.push(Buffer.byteLength(pdf));pdf+=`${i+1} 0 obj\n${objects[i]}\nendobj\n`;}
+const xref=Buffer.byteLength(pdf);pdf+=`xref\n0 6\n0000000000 65535 f \n`+offsets.slice(1).map(n=>`${String(n).padStart(10,'0')} 00000 n \n`).join('')+`trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`;
+writeFileSync(out+'synthetic-john-316.pdf',pdf);
+const evidence={started:new Date().toISOString(),source:'bf8380abdfe3f9ef063920c25ee46461cdc29f53',image:'sha256:2a428ae27b6ca371dd8ed2edb00baa3d7992bbc556797d971de820c315a3f018',origin:'http://127.0.0.1:3334',browser:'actual installed Google Chrome',fixture:true,actions:[],responses:[],pageErrors:[]};
+const browser=await chromium.launch({executablePath:'C:/Program Files/Google/Chrome/Application/chrome.exe',headless:true});
+const context=await browser.newContext({baseURL:evidence.origin,viewport:{width:1440,height:1050}});
+const page=await context.newPage();
+page.on('pageerror',e=>evidence.pageErrors.push(e.message));
+page.on('response',r=>{if(r.url().includes('/study-workflows')&&r.request().method()==='POST')evidence.responses.push({path:new URL(r.url()).pathname,status:r.status()});});
+const church='10000000-0000-4000-8000-000000000001',prefix=`/api/v1/churches/${church}`;
+try {
+ await page.goto('/sign-in?returnTo='+encodeURIComponent(`/studies?church=${church}`));
+ await page.getByText('Local demo username and password',{exact:true}).click();
+ await page.getByLabel('Username or email').fill('anna.contributor');
+ await page.getByLabel('Password',{exact:true}).fill('RootedDemo!2026A');
+ await page.getByRole('button',{name:'Sign in',exact:true}).click();
+ await page.waitForURL(/\/studies\?/);
+ evidence.actions.push('Signed in through real demo-login UI with synthetic Anna authoring identity');
+ const before=await(await page.request.get(prefix+'/workspace')).json();
+ await page.getByRole('button',{name:'Open Study Co-Writer',exact:true}).click();
+ const panel=page.getByRole('dialog',{name:'Study Co-Writer',exact:true});
+ await expect(panel).toBeVisible();
+ await panel.getByRole('button',{name:'Expand planning panel'}).click();
+ await panel.getByLabel('Planning source file').setInputFiles(out+'synthetic-john-316.pdf');
+ await expect(panel.getByRole('status').filter({hasText:'Ready to send with your message'})).toBeVisible({timeout:20000});
+ evidence.actions.push('Actual file input decoded selectable PDF text using unchanged PDF.js path');
+ const task='Create a three-day study series from my attached fictional John 3:16 notes for adults. Use the notes as grounding. Save only private drafts after my confirmation.';
+ await panel.getByLabel('Message the Study Co-Writer').fill(task);
+ const sent=page.waitForResponse(r=>r.url().endsWith('/study-workflows')&&r.request().method()==='POST');
+ await panel.getByRole('button',{name:'Send planning message'}).click();
+ const response=await sent;assert.equal(response.status(),200,await response.text());
+ const initial=await response.json();evidence.initial={id:initial.id,state:initial.state,sourceIncludesJohn:initial.sourceText?.includes('John 3:16'),sourceIncludesFictionalNote:initial.sourceText?.includes('Fictional Cedar Group')};
+ assert.equal(evidence.initial.sourceIncludesJohn,true);assert.equal(evidence.initial.sourceIncludesFictionalNote,true);
+ assert.ok(['plan_queued','planning'].includes(initial.state),initial.state);
+ await expect(panel.getByRole('status').filter({hasText:'Added to conversation; replies use an opening excerpt'})).toBeVisible();
+ evidence.actions.push('Send real POST study-workflows returned 200 with accepted extracted PDF source and queued planning');console.log('MILESTONE real PDF accepted; POST 200; state '+initial.state);
+ await expect(panel.getByRole('button',{name:'Review agreed direction',exact:true})).toBeVisible({timeout:45000});
+ let run=await(await page.request.get(prefix+'/study-workflows/'+initial.id)).json();
+ assert.equal(run.plan.days.length,3);assert.equal(run.mapping.length,0);evidence.plan={state:run.state,theme:run.plan.theme,days:run.plan.days};console.log('MILESTONE three-day fixture plan ready');
+ await page.screenshot({path:out+'01-pdf-plan.png',fullPage:true});
+ await page.reload();
+ if(await page.getByRole('button',{name:'Open Study Co-Writer',exact:true}).isVisible())await page.getByRole('button',{name:'Open Study Co-Writer',exact:true}).click();
+ await expect(panel.getByRole('log',{name:'Planning conversation history'})).toContainText(task);
+ await expect(panel.getByRole('button',{name:'Review agreed direction',exact:true})).toBeVisible();
+ evidence.actions.push('Reload retained same conversation and three-day plan');
+ await panel.getByRole('button',{name:'Review agreed direction',exact:true}).click();
+ await expect(panel.getByRole('button',{name:'Confirm direction & generate 3 drafts',exact:true})).toBeEnabled();
+ await panel.getByRole('button',{name:'Confirm direction & generate 3 drafts',exact:true}).click();
+ await expect.poll(async()=>{const result=await(await page.request.get(prefix+'/study-workflows/'+initial.id)).json();return result.state;},{timeout:60000}).toBe('drafts_saved');
+ run=await(await page.request.get(prefix+'/study-workflows/'+initial.id)).json();assert.equal(run.mapping.length,3);
+ evidence.drafts=[];
+ for(const day of run.mapping){const content=await(await page.request.get(prefix+'/content/'+day.contentId)).json();assert.equal(content.status,'draft');assert.equal(content.approvalId,null);assert.equal(content.livePublicationId,null);for(const key of ['title','body','reflection','discussionQuestion','application','references'])assert.ok(content.head.payload[key]?.length,key);evidence.drafts.push({date:day.date,status:content.status,approvalId:content.approvalId,livePublicationId:content.livePublicationId,title:content.head.payload.title});}
+ const after=await(await page.request.get(prefix+'/workspace')).json();assert.equal(after.slots.length,before.slots.length+3);
+ await expect(panel.getByRole('heading',{name:'All study days saved',exact:true})).toBeVisible();
+ await expect(panel.getByRole('alert')).toHaveCount(0);
+ await page.screenshot({path:out+'02-three-private-drafts.png',fullPage:true});
+ evidence.actions.push('Reviewed direction and confirmed 3 drafts through real UI; worker saved exactly 3 private unapproved unpublished drafts');
+ assert.equal(evidence.responses.some(r=>r.status>=500),false);assert.deepEqual(evidence.pageErrors,[]);
+ evidence.result='PASS';evidence.finalState=run.state;
+}catch(error){evidence.result='FAIL';evidence.failure=error.stack;await page.screenshot({path:out+'failure.png',fullPage:true}).catch(()=>{});process.exitCode=1;}
+finally{evidence.finished=new Date().toISOString();writeFileSync(out+'browser-result.json',JSON.stringify(evidence,null,2));console.log(JSON.stringify(evidence,null,2));await browser.close();}

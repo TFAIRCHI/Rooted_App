@@ -1,0 +1,62 @@
+{
+  "input": {
+    "type": "authored validation transcript",
+    "durationSeconds": 95,
+    "cues": [
+      {
+        "id": 1,
+        "startMs": 8000,
+        "endMs": 27000,
+        "text": "Jesus uses the image of the vine and the branches. John 15:5 is a reminder that our life depends on him."
+      },
+      {
+        "id": 2,
+        "startMs": 27000,
+        "endMs": 54000,
+        "text": "A branch cannot make itself fruitful while separated from the vine. The point is dependence, not passivity. We can bring the work of a difficult day to Jesus as we begin."
+      },
+      {
+        "id": 3,
+        "startMs": 54000,
+        "endMs": 84000,
+        "text": "Before a hard conversation, ask for help to listen patiently and speak truthfully. This is one way to practice the dependence Jesus teaches."
+      }
+    ]
+  },
+  "analysis": {
+    "themes": [
+      "Dependence on Jesus",
+      "Fruitfulness and abiding",
+      "Prayerful practice in daily challenges",
+      "Patient and truthful communication"
+    ],
+    "summary": "The speaker uses Jesus’ vine-and-branches image to teach dependence on him as the source of fruitful living. This dependence is presented as active rather than passive, expressed by bringing difficult work and conversations to Jesus while asking for help to listen patiently and speak truthfully.",
+    "candidates": [
+      {
+        "title": "Depending on Jesus in Difficult Daily Situations",
+        "summary": "Jesus’ vine-and-branches teaching illustrates that people cannot be fruitful while separated from him. The speaker applies this dependence to difficult work and hard conversations through prayerful reliance, patient listening, and truthful speech.",
+        "rationale": "The three consecutive cues form a coherent movement from the biblical image, to its meaning, to practical application. The excerpt is self-contained and includes the cited passage.",
+        "contextFlags": [],
+        "contextComplete": true,
+        "id": "21b4eb71-cb5f-473b-b684-0276d7f08f0b",
+        "startSeconds": 8,
+        "endSeconds": 84,
+        "evidenceCueIds": [
+          1,
+          2,
+          3
+        ],
+        "spokenScriptureReferences": [
+          "John 15:5"
+        ],
+        "inferredScriptureReferences": [
+          "John 15:1-8"
+        ]
+      }
+    ],
+    "provenance": "authorized_transcript",
+    "model": "gpt-5.6-luna"
+  },
+  "inputTokens": 509,
+  "outputTokens": 243
+}

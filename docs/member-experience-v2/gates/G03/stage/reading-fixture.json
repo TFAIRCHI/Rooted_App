@@ -1,0 +1,29 @@
+{
+  "fictionalOnly": true,
+  "workflow": "Anna credential login -> manual draft/revision -> submit to Morgan -> Morgan credential login -> approve -> public-read enable",
+  "slotId": "7ab4a3b4-4cea-4af6-bd9b-b609b6c34eba",
+  "contentId": "0f10a839-9ba9-4ea0-8684-ce9e59e47c29",
+  "status": "published",
+  "publicStudies": {
+    "items": [
+      {
+        "id": "69adb123-5bb6-4b01-b8a7-a5a4a197484b",
+        "contentId": "0f10a839-9ba9-4ea0-8684-ce9e59e47c29",
+        "payload": {
+          "body": "Read John 6:60–69 in context. Peter points us toward the words of eternal life.",
+          "title": "A welcoming home for the Word",
+          "references": [
+            "John 6:68"
+          ],
+          "reflection": "Pause and consider the gracious welcome in this passage.",
+          "application": "Offer a gracious welcome this week.",
+          "schemaVersion": 1,
+          "outboundPreview": "Fictional local G03 stage fixture only.",
+          "discussionQuestion": "How can we welcome a neighbour?"
+        },
+        "publishedAt": "2026-11-28T12:33:36.990Z",
+        "churchId": "10000000-0000-4000-8000-000000000001"
+      }
+    ]
+  }
+}

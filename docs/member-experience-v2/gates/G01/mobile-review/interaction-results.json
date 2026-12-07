@@ -1,0 +1,186 @@
+{
+  "results": [
+    {
+      "mode": "simulated390",
+      "name": "verse-500-hints-finish",
+      "status": "PASS"
+    },
+    {
+      "mode": "simulated390",
+      "name": "knowledge-800-and-locked-answer",
+      "status": "PASS"
+    },
+    {
+      "mode": "simulated390",
+      "name": "match-750-wrong-then-correct",
+      "status": "PASS"
+    },
+    {
+      "mode": "simulated390",
+      "name": "timeline-833-keyboard",
+      "status": "PASS"
+    },
+    {
+      "mode": "simulated390",
+      "name": "wordsearch-667-actual-grid",
+      "status": "PASS"
+    },
+    {
+      "mode": "simulated390",
+      "name": "memory-667-whole-passage",
+      "status": "PASS"
+    },
+    {
+      "mode": "simulated320",
+      "name": "verse-500-hints-finish",
+      "status": "PASS"
+    },
+    {
+      "mode": "simulated320",
+      "name": "knowledge-800-and-locked-answer",
+      "status": "PASS"
+    },
+    {
+      "mode": "simulated320",
+      "name": "match-750-wrong-then-correct",
+      "status": "PASS"
+    },
+    {
+      "mode": "simulated320",
+      "name": "timeline-833-keyboard",
+      "status": "PASS"
+    },
+    {
+      "mode": "simulated320",
+      "name": "wordsearch-667-actual-grid",
+      "status": "PASS"
+    },
+    {
+      "mode": "simulated320",
+      "name": "memory-667-whole-passage",
+      "status": "PASS"
+    },
+    {
+      "mode": "phone390",
+      "name": "verse-500-hints-finish",
+      "status": "PASS"
+    },
+    {
+      "mode": "phone390",
+      "name": "knowledge-800-and-locked-answer",
+      "status": "PASS"
+    },
+    {
+      "mode": "phone390",
+      "name": "match-750-wrong-then-correct",
+      "status": "PASS"
+    },
+    {
+      "mode": "phone390",
+      "name": "timeline-833-keyboard",
+      "status": "PASS"
+    },
+    {
+      "mode": "phone390",
+      "name": "wordsearch-667-actual-grid",
+      "status": "PASS"
+    },
+    {
+      "mode": "phone390",
+      "name": "memory-667-whole-passage",
+      "status": "PASS"
+    },
+    {
+      "mode": "phone320",
+      "name": "verse-500-hints-finish",
+      "status": "PASS"
+    },
+    {
+      "mode": "phone320",
+      "name": "knowledge-800-and-locked-answer",
+      "status": "PASS"
+    },
+    {
+      "mode": "phone320",
+      "name": "match-750-wrong-then-correct",
+      "status": "PASS"
+    },
+    {
+      "mode": "phone320",
+      "name": "timeline-833-keyboard",
+      "status": "PASS"
+    },
+    {
+      "mode": "phone320",
+      "name": "wordsearch-667-actual-grid",
+      "status": "PASS"
+    },
+    {
+      "mode": "phone320",
+      "name": "memory-667-whole-passage",
+      "status": "PASS"
+    },
+    {
+      "mode": "tablet768",
+      "name": "verse-500-hints-finish",
+      "status": "PASS"
+    },
+    {
+      "mode": "tablet768",
+      "name": "knowledge-800-and-locked-answer",
+      "status": "PASS"
+    },
+    {
+      "mode": "tablet768",
+      "name": "match-750-wrong-then-correct",
+      "status": "PASS"
+    },
+    {
+      "mode": "tablet768",
+      "name": "timeline-833-keyboard",
+      "status": "FAIL",
+      "error": "controls outside game 3: {\"width\":697.0625,\"overflow\":[\"Move Noah and the flood earlier\",\"Move Noah and the flood later\",\"Return to bank\"]}\n+ actual - expected\n\n+ [\n+   'Move Noah and the flood earlier',\n+   'Move Noah and the flood later',\n+   'Return to bank'\n+ ]\n- []\n"
+    },
+    {
+      "mode": "tablet768",
+      "name": "wordsearch-667-actual-grid",
+      "status": "PASS"
+    },
+    {
+      "mode": "tablet768",
+      "name": "memory-667-whole-passage",
+      "status": "PASS"
+    },
+    {
+      "mode": "desktop1440",
+      "name": "verse-500-hints-finish",
+      "status": "PASS"
+    },
+    {
+      "mode": "desktop1440",
+      "name": "knowledge-800-and-locked-answer",
+      "status": "PASS"
+    },
+    {
+      "mode": "desktop1440",
+      "name": "match-750-wrong-then-correct",
+      "status": "PASS"
+    },
+    {
+      "mode": "desktop1440",
+      "name": "timeline-833-keyboard",
+      "status": "PASS"
+    },
+    {
+      "mode": "desktop1440",
+      "name": "wordsearch-667-actual-grid",
+      "status": "PASS"
+    },
+    {
+      "mode": "desktop1440",
+      "name": "memory-667-whole-passage",
+      "status": "PASS"
+    }
+  ],
+  "pageErrors": []
+}

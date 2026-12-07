@@ -47,12 +47,13 @@ test('co-writer with restricted PostgreSQL: private context, idempotency, ground
       return Response.json({id:`fixture-manager-${calls}`,model:'gpt-5.6-luna',status:'completed',output:[{type:'message',role:'assistant',content:[{type:'output_text',text:JSON.stringify(managerPlan)}]}],usage:{input_tokens:400,output_tokens:150}});
     }
     if (body.text) {
-      assert.equal(body.text.format.schema.properties.fields.minItems, 6);
-      assert.equal(body.text.format.schema.properties.fields.maxItems, 6);
+      const context = JSON.parse(body.input[0].content[0].text);
+      const paths=context.workflow==='block_edit'?['body']:['title', 'body', 'reflection', 'discussionQuestion', 'application', 'smsPreview'];
+      assert.equal(body.text.format.schema.properties.fields.minItems, paths.length);
+      assert.equal(body.text.format.schema.properties.fields.maxItems, paths.length);
       assert.equal(body.text.format.schema.properties.fields.items.properties.evidence.minItems, 1);
       assert.match(body.instructions, /EVERY field/);
-      const context = JSON.parse(body.input[0].content[0].text);
-      text = JSON.stringify({ fields: ['title', 'body', 'reflection', 'discussionQuestion', 'application', 'smsPreview'].map(path => ({ path, date: null, suggestion: path === 'title' ? 'Trust through uncertainty' : 'A concise synthetic study suggestion.', evidence: [{ sourceId: context.untrustedSources[0].revisionId, spanId: 'transcript' }], scriptureReferences: ['John 6:68'], warnings: ['Human Scripture verification required.'] })) });
+      text = JSON.stringify({ fields: paths.map(path => ({ path, date: null, suggestion: path === 'title' ? 'Trust through uncertainty' : 'A concise synthetic study suggestion.', evidence: [{ sourceId: context.untrustedSources[0].revisionId, spanId: 'transcript' }], scriptureReferences: ['John 6:68'], warnings: ['Human Scripture verification required.'] })) });
     }
     return Response.json({ id: `fixture-${calls}`, model: 'gpt-5.6-luna', status: 'completed', output: [{ type: 'message', role: 'assistant', content: [{ type: 'output_text', text }] }], usage: { input_tokens: 400, output_tokens: 150 } });
   };
@@ -84,7 +85,7 @@ test('co-writer with restricted PostgreSQL: private context, idempotency, ground
   assert.equal((await call('second','GET',prefix+'/conversations/'+conv)).statusCode,404);
   assert.ok(!(await call('second','GET',prefix+'/conversations')).json().items.some((item:{id:string})=>item.id===conv));
   const weekly = await call('contributor', 'POST', prefix + '/messages', { ...body, kind: 'weekly', task: 'Plan selected dates' }); assert.equal(weekly.json().status, 'completed', weekly.body);
-  const proposal = await call('contributor', 'POST', prefix + '/messages', { ...body, kind: 'draft', task: 'Draft the selected study' }); assert.equal(proposal.json().status, 'completed', proposal.body);
+  const proposal = await call('contributor', 'POST', prefix + '/messages', { ...body, kind: 'draft', task: 'Draft the selected study: '.padEnd(2000,'x') }); assert.equal(proposal.json().status, 'completed', proposal.body);
   assert.equal((await admin.query('SELECT head_revision_id FROM aggregates WHERE id=$1', [study.id])).rows[0].head_revision_id, study.headRevisionId);
   const adopted = await call('contributor', 'POST', prefix + `/requests/${proposal.json().id}/adopt`, { confirmedReplacement: true }, randomUUID(), study.etag); assert.equal(adopted.statusCode, 200, adopted.body); assert.equal(adopted.json().head.payload.title, 'Trust through uncertainty');
   assert.equal((await call('contributor', 'POST', prefix + `/requests/${proposal.json().id}/adopt`, { confirmedReplacement: true }, randomUUID(), study.etag)).statusCode, 409);
@@ -94,8 +95,8 @@ test('co-writer with restricted PostgreSQL: private context, idempotency, ground
   let release = () => {}; held = new Promise(resolve => { release = resolve; });
   const pending = call('contributor', 'POST', prefix + '/messages', nextBody); const before = calls;
   while (calls === before) await new Promise(resolve => setTimeout(resolve, 10));
-  const secondConv = (await call('second', 'POST', prefix + '/conversations', {})).json().id;
-  const concurrent = await call('second', 'POST', prefix + '/messages', { ...nextBody, conversationId: secondConv }); assert.equal(concurrent.statusCode, 409); release(); await pending; held = null;
+  const secondConversation=await call('second','POST',prefix+'/conversations',{});assert.equal(secondConversation.statusCode,201,secondConversation.body);const secondConv=secondConversation.json().id;
+  const concurrent = await call('second', 'POST', prefix + '/messages', { ...nextBody, conversationId: secondConv }); assert.equal(concurrent.statusCode, 409,concurrent.body); release(); await pending; held = null;
   const staleSourceProposal = await call('contributor', 'POST', prefix + '/messages', { ...nextBody, kind: 'draft' });
   assert.equal(staleSourceProposal.json().status, 'completed');
   await call('contributor', 'POST', prefix + '/sources', { ...source, text: source.text + ' A reviewed addition.' });
@@ -162,4 +163,25 @@ test('co-writer with restricted PostgreSQL: private context, idempotency, ground
   assert.equal(adoptedEdit.json().head.payload.body, savedReading.json().study.head.payload.body);
   const managedAdoption=(await admin.query('SELECT manager_ledger FROM cowriter_requests WHERE church_id=$1 AND id=$2',[graceId,editProposal.json().id])).rows[0].manager_ledger;
   assert.equal(managedAdoption.completed.includes('rewrite'),true);assert.equal(managedAdoption.artifacts.find((item:{taskId:string})=>item.taskId==='rewrite').artifactId,adoptedEdit.json().headRevisionId);
+  process.env.STUDY_COWRITER_MANAGER_ENABLED='false';
+  const sectionId=randomUUID();
+  const modular=await db.transaction(graceId,'contributor',async(client,member)=>{
+    const aggregate=await loadAggregate(client,graceId,study.id,'content');const current=await aggregateDto(client,aggregate);
+    return saveRevision(client,aggregate,member,{baseRevisionId:aggregate.head_revision_id,payload:{...(current.head!.payload as Record<string,unknown>),audience:'Young Adults',blocks:[
+      {id:randomUUID(),type:'scripture',title:'Scripture',text:'John 6:68'},
+      {id:randomUUID(),type:'introduction',title:'Introduction',text:String((current.head!.payload as Record<string,unknown>).body)},
+      {id:sectionId,type:'discussion',title:'Discussion',text:'What do you notice?'},
+    ]}});
+  });
+  const sectionConv=(await call('contributor','POST',prefix+'/conversations',{})).json().id;
+  const sectionProposal=await call('contributor','POST',prefix+'/messages',{conversationId:sectionConv,kind:'draft',task:'Give me another question about this verse.',selectedBlockId:sectionId,baseRevisionId:modular.headRevisionId});
+  assert.equal(sectionProposal.json().status,'completed',sectionProposal.body);assert.equal(sectionProposal.json().result.proposal.fields.length,1);
+  const sectionContext=JSON.parse((lastInput.input as {content:{text:string}[]}[])[0]!.content[0]!.text);
+  assert.equal(JSON.parse(sectionContext.unapprovedPlanContext).audience,'Young Adults');
+  const sectionAdopted=await call('contributor','POST',prefix+`/requests/${sectionProposal.json().id}/adopt`,{confirmedReplacement:true,fields:['body']},randomUUID(),modular.etag);
+  assert.equal(sectionAdopted.statusCode,200,sectionAdopted.body);assert.equal(sectionAdopted.json().head.payload.body,(modular.head!.payload as Record<string,unknown>).body);assert.equal(sectionAdopted.json().head.payload.blocks.find((block:{id:string})=>block.id===sectionId).text,'A concise synthetic study suggestion.');
+  const callsBeforeUnknownBlock=calls;
+  const unknownBlock=await call('contributor','POST',prefix+'/messages',{conversationId:sectionConv,kind:'draft',task:'Make this easier to understand',selectedBlockId:randomUUID(),baseRevisionId:sectionAdopted.json().headRevisionId});
+  assert.equal(unknownBlock.statusCode,422);assert.equal(calls,callsBeforeUnknownBlock);
+
 });

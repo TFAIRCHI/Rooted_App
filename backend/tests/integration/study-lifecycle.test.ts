@@ -146,7 +146,9 @@ test('no-op and assignment-only PUT retain approval; moving revises both calenda
   const original=(await privileged.query('SELECT calendar,hash FROM revisions WHERE church_id=$1 AND id=$2',[churchId,content.headRevisionId])).rows[0];
   assert.equal(original.calendar.localDate,slot.localDate);assert.equal(original.hash,content.head.hash);
   const conflict=await study();
-  const rejected=await send('admin','PUT',`/slots/${conflict.slot.id}`,calendar,conflict.slot.etag);assert.equal(rejected.statusCode,409);assert.equal(rejected.json().code,'date_conflict');
+  const shared=await send('admin','PUT',`/slots/${conflict.slot.id}`,calendar,conflict.slot.etag);assert.equal(shared.statusCode,200,shared.body);
+  const peers=(await privileged.query('SELECT id FROM slots WHERE church_id=$1 AND local_date=$2 AND local_time=$3',[churchId,calendar.localDate,calendar.localTime])).rows;
+  assert.deepEqual(new Set(peers.map(row=>row.id)),new Set([slot.id,conflict.slot.id]));
 });
 
 test('ever-published studies require withdrawal, retain one immutable history, and admin purge removes the exact root graph',async()=>{

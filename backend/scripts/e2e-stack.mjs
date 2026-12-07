@@ -62,4 +62,6 @@ if (!process.env.CI && process.env.GATHER_DATABASE_MODE !== 'external') {
 await administrative.query(`CREATE DATABASE "${databaseName}"`);
 databaseCreated = true;
 launch(path.join(root, 'backend/tests/e2e-server.ts'), [], true);
+delete environment.ROOTED_URL_TEST_TOKEN;
+delete environment.ROOTED_URL_TEST_METADATA_KEY;
 launch(require.resolve('next/dist/bin/next'), ['dev', path.join(root, 'frontend'), '--hostname', '127.0.0.1', '--port', '3002']);
