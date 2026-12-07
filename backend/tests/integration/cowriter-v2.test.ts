@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import { createHash, randomUUID } from 'node:crypto';
 import pg from 'pg';
 import sharp from 'sharp';
@@ -13,11 +14,16 @@ import { seed, graceId, riversideId } from '../../src/infrastructure/seed.js';
 import { createContent, loadAggregate } from '../../src/modules/editorial.js';
 import type { DecisionModel } from '../../src/modules/cowriter-v2-orchestrator.js';
 import { runStudyWorkflows, type WorkflowRuntime } from '../../src/modules/study-workflows.js';
+import { sourceReferences } from '../../src/integrations/study-workflow.js';
 import { workflowFixtureFetch } from '../../src/testing/workflow-model.js';
 import type { StudyContent } from '../../src/modules/cowriter-video-evidence.js';
 import { conversationalSections } from '../../src/modules/cowriter-v2-revision.js';
 import { saveRevision } from '../../src/modules/save-revision.js';
 import { CowriterAdapter } from '../../src/integrations/cowriter.js';
+
+test('Scripture extraction keeps a numeric scanned-page heading separate from the next line', () => {
+  assert.deepEqual(sourceReferences('Synthetic Study Notes page 1\nJohn 6:68\n1 John 4:8'), ['John 6:68', '1 John 4:8']);
+});
 
 test('canonical Co-Writer on restricted PostgreSQL', async t => {
   const template = new URL(process.env.TEST_MIGRATION_DATABASE_URL!);
@@ -128,6 +134,15 @@ test('canonical Co-Writer on restricted PostgreSQL', async t => {
       position: 2, day: { title: 'Make room for questions', objective: 'Explore doubts with young adults', discussion: 'What is hard to ask?' },
     } };
     if (input.task === 'Restore my earlier plan') reply = { kind: 'capability', name: 'plan.restore', input: { id: context.base.earlierPlans?.[0]?.id } };
+    if (input.task === 'Create a plan from the scanned notes') reply = { kind: 'capability', name: 'plan.propose', input: {
+      title: 'Listening and support', audience: 'Adults', days: [{ date: '2027-03-02', title: 'Practice patient listening',
+        objective: 'Apply patient listening and steady support during hardship.', discussion: 'Who needs our support?', references: ['John 6:68'] }],
+    } };
+    if (input.task === 'Remember the two scanned pages') {
+      const evidence = JSON.stringify(context.base.untrustedSources);
+      assert.match(evidence, /patient listening/i);
+      assert.match(evidence, /steady support/i);
+    }
     if (input.task === 'Draft the plan at 08:00') reply = { kind: 'capability', name: 'study.generate_batch_propose', input: { localTime: '08:00' } };
     if (input.task === 'Use linked sermon') assert.match(JSON.stringify(context.base.untrustedSources), /synthetic sermon evidence/);
     if (input.task === 'Assign to my group') reply = { kind: 'capability', name: 'group.assignment_propose', input: { groupId } };
@@ -230,12 +245,20 @@ test('canonical Co-Writer on restricted PostgreSQL', async t => {
   Object.assign(process.env, flags);
   t.after(() => { for (const [key, value] of Object.entries(prior)) if (value === undefined) delete process.env[key]; else process.env[key] = value; });
   let failFinalDay = false;
+  let ocrGroundedGeneration = false;
   const workflowRuntime: WorkflowRuntime = () => ({
     provider: 'azure', apiKey: 'fixture', baseUrl: 'https://fixture.openai.azure.com/openai/v1', model: 'fixture',
     fetch: async (url, init) => {
       const response = await workflowFixtureFetch(url, init);
       const request = JSON.parse(String(init?.body));
       const modelInput = JSON.parse(request.input[0].content[0].text);
+      if (modelInput.kind === 'day' && modelInput.date === '2027-03-02') {
+        assert.match(modelInput.sourceText, /Scanned page 1.*OCR text/);
+        assert.match(modelInput.sourceText, /Scanned page 2.*OCR text/);
+        assert.match(modelInput.sourceText, /patient listening/);
+        assert.match(modelInput.sourceText, /steady support/);
+        ocrGroundedGeneration = true;
+      }
       if (modelInput.kind === 'day' && modelInput.sourceText.startsWith('Verified Scripture')) {
         const result = await response.json();
         const draft = JSON.parse(result.output[0].content[0].text);
@@ -706,7 +729,7 @@ test('canonical Co-Writer on restricted PostgreSQL', async t => {
   const rejected = randomUUID();
   const isolatedThread = structureThread.split('/').at(-1)!;
   await database.transaction(graceId, actor, async client => {
-    for (const [id, session] of [[submitted, actor], [rejected, 'second']]) {
+    for (const [id, session] of ([[submitted, actor], [rejected, 'second']] as const)) {
       await queueIntelligenceTask(client, [graceId, actor, isolatedThread, id],
         { domain: 'test-media', capability: 'inspect', version: 1, payload: { label: 'synthetic' } },
         createHash('sha256').update(tokens[session!]!).digest('hex'));
@@ -805,6 +828,66 @@ test('canonical Co-Writer on restricted PostgreSQL', async t => {
     { confirmed: true, digest: editSaved.json().result?.artifact?.digest });
   assert.equal(savedEditReceipt.statusCode, 200, savedEditReceipt.body);
   assert.notEqual(savedEditReceipt.json().revisionId, finished.progress.days[1].revisionId);
+
+  const scannedPageFiles = process.env.COWRITER_OCR_TEST_PAGES?.split('|');
+  if (scannedPageFiles?.length === 2) {
+    const ocrFlags = {
+      EXTERNAL_SERVICES_ENABLED: 'true', STUDY_COWRITER_V2_OCR_ENABLED: process.env.COWRITER_OCR_REPLAY === 'true' ? 'false' : 'true',
+      STUDY_COWRITER_V2_VISUAL_DERIVATIVES: 'true',
+      AZURE_COWRITER_OCR_ENDPOINT: 'https://rooted-ai-components.cognitiveservices.azure.com',
+    };
+    const previousFlags = Object.fromEntries(Object.keys(ocrFlags).map(key => [key, process.env[key]]));
+    Object.assign(process.env, ocrFlags);
+    try {
+      const ocrThread = prefix + '/threads/' + (await call('POST', prefix + '/threads', {})).json().id;
+      const sourceIds = [randomUUID(), randomUUID()];
+      const startedAt = Date.now();
+      for (const [index, fixture] of scannedPageFiles.entries()) {
+        const uploaded = await call('POST', ocrThread + '/images', { id: sourceIds[index], name: 'Synthetic scanned notes.pdf',
+          bytes: (await readFile(fixture)).toString('base64'), anchor: { kind: 'scanned_page', page: index + 1 } });
+        assert.equal(uploaded.statusCode, 200, uploaded.body);
+        if (process.env.COWRITER_OCR_REPLAY === 'true') {
+          const line = index ? 'Ask how the group can offer steady support.' : 'Practice patient listening in hardship.';
+          const ocr = { status: 'ready', model: 'recorded-synthetic-page', text: 'Synthetic Study Notes page ' + (index + 1) + '\nJohn 6:68\n' + line, partial: false };
+          await admin.query("UPDATE cowriter_v2_sources SET manifest=jsonb_set(manifest,'{ocr}',$2::jsonb) WHERE id=$1",
+            [sourceIds[index], JSON.stringify(ocr)]);
+        } else assert.equal(uploaded.json().status, 'processing');
+      }
+      const threadId = ocrThread.split('/').at(-1)!;
+      let manifestRows = [];
+      for (let attempt = 0; attempt < 100; attempt++) {
+        manifestRows = (await admin.query("SELECT manifest->'ocr' AS ocr FROM cowriter_v2_sources WHERE thread_id=$1 ORDER BY (manifest->'anchor'->>'page')::int",
+          [threadId])).rows;
+        if (manifestRows.every(row => row.ocr?.status !== 'processing')) break;
+        await new Promise(resolve => setTimeout(resolve, 250));
+      }
+      assert.deepEqual(manifestRows.map(row => row.ocr?.status), ['ready', 'ready'], JSON.stringify(manifestRows));
+      assert.match(manifestRows[0]!.ocr.text, /John 6:68/i);
+      assert.match(manifestRows[1]!.ocr.text, /steady support/i);
+      t.diagnostic('Synthetic OCR page processing ' + JSON.stringify({ ms: Date.now() - startedAt, models: manifestRows.map(row => row.ocr.model) }));
+      const sendOcr = (text: string) => call('POST', ocrThread + '/turns', { id: randomUUID(), text, sourceIds });
+      const memory = await sendOcr('Remember the two scanned pages');
+      assert.equal(memory.json().result?.status, 'succeeded', memory.body);
+      assert.deepEqual(memory.json().result.citations.map((entry: { locator: string }) => entry.locator),
+        ['Scanned page 1 – OCR text', 'Scanned page 2 – OCR text']);
+      const planned = await sendOcr('Create a plan from the scanned notes');
+      assert.equal(planned.json().result?.artifact?.kind, 'plan.v1', planned.body);
+      const draft = await sendOcr('Draft the plan at 08:00');
+      assert.equal(draft.json().result?.artifact?.kind, 'draft.batch.v1', draft.body);
+      const confirmed = await call('POST', ocrThread + '/turns/' + draft.json().id + '/confirm',
+        { digest: draft.json().result.artifact.digest, confirmed: true, sourceUseConfirmed: true });
+      assert.equal(confirmed.statusCode, 200, confirmed.body);
+      for (let attempt = 0; attempt < 5; attempt++) await runStudyWorkflows(database, workflowRuntime);
+      assert.ok(ocrGroundedGeneration, 'Both scanned pages reached the native generator');
+      const completion = (await call('GET', ocrThread)).json().turns.at(-1).result.artifact.progress.days[0];
+      assert.equal(completion.state, 'draft saved', JSON.stringify(completion));
+      const saved = (await admin.query('SELECT source_snapshot FROM revisions WHERE id=$1', [completion.revisionId])).rows[0];
+      assert.ok(saved.source_snapshot.length, JSON.stringify(saved));
+      t.diagnostic('OCR-grounded native revision ' + completion.revisionId);
+    } finally {
+      for (const [key, value] of Object.entries(previousFlags)) if (value === undefined) delete process.env[key]; else process.env[key] = value;
+    }
+  }
 
   // A church above the old 200,000-token ceiling can still use its configured allowance.
   await admin.query('UPDATE provider_budgets SET charged_tokens=210000, monthly_limit=300000 WHERE church_id=$1', [graceId]);
