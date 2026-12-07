@@ -70,13 +70,22 @@ test('canonical Co-Writer on restricted PostgreSQL', async t => {
   const simplePrompt = 'What does it mean to trust God in prayer?';
   const mixedPrompt = 'Use both attached sources to create a two-day reading plan for December 21 and 23, 2026 about honest prayer.';
   const continuationPrompt = 'Check my group and continue with the plan.';
+  const journey = [
+    "I'd like to develop a series on what it means to trust God during difficult seasons. Help me explore some directions.",
+    "Look at our previous studies and help me avoid repeating material we've already covered.",
+    'Tailor this direction to our young adults group and prepare three studies for next week.',
+    'Make the second study more theological, but keep it reader-friendly.',
+    'I like this direction. Go ahead and create the private drafts.',
+  ];
   let continuationCalls = 0;
   const live = process.env.COWRITER_SYNTHETIC_LIVE_KEY ? new CowriterAdapter({ apiKey: process.env.COWRITER_SYNTHETIC_LIVE_KEY,
     provider: 'azure', baseUrl: 'https://rooted-ai-components.services.ai.azure.com/openai/v1', model: 'gpt-5.6-luna' }) : undefined;
   let liveCalls = 0;
   const model: DecisionModel = async (input, prompt, options) => {
     calls++;
-    const liveTasks = process.env.COWRITER_SYNTHETIC_LIVE_CASE === 'cross-domain' ? [crossDomainPrompt]
+    const liveTasks = process.env.COWRITER_SYNTHETIC_LIVE_CASE === 'authoring-final' ? [journey[3]]
+      : process.env.COWRITER_SYNTHETIC_LIVE_CASE === 'authoring-journey' ? journey
+      : process.env.COWRITER_SYNTHETIC_LIVE_CASE === 'cross-domain' ? [crossDomainPrompt]
       : process.env.COWRITER_SYNTHETIC_LIVE_CASE === 'adaptive-final' ? [crossDomainPrompt, videoPrompt]
       : [simplePrompt, crossDomainPrompt, blankPrompt, videoPrompt, mixedPrompt, structuralPrompt, applyPrompt];
     if (live && liveTasks.includes(input.task)) {
@@ -120,6 +129,7 @@ test('canonical Co-Writer on restricted PostgreSQL', async t => {
     if (input.task === 'Draft the plan at 08:00') reply = { kind: 'capability', name: 'study.generate_batch_propose', input: { localTime: '08:00' } };
     if (input.task === 'Use linked sermon') assert.match(JSON.stringify(context.base.untrustedSources), /synthetic sermon evidence/);
     if (input.task === 'Assign to my group') reply = { kind: 'capability', name: 'group.assignment_propose', input: { groupId } };
+    if (input.task === 'Limit the intended audience to my group') reply = { kind: 'capability', name: 'group.distribution_propose', input: { groupIds: [groupId] } };
     if (input.task === 'Send for review') reply = { kind: 'capability', name: 'review.request_propose', input: { revisionId: context.base.selectedStudy?.revision, approverId: approver, note: 'Please review the questions.' } };
     if (input.task === 'Publish it') reply = { kind: 'capability', name: 'publication.propose', input: { mode: 'now' } };
     if (input.task === 'Schedule it') reply = { kind: 'capability', name: 'publication.propose', input: { mode: 'schedule' } };
@@ -142,7 +152,7 @@ test('canonical Co-Writer on restricted PostgreSQL', async t => {
           days: ['2026-12-15','2026-12-17','2026-12-19'].map(date => ({ date, title: 'Prayer', objective: 'Reflect on trust', discussion: 'What helps you pray?', references: ['John 6:68'] })) } };
       }
     }
-    if (input.task === blankPrompt) reply = { kind: 'capability', name: 'study.blank_propose', input: { dates: ['2026-12-09'] } };
+    if (input.task === blankPrompt) reply = { kind: 'capability', name: 'study.blank_propose', input: { dates: ['2026-12-30'] } };
     if (input.task === videoPrompt) {
       assert.ok(context.base.videoCandidates?.[0]);
       reply = { kind: 'capability', name: 'video.place_propose', input: { position: 'before_discussion' } };
@@ -161,6 +171,21 @@ test('canonical Co-Writer on restricted PostgreSQL', async t => {
         reply = { kind: 'respond', text: 'I verified the group and can continue with its plan.' };
       }
     }
+    if (input.task === journey[1] && !context.observations.length) reply = { kind: 'capability', name: 'study.search', input: {} };
+    if (input.task === journey[2]) {
+      if (!context.observations.length) reply = { kind: 'capability', name: 'group.lookup', input: { text: 'Young adults' } };
+      else reply = { kind: 'capability', name: 'plan.propose', input: { title: 'Trusting God in Difficult Seasons', audience: 'Young adults', groupId,
+        days: [['2026-12-07','Trusting God When the Future Is Unclear','Proverbs 3:5-6'], ['2026-12-08','Trusting God While Waiting','Psalm 27:13-14'],
+          ['2026-12-09','Trusting God With Anxiety','Philippians 4:6-7']].map(([date,title,reference]) => ({
+          date,title,objective:'Explore why God is worthy of trust.',discussion:'What makes this difficult?',references:[reference],
+        })) } };
+    }
+    if (input.task === journey[3]) return {
+      text: 'Here is the change.\n' + JSON.stringify({ kind: 'capability', name: 'plan.revise_day', input: {
+        position: '2', day: { objective: 'Explore waiting as confidence in God’s faithfulness.', discussion: ['Why does God’s character sustain hope?', 'How can we practice patient trust?'] },
+      } }), usage: { inputTokens: 70, outputTokens: 49 },
+    };
+    if (input.task === journey[4]) reply = { kind: 'capability', name: 'study.generate_batch_propose', input: {} };
     if (input.task === 'Edit this section') {
       if (!context.observations.length) reply = { kind: 'capability', name: 'study.get', input: {} };
       else {
@@ -195,7 +220,7 @@ test('canonical Co-Writer on restricted PostgreSQL', async t => {
   const flags = {
     STUDY_COWRITER_V2_BATCH_ENABLED: 'true', STUDY_COWRITER_V2_VISION_ENABLED: 'true', STUDY_COWRITER_V2_NATIVE_SOURCES: 'true',
     STUDY_COWRITER_V2_REVIEW_ENABLED: 'true', STUDY_COWRITER_V2_GROUPS_ENABLED: 'true',
-    STUDY_COWRITER_V2_PUBLICATION_ENABLED: 'true',
+    STUDY_COWRITER_V2_PUBLICATION_ENABLED: 'false',
     STUDY_COWRITER_V2_WEBSITE_ENABLED: 'true', SOURCE_ALLOWED_HOSTS: 'example.com,127.0.0.1',
     STUDY_VIDEO_ENABLED: 'true', STUDY_VIDEO_PLATFORM_APPROVAL: '2026-12-02.1',
   };
@@ -207,9 +232,17 @@ test('canonical Co-Writer on restricted PostgreSQL', async t => {
     provider: 'azure', apiKey: 'fixture', baseUrl: 'https://fixture.openai.azure.com/openai/v1', model: 'fixture',
     fetch: async (url, init) => {
       const response = await workflowFixtureFetch(url, init);
+      const request = JSON.parse(String(init?.body));
+      const modelInput = JSON.parse(request.input[0].content[0].text);
+      if (modelInput.kind === 'day' && modelInput.sourceText.startsWith('Verified Scripture')) {
+        const result = await response.json();
+        const draft = JSON.parse(result.output[0].content[0].text);
+        draft.content.blocks = [{ id: randomUUID(), type: 'prayer', title: 'Closing prayer', text: 'Lord, help us trust You. Amen.' }];
+        result.output[0].content[0].text = JSON.stringify(draft);
+        return Response.json(result);
+      }
       if (!failFinalDay || !String(init?.body).includes('2027-01-22')) return response;
       const result = await response.json();
-      const request = JSON.parse(String(init?.body));
       if (JSON.parse(request.input[0].content[0].text).date === '2027-01-22') {
         result.output[0].content[0].text = '{"invalid":true}';
       }
@@ -424,10 +457,17 @@ test('canonical Co-Writer on restricted PostgreSQL', async t => {
   assert.equal(assignmentArtifact?.kind, 'group.assignment.v1', assignment.body);
   const assigned = await call('POST', batchThread + '/turns/' + assignment.json().id + '/confirm', { digest: assignmentArtifact.digest, confirmed: true });
   assert.deepEqual(assigned.json(), { groupId, contentId: work.contentId });
+  const distribution = await call('POST', batchThread + '/turns', {
+    id: randomUUID(), text: 'Limit the intended audience to my group', studyId: work.contentId,
+  });
+  assert.equal(distribution.json().result?.artifact?.kind, 'revision.diff.v1', distribution.body);
+  const distributionReceipt = await call('POST', batchThread + '/turns/' + distribution.json().id + '/confirm',
+    { digest: distribution.json().result.artifact.digest, confirmed: true });
+  assert.equal(distributionReceipt.statusCode, 200, distributionReceipt.body);
   const review = await call('POST', batchThread + '/turns', { id: randomUUID(), text: 'Send for review', studyId: work.contentId });
   const reviewArtifact = review.json().result?.artifact;
   assert.equal(reviewArtifact?.kind, 'review.request.v1', review.body);
-  assert.equal(reviewArtifact.revisionId, adopted.json().revisionId);
+  assert.equal(reviewArtifact.revisionId, distributionReceipt.json().revisionId);
   const reviewPath = batchThread + '/turns/' + review.json().id + '/confirm';
   const reviewed = await call('POST', reviewPath, { digest: reviewArtifact.digest, confirmed: true });
   assert.equal(reviewed.statusCode, 200, reviewed.body);
@@ -452,6 +492,7 @@ test('canonical Co-Writer on restricted PostgreSQL', async t => {
   assert.equal((await admin.query('SELECT status FROM schedules WHERE id=$1', [scheduled.json().scheduleId])).rows[0].status, 'pending');
   const publish = await call('POST', batchThread + '/turns', { id: randomUUID(), text: 'Publish it', studyId: work.contentId });
   assert.equal(publish.json().result?.artifact?.kind, 'publication.proposal.v1', publish.body);
+  assert.equal(publish.json().result.artifact.audience, 'Synthetic group');
   const publicationPath = batchThread + '/turns/' + publish.json().id + '/confirm';
   const publication = { digest: publish.json().result.artifact.digest, confirmed: true };
   const published = await call('POST', publicationPath, publication);
@@ -659,6 +700,85 @@ test('canonical Co-Writer on restricted PostgreSQL', async t => {
     t.diagnostic('Final synthetic Azure actions and receipts ' + JSON.stringify({ liveCalls, observed,
       blankRevisionId: newDraft.revisionId, videoRevisionId: videoReceipt.json().revisionId }));
   }
+
+  await admin.query("UPDATE cowriter_daily_allowance SET requests=0, church_requests='{}'::jsonb WHERE day=(now() AT TIME ZONE 'UTC')::date");
+  await admin.query('UPDATE provider_budgets SET charged_tokens=0 WHERE church_id=$1', [graceId]);
+  await admin.query("UPDATE ministry_groups SET name='Young adults' WHERE church_id=$1 AND id=$2", [graceId, groupId]);
+  await database.transaction(graceId, actor, async (client, member) => {
+    const aggregate = await loadAggregate(client, graceId, study.id, 'content');
+    const previous = (await client.query('SELECT payload FROM revisions WHERE church_id=$1 AND id=$2', [graceId, aggregate.head_revision_id])).rows[0];
+    await saveRevision(client, aggregate, member, { baseRevisionId: aggregate.head_revision_id, payload: {
+      ...previous.payload, title: 'Trusting God During Difficult Seasons', body: 'We previously studied trusting God in difficult seasons through the image of a shepherd.',
+    } });
+  });
+  const authoringThread = prefix + '/threads/' + (await call('POST', prefix + '/threads', {})).json().id;
+  const author = (text: string, extra = {}) => call('POST', authoringThread + '/turns', { id: randomUUID(), text, ...extra });
+  assert.equal((await author(journey[0]!)).json().result?.status, 'succeeded');
+  const historical = await author(journey[1]!);
+  assert.ok(historical.json().result?.citations.some((citation: {kind: string; label: string; slotId?: string}) =>
+    citation.kind === 'study' && citation.label && citation.slotId), historical.body);
+  const originalPlan = await author(journey[2]!);
+  assert.equal(originalPlan.json().result?.artifact?.kind, 'plan.v1', originalPlan.body);
+  const revisedPlan = await author(journey[3]!);
+  assert.equal(revisedPlan.json().result?.artifact?.kind, 'plan.v1', revisedPlan.body);
+  const authoringOriginalDays = originalPlan.json().result.artifact.plan.days;
+  const authoringRevised = revisedPlan.json().result.artifact;
+  assert.equal(authoringRevised.basedOn, originalPlan.json().id);
+  assert.equal(authoringOriginalDays.length, 3);
+  assert.deepEqual(authoringRevised.plan.days[0], authoringOriginalDays[0]);
+  assert.notDeepEqual(authoringRevised.plan.days[1], authoringOriginalDays[1]);
+  assert.deepEqual(authoringRevised.plan.days[2], authoringOriginalDays[2]);
+  const writing = await author(journey[4]!);
+  const writingArtifact = writing.json().result?.artifact;
+  assert.equal(writingArtifact?.kind, 'draft.batch.v1', writing.body);
+  assert.equal(writingArtifact.grounding, 'verified_scripture');
+  assert.equal(writingArtifact.planId, revisedPlan.json().id);
+  assert.deepEqual(writingArtifact.plan.days, authoringRevised.plan.days);
+  const confirmDrafts = authoringThread + '/turns/' + writing.json().id + '/confirm';
+  const createdBatch = await call('POST', confirmDrafts, { digest: writingArtifact.digest, confirmed: true });
+  assert.equal(createdBatch.statusCode, 200, createdBatch.body);
+  assert.deepEqual((await call('POST', confirmDrafts, { digest: writingArtifact.digest, confirmed: true })).json(), createdBatch.json());
+  const workflow = (await admin.query('SELECT source_reviewed,confirmation FROM study_workflows WHERE church_id=$1 AND id=$2', [graceId, createdBatch.json().workflowId])).rows[0];
+  assert.equal(workflow.source_reviewed, false);
+  assert.equal(workflow.confirmation.grounding.conversationPlanId, revisedPlan.json().id);
+  const liveJourney = live && ['authoring-journey','authoring-final'].includes(process.env.COWRITER_SYNTHETIC_LIVE_CASE ?? '');
+  const generationRuntime: WorkflowRuntime = liveJourney ? () => ({
+    provider: 'azure', apiKey: process.env.COWRITER_SYNTHETIC_LIVE_KEY, model: 'gpt-5.6-luna',
+    baseUrl: 'https://rooted-ai-components.services.ai.azure.com/openai/v1',
+    fetch: async (url, init) => {
+      assert.ok(++liveCalls <= Number(process.env.COWRITER_SYNTHETIC_LIVE_LIMIT ?? 20));
+      const started = Date.now();
+      const response = await fetch(url, init);
+      const info = await response.clone().json() as { usage?: unknown; id?: string; model?: string };
+      t.diagnostic('Scripture draft provider ' + JSON.stringify({ call: liveCalls, ms: Date.now()-started, status: response.status, id: info.id, model: info.model, usage: info.usage }));
+      return response;
+    },
+  }) : workflowRuntime;
+  for (let attempt = 0; attempt < 4; attempt++) await runStudyWorkflows(database, generationRuntime);
+  const finished = (await call('GET', authoringThread)).json().turns.at(-1).result.artifact;
+  assert.deepEqual(finished.progress.days.map((day: {state: string}) => day.state), ['draft saved','draft saved','draft saved'], JSON.stringify(finished));
+  for (const [index, day] of finished.progress.days.entries()) {
+    const persisted = (await admin.query(`SELECT a.status,r.payload,r.source_snapshot FROM aggregates a JOIN revisions r
+      ON (r.church_id,r.id)=(a.church_id,a.head_revision_id) WHERE a.church_id=$1 AND a.id=$2 AND r.id=$3`,
+    [graceId, day.contentId, day.revisionId])).rows[0];
+    assert.equal(persisted.status, 'draft');
+    assert.equal(persisted.payload.title, authoringRevised.plan.days[index].title);
+    assert.ok(persisted.payload.body.trim() && persisted.payload.discussionQuestion.trim() && persisted.payload.application.trim());
+    assert.equal(persisted.source_snapshot[0].kind, 'verified_scripture');
+    assert.equal(persisted.source_snapshot[0].conversationPlanId, revisedPlan.json().id);
+    const reading = persisted.payload.scriptureReading;
+    assert.ok(reading?.digest, JSON.stringify(persisted.payload.references));
+    assert.equal(persisted.source_snapshot[0].passages.find((passage: {reference: string}) => passage.reference === reading.reference)?.digest, reading.digest);
+    assert.equal((await admin.query('SELECT 1 FROM publications WHERE church_id=$1 AND content_id=$2', [graceId, day.contentId])).rowCount, 0);
+  }
+  if (liveJourney) t.diagnostic('Accepted private Scripture batch ' + JSON.stringify({ liveCalls, planId: revisedPlan.json().id,
+    days: finished.progress.days }));
+  const editSaved = await author('Edit this section', { studyId: finished.progress.days[1].contentId });
+  assert.equal(editSaved.json().result?.artifact?.kind, 'revision.diff.v1', editSaved.body);
+  const savedEditReceipt = await call('POST', authoringThread + '/turns/' + editSaved.json().id + '/confirm',
+    { confirmed: true, digest: editSaved.json().result?.artifact?.digest });
+  assert.equal(savedEditReceipt.statusCode, 200, savedEditReceipt.body);
+  assert.notEqual(savedEditReceipt.json().revisionId, finished.progress.days[1].revisionId);
 
   await admin.query("UPDATE auth_sessions SET mfa_verified_until=now()+interval '1 hour' WHERE user_id=$1", [actor]);
   const productionApp = await buildApp({ database, settings: { ...config(), production: true }, cowriterV2Model: model });

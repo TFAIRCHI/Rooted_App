@@ -608,8 +608,18 @@ function Conversation({ data, prefix, session, expanded, stream, textStreaming, 
                 setDraft(`Please preview moving the same study to ${date}.`); composer.current?.focus();
               }}>{date}</button>)}
             </div> : null}
-            {turn.result.citations.length > 0 && <details><summary>References and attached evidence</summary><ul>{turn.result.citations.map((citation, index) =>
-              <li key={index}><strong>{citation.label}</strong> · {citation.locator}{citation.quote && <blockquote>{citation.quote}</blockquote>}</li>)}</ul></details>}
+            {(() => {
+              const citations = turn.result.citations.filter(citation => citation.label?.trim() || citation.locator?.trim() || citation.quote?.trim());
+              if (!citations.length) return null;
+              return <details><summary>References and attached evidence</summary><ul>{citations.map((citation, index) =>
+                <li key={index}>
+                  {citation.kind === "study" && citation.slotId
+                    ? <Link href={`/studies?church=${data.church.id}&slot=${citation.slotId}`}>{citation.label || "Study"} </Link>
+                    : citation.label?.trim() && <strong>{citation.label}</strong>}
+                  {citation.locator?.trim() && <>{citation.label?.trim() ? " · " : ""}{citation.locator}</>}
+                  {citation.quote?.trim() && <blockquote>{citation.quote}</blockquote>}
+                </li>)}</ul></details>;
+            })()}
             {turn.result.artifact?.kind === "plan.v1" && (() => {
               const artifact = turn.result.artifact;
               return <><PlanPreview artifact={artifact} />
@@ -619,15 +629,16 @@ function Conversation({ data, prefix, session, expanded, stream, textStreaming, 
               const artifact = turn.result.artifact;
               return <section aria-label="Private study drafts">
                 <PlanPreview artifact={{ kind: "plan.v1", plan: artifact.plan }} />
-                <p>A new private series at {artifact.localTime} ({artifact.timeZone}). Source: {artifact.sourceNames.join(", ")}.</p>
+                <p>Private draft dates use {artifact.localTime} ({artifact.timeZone}) on the study calendar. This won’t schedule publication.</p>
+                <p>{artifact.sourceNames.join(", ")}</p>
                 {!artifact.receipt && turn.id === thread.turns.at(-1)?.id && <div>
-                  <label><input type="checkbox" checked={draftRights === artifact.digest}
-                    onChange={event => setDraftRights(event.target.checked ? artifact.digest : "")} /> I reviewed these notes and have permission to use them in these private drafts.</label>
-                  <button type="button" className="primary" disabled={draftRights !== artifact.digest}
-                    onClick={() => void turnAction(turn, "confirm", artifact.digest, true)}>Confirm private draft creation</button>
+                  {!artifact.grounding && <label><input type="checkbox" checked={draftRights === artifact.digest}
+                    onChange={event => setDraftRights(event.target.checked ? artifact.digest : "")} /> I reviewed these notes and have permission to use them in these private drafts.</label>}
+                  <button type="button" className="primary" disabled={!artifact.grounding && draftRights !== artifact.digest}
+                    onClick={() => void turnAction(turn, "confirm", artifact.digest, !artifact.grounding)}>Confirm private draft creation</button>
                 </div>}
                 {artifact.progress && <ul>{artifact.progress.days.map(day => <li key={day.date}>{day.date} · {day.state}
-                  {day.revisionId && <small> · Revision {day.revisionId}</small>}</li>)}</ul>}
+                  {day.slotId && <Link href={`/studies?church=${data.church.id}&slot=${day.slotId}`}>Open draft in Study Studio</Link>}</li>)}</ul>}
                 {artifact.receipt && <div className="actions">
                   {(!artifact.progress || ["queued", "generating"].includes(artifact.progress.state)) &&
                     <button type="button" onClick={() => void batchAction(turn, "cancel")}>Cancel draft generation</button>}

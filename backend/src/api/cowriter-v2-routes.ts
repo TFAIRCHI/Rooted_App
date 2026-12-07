@@ -617,11 +617,11 @@ export function cowriterV2Routes(app: FastifyInstance, database: Database, setti
       }
       const priorPlan = pinned ?? relevant.find(row => row.result?.visible.artifact?.kind === 'plan.v1');
       const plan = priorPlan?.result?.visible.artifact;
-      const previousPlan = priorPlan && plan?.kind === 'plan.v1' ? { id: priorPlan.id, plan: plan.plan } : undefined;
+      const previousPlan = priorPlan && plan?.kind === 'plan.v1' ? { id: priorPlan.id, plan: plan.plan, groupId: plan.groupId } : undefined;
       const earlierPlanTurns = relevant.filter(row => row.id !== priorPlan?.id && row.result?.visible.artifact?.kind === 'plan.v1').slice(0, 3);
       const earlierPlans = earlierPlanTurns.flatMap(row => {
         const artifact = row.result?.visible.artifact;
-        return artifact?.kind === 'plan.v1' ? [{ id: row.id, plan: artifact.plan }] : [];
+        return artifact?.kind === 'plan.v1' ? [{ id: row.id, plan: artifact.plan, groupId: artifact.groupId }] : [];
       });
       const inherited = [...relevant.slice(0, 5), ...earlierPlanTurns, ...(priorPlan ? [priorPlan] : [])];
       const retried = input.retryOf ? previous.find(row => row.id === input.retryOf) : undefined;
@@ -906,11 +906,11 @@ export function cowriterV2Routes(app: FastifyInstance, database: Database, setti
         text = artifact.receipt.drafts.length === 1 ? 'I created a blank private study draft.' : 'I created the blank private study drafts.';
       } else if (artifact.kind === 'draft.batch.v1' && action.kind === 'batch') {
         demand(process.env.STUDY_COWRITER_V2_BATCH_ENABLED === 'true', 409, 'batch_disabled', 'Private draft generation is unavailable.');
-        demand(sourceUseConfirmed, 422, 'batch_rights_required', 'Confirm permission to use the reviewed notes in these private drafts.');
+        demand(action.grounding || sourceUseConfirmed, 422, 'batch_rights_required', 'Confirm permission to use the supplied sources in these private drafts.');
         workflowPermission(member);
         workflowRuntime();
         const sources = await loadBatchSources(client, member, scope, action.sourceIds);
-        artifact.receipt = { ...await queueBatch(client, member, scope[0], action, sources), sourceUseConfirmedAt: new Date().toISOString() };
+        artifact.receipt = { ...await queueBatch(client, member, scope[0], action, sources), sourceUseConfirmedAt: sourceUseConfirmed ? new Date().toISOString() : undefined };
         await client.query(`UPDATE study_workflows SET expires_at=least(expires_at,
           (SELECT expires_at FROM cowriter_v2_threads WHERE ${identity} AND id=$3))
           WHERE church_id=$1 AND actor_id=$2 AND id=$4`, [...scope, artifact.receipt.workflowId]);
@@ -948,7 +948,9 @@ export function cowriterV2Routes(app: FastifyInstance, database: Database, setti
         artifact.receipt = await assignGroupStudy(client, member, scope[0], action.groupId, action.contentId, false);
         text = 'The draft was assigned to the selected ministry group.';
       } else if (artifact.kind === 'publication.proposal.v1' && action.kind === 'publication') {
-        demand(process.env.STUDY_COWRITER_V2_PUBLICATION_ENABLED === 'true', 409, 'publication_disabled', 'Use Study Studio for publication.');
+        demand(process.env.STUDY_COWRITER_V2_PUBLICATION_ENABLED === 'true'
+          || action.audienceGroups?.length && process.env.STUDY_COWRITER_V2_GROUPS_ENABLED === 'true',
+        409, 'publication_disabled', 'Use Study Studio for congregation-wide publication.');
         requireCapability(member, 'publication:schedule');
         await lockAggregate(client, scope[0], action.contentId, 'content');
         const approval = (await client.query(`SELECT 1 FROM approvals a JOIN memberships m ON (m.church_id,m.user_id)=(a.church_id,a.approver_id)
@@ -958,7 +960,7 @@ export function cowriterV2Routes(app: FastifyInstance, database: Database, setti
         if (action.mode === 'now') {
           const result = await publishApprovedStudy(client, member, scope[0], action.contentId, action.etag, action.baseRevisionId, action.approvalId);
           artifact.receipt = { publicationId: result.publicationId };
-          text = 'The approved revision was published to the church congregation.';
+          text = `The approved revision was published to ${artifact.audience}.`;
         } else {
           const schedule = await scheduleApprovedStudy(client, member, scope[0], action.contentId, action.etag, {
             revisionId: action.baseRevisionId, approvalId: action.approvalId,

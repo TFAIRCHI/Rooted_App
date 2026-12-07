@@ -1,3 +1,5 @@
+import { preserveScriptureDraftFields, scriptureWorkflowSource, type ScriptureGrounding } from './workflow-grounding.js';
+import { assignGroupStudy, managesGroup } from './study-group-assignment.js';
 import { randomUUID } from 'node:crypto';
 import { DateTime } from 'luxon';
 import type { PoolClient } from 'pg';
@@ -28,7 +30,7 @@ export interface WorkflowRow {
   church_id:string;id:string;actor_id:string;series_id:string|null;selected_content_id:string|null;create_series:boolean;assignee_id:string;time_zone:string;local_time:string;
   state:WorkflowSummary['state'];version:number;source_id:string;source_hash:string;profile:string;profile_hash:string;
   reference_sunday:string|Date;plan:WorkflowPlan|null;messages:{role:'user'|'assistant';text:string}[];
-  confirmation:{planHash:string;sourceHash:string;profileHash:string;version:number;actorId:string;at:string;selectedBaseRevisionId?:string}|null;
+  confirmation:{planHash:string;sourceHash:string;profileHash:string;version:number;actorId:string;at:string;selectedBaseRevisionId?:string;grounding?:ScriptureGrounding;groupId?:string}|null;
   mapping:WorkflowSummary['mapping'];tokens_used:number;tokens_reserved:number;attempts:number;error:string|null;expires_at:Date;
   orchestration:OrchestrationGraph;
   manager_plan:ManagerPlannerResult['plan']|null;
@@ -197,7 +199,7 @@ export function validateWorkflowDates(run:WorkflowRow,plan:WorkflowPlan) {
     resolveCivilTime({localDate:day.date,localTime:run.local_time,zone:run.time_zone});
   }
 }
-export async function newWorkflow(client:PoolClient,member:Membership,churchId:string,input:{seriesId?:string;createNewSeries?:boolean;assigneeId:string;localTime:string;task:string;sourceText?:string;librarySourceId?:string;clarificationOnly?:boolean;batch?:boolean;selectedStudyId?:string;videoSourceIds?:string[]},now:Date,reviewedPlan?:WorkflowPlan) {
+export async function newWorkflow(client:PoolClient,member:Membership,churchId:string,input:{seriesId?:string;createNewSeries?:boolean;assigneeId:string;localTime:string;task:string;sourceText?:string;librarySourceId?:string;clarificationOnly?:boolean;batch?:boolean;selectedStudyId?:string;videoSourceIds?:string[];scriptureGrounding?:ScriptureGrounding},now:Date,reviewedPlan?:WorkflowPlan) {
   workflowPermission(member);demand(input.assigneeId===member.userId,403,'workflow_assignee','This first release creates drafts assigned to you.');
   const church=(await client.query('SELECT time_zone FROM churches WHERE id=$1',[churchId])).rows[0];
   let selected:{contentId:string;seriesId:string;localDate:string;localTime:string;timeZone:string}|null=null;
@@ -219,18 +221,20 @@ export async function newWorkflow(client:PoolClient,member:Membership,churchId:s
     sourceText=source.payload.spans.map((span:{text:string})=>span.text).join('\n');libraryHash=hash(canonical(source.payload));
   }
   const directCreation=!!input.clarificationOnly&&requestsStudyCreation(input.task)&&sourceReferences(input.task).length>0;
-  sourceText=selected||selectedDateMismatch||directCreation?transcriptText(input.task):input.clarificationOnly||!sourceText?'':transcriptText(sourceText);const refs=sourceReferences(sourceText);
+  sourceText=selected||selectedDateMismatch||directCreation?transcriptText(input.task):input.clarificationOnly||!sourceText?'':transcriptText(sourceText);const scripture = input.scriptureGrounding && reviewedPlan ? scriptureWorkflowSource(reviewedPlan.days.flatMap(day=>day.references)) : undefined;
+  demand(!input.scriptureGrounding || (scripture && scripture.text===sourceText),422,'source_changed','Verified Scripture changed. Ask for a new preview.');
+  const refs=scripture?.passages.map(passage=>passage.reference)??sourceReferences(sourceText);
   demand((input.clarificationOnly&&!selected)||refs.length||input.videoSourceIds?.length||videoFeatureEnabled()&&/youtu(?:be\.com|\.be)\//i.test(input.task),422,'source_passage_required','Add the sermon passage reference to the reviewed outline before planning; references will not be invented.');
   await client.query("INSERT INTO provider_budgets(church_id,monthly_limit,period,profile,profile_version) VALUES($1,200000,to_char(now() AT TIME ZONE 'UTC','YYYY-MM'),$2,'demo-collaborator-v1') ON CONFLICT DO NOTHING",[churchId,demoProfile]);
   const profile=await profileSnapshot(client,churchId);const id=randomUUID(),sourceId=randomUUID();
   const zone=selected?.timeZone??church.time_zone;const createSeries=selectedDateMismatch||(!selected&&(!!input.createNewSeries||!!input.clarificationOnly));
-  await client.query('INSERT INTO study_workflows(church_id,id,actor_id,series_id,selected_content_id,assignee_id,time_zone,local_time,source_id,source_hash,profile,profile_hash,reference_sunday,sequential,create_series,conversation_source,source_reviewed) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17)',[churchId,id,member.userId,selectedDateMismatch?null:selected?.seriesId??input.seriesId??null,selected?.contentId??null,input.assigneeId,zone,selected?.localTime??input.localTime,sourceId,hash(sourceText),profile.profile,profile.hash,requestedDate?sundayOf(requestedDate,zone):weekSunday(now,zone),!input.batch,selected?false:createSeries,!!selected||selectedDateMismatch,!selected&&!selectedDateMismatch]);
+  await client.query('INSERT INTO study_workflows(church_id,id,actor_id,series_id,selected_content_id,assignee_id,time_zone,local_time,source_id,source_hash,profile,profile_hash,reference_sunday,sequential,create_series,conversation_source,source_reviewed) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17)',[churchId,id,member.userId,selectedDateMismatch?null:selected?.seriesId??input.seriesId??null,selected?.contentId??null,input.assigneeId,zone,selected?.localTime??input.localTime,sourceId,hash(sourceText),profile.profile,profile.hash,requestedDate?sundayOf(requestedDate,zone):weekSunday(now,zone),!input.batch,selected?false:createSeries,!!selected||selectedDateMismatch,!selected&&!selectedDateMismatch&&!scripture]);
   await client.query('INSERT INTO study_workflow_sources(church_id,id,run_id,actor_id,text,sha256,allowed_references,library_source_id,library_hash) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9)',[churchId,sourceId,id,member.userId,sourceText,hash(sourceText),JSON.stringify(refs),input.librarySourceId??null,libraryHash]);
   await saveGraph(client,churchId,id,initialGraph(input.task,!input.clarificationOnly));
   const run=await workflowRun(client,churchId,id);
   if(directCreation){await client.query('UPDATE study_workflows SET conversation_source=true,source_reviewed=false WHERE church_id=$1 AND id=$2',[churchId,id]);run.conversation_source=true;run.source_reviewed=false;}
   if (reviewedPlan) {
-    demand(input.batch && !run.sequential && !run.conversation_source,422,'workflow_scope','Use an authorized batch and reviewed source.');
+    demand(input.batch && !run.sequential && !run.conversation_source,422,'workflow_scope','Use an authorized batch and verified grounding.');
     const validated = validateWorkflowPlan(reviewedPlan,refs,run.time_zone);
     run.orchestration=updateTask(run.orchestration,'source','completed',run.source_hash);
     run.orchestration=updateTask(run.orchestration,'plan','completed',hash(canonical(validated)));
@@ -375,10 +379,12 @@ export async function reviewPlan(client:PoolClient,member:Membership,run:Workflo
   await client.query('INSERT INTO study_workflow_plans(church_id,id,run_id,actor_id,version,payload,sha256) VALUES($1,$2,$3,$4,$5,$6,$7)',[run.church_id,randomUUID(),run.id,member.userId,version,JSON.stringify(plan),hash(canonical(plan))]);
   await client.query("UPDATE study_workflows SET state='awaiting_generation_confirmation',version=$3,plan=$4,confirmation=NULL,error=NULL,updated_at=now() WHERE church_id=$1 AND id=$2",[run.church_id,run.id,version,JSON.stringify(plan)]);
 }
-export async function confirmWorkflow(client:PoolClient,member:Membership,run:WorkflowRow,input:{planHash:string;sourceHash:string;profileHash:string}) {
-  workflowPermission(member);demand(run.source_reviewed,422,'source_review_required','Review and confirm the conversation notes before creating studies');demand(run.state==='awaiting_generation_confirmation'&&run.plan,409,'direction_required','Review and save the direction before generating');
+export async function confirmWorkflow(client:PoolClient,member:Membership,run:WorkflowRow,input:{planHash:string;sourceHash:string;profileHash:string},grounding?:ScriptureGrounding,groupId?:string) {
+  workflowPermission(member);demand(run.source_reviewed||grounding?.kind==='verified_scripture',422,'source_review_required','Review and confirm the conversation notes before creating studies');demand(run.state==='awaiting_generation_confirmation'&&run.plan,409,'direction_required','Review and save the direction before generating');
   demand(input.planHash===hash(canonical(run.plan))&&input.sourceHash===run.source_hash&&input.profileHash===run.profile_hash,409,'confirmation_stale','The plan, source or teaching profile changed. Review the current version.');
   const source=await boundSource(client,run);validateWorkflowDates(run,pendingPlan(run,run.plan));
+  if(grounding) demand(!run.sequential&&scriptureWorkflowSource(run.plan.days.flatMap(day=>day.references)).text===source.text,409,'source_changed','Verified Scripture changed. Ask for a new preview.');
+  if(groupId) await managesGroup(client,member,run.church_id,groupId);
   demand(!run.sequential||run.intent_confirmed,409,'intent_required','Confirm your request first');
   const targets=run.sequential?run.plan.days.slice(run.mapping.length,run.mapping.length+1):run.plan.days;
   demand(targets.length>0,409,'workflow_complete','No remaining day to create');
@@ -386,10 +392,10 @@ export async function confirmWorkflow(client:PoolClient,member:Membership,run:Wo
   const matchingRequested=!!activity?.label.includes('matching');const quizRequested=!!activity&&!matchingRequested;
   const videos=await confirmedWorkflowVideos(client,member,run);
   const priorUse=await usedVideoCandidates(client,run);
-  const jobs=targets.map(day=>({date:day.date,kind:'day' as const,request:prepareWorkflowRequest({kind:'day',task:`Write the complete study for ${day.date}. Objective: ${day.objective}`,sourceId:source.id,sourceText:workflowVideoSourceText(source,videos),videoTeaching:videos.length?videoTeachingContext(videos):undefined,videoOptions:workflowVideoOptions(run,day,videos,priorUse),allowedReferences:day.references,profile:run.profile,timeZone:run.time_zone,referenceSunday:String(run.reference_sunday),plan:run.plan,date:day.date,history:[],quizRequested,matchingRequested},3000)}));
+  const jobs=targets.map(day=>({date:day.date,kind:'day' as const,request:prepareWorkflowRequest({kind:'day',task:`Write the complete study for ${day.date}. Objective: ${day.objective}${grounding ? ' The source is verified KJV Scripture. Ground the study directly in the passage and the supplied church guidance. Do not attribute it to a sermon.' : ''}`,sourceId:source.id,sourceText:workflowVideoSourceText(source,videos),videoTeaching:videos.length?videoTeachingContext(videos):undefined,videoOptions:workflowVideoOptions(run,day,videos,priorUse),allowedReferences:day.references,profile:run.profile,timeZone:run.time_zone,referenceSunday:String(run.reference_sunday),plan:run.plan,date:day.date,history:[],quizRequested,matchingRequested},3000)}));
   await reserveJobs(client,run,jobs);
   const selectedBaseRevisionId=run.selected_content_id&&run.video_source_ids?.length?(await loadAggregate(client,run.church_id,run.selected_content_id,'content')).head_revision_id:undefined;
-  await client.query("UPDATE study_workflows SET state='queued',confirmation=$3,error=NULL,updated_at=now() WHERE church_id=$1 AND id=$2",[run.church_id,run.id,JSON.stringify({...input,version:run.version,actorId:member.userId,at:new Date().toISOString(),selectedBaseRevisionId})]);
+  await client.query("UPDATE study_workflows SET state='queued',confirmation=$3,error=NULL,updated_at=now() WHERE church_id=$1 AND id=$2",[run.church_id,run.id,JSON.stringify({...input,version:run.version,actorId:member.userId,at:new Date().toISOString(),selectedBaseRevisionId,grounding,groupId})]);
   if(run.sequential)await client.query('UPDATE study_workflows SET messages=messages||$3::jsonb WHERE church_id=$1 AND id=$2',[run.church_id,run.id,JSON.stringify([{role:'user',text:`I confirm the reviewed plan and authorize creating day ${run.mapping.length+1} only: ${targets[0]!.date}.`}])]);
   await audit(client,run.church_id,member.userId,'workflow.generation_confirmed',run.id,{planHash:input.planHash,dates:targets.map(day=>day.date)});
 }
@@ -445,6 +451,9 @@ async function commitDrafts(client:PoolClient,member:Membership,run:WorkflowRow)
   await client.query('SELECT church_id FROM provider_budgets WHERE church_id=$1 FOR SHARE',[run.church_id]);
   demand(run.plan&&run.confirmation&&run.confirmation.version===run.version&&run.confirmation.planHash===hash(canonical(run.plan))&&run.confirmation.sourceHash===run.source_hash&&run.confirmation.profileHash===run.profile_hash,409,'confirmation_stale','Confirmation no longer matches the plan');
   const source=await boundSource(client,run);validateWorkflowDates(run,pendingPlan(run,run.plan));
+  const grounding=run.confirmation.grounding;
+  if(grounding) demand(scriptureWorkflowSource(run.plan.days.flatMap(day=>day.references)).text===source.text,409,'source_changed','Verified Scripture changed. Ask for a new preview.');
+  if(run.confirmation.groupId) await managesGroup(client,member,run.church_id,run.confirmation.groupId);
   const videos=await confirmedWorkflowVideos(client,member,run);
   const priorUse=await usedVideoCandidates(client,run);
   const videosPreviouslyUsed=priorUse.size;
@@ -452,7 +461,7 @@ async function commitDrafts(client:PoolClient,member:Membership,run:WorkflowRow)
   const targets=run.sequential?run.plan.days.slice(run.mapping.length,run.mapping.length+1):run.plan.days;
   demand(jobs.length===targets.length&&jobs.every(job=>job.state==='completed'&&job.result),409,'incomplete_batch','Every day must be complete before saving');
   if(!run.series_id){
-    demand(run.create_series&&run.source_reviewed,409,'series_required','Review the source and confirm creation of a new series');
+    demand(run.create_series&&(run.source_reviewed||grounding),409,'series_required','Review the source and confirm creation of a new series');
     const seriesId=randomUUID();await client.query('INSERT INTO series(church_id,id,title,week_anchor,time_zone) VALUES($1,$2,$3,$4,$5)',[run.church_id,seriesId,run.plan.theme,run.plan.days[0]!.date,run.time_zone]);
     await client.query('UPDATE study_workflows SET series_id=$3 WHERE church_id=$1 AND id=$2',[run.church_id,run.id,seriesId]);run.series_id=seriesId;
   }
@@ -462,11 +471,14 @@ async function commitDrafts(client:PoolClient,member:Membership,run:WorkflowRow)
     const activity=run.orchestration.find(task=>task.id==='activity'&&task.errorCode!=='capability_unavailable');
     const dayResult=jobs.find(job=>job.local_date===day.date)!.result as WorkflowModelResult;
     const proposal=validateCompleteDay(dayResult.value,day.date,source.id,day.references,!!activity&&!activity.label.includes('matching'),!!activity?.label.includes('matching'));
-    const snapshot=[{id:source.id,kind:'workflow_outline',payloadHash:source.sha256,workflowId:run.id,planHash:run.confirmation.planHash,rights:{confirmed:true,attestedBy:run.actor_id}},...videos.map(video=>({id:video.id,kind:'youtube_analysis',analysisProvenance:video.analysis?.provenance,payloadHash:run.video_evidence[video.id],workflowId:run.id,planHash:run.confirmation!.planHash,rights:{confirmed:true,attestedBy:run.actor_id}}))];
+    const snapshot=[grounding ? {id:source.id,kind:'verified_scripture',payloadHash:source.sha256,workflowId:run.id,planHash:run.confirmation.planHash,
+      conversationPlanId:grounding.conversationPlanId,passages:scriptureWorkflowSource(day.references).passages} :
+      {id:source.id,kind:'workflow_outline',payloadHash:source.sha256,workflowId:run.id,planHash:run.confirmation.planHash,rights:{confirmed:true,attestedBy:run.actor_id}},...videos.map(video=>({id:video.id,kind:'youtube_analysis',analysisProvenance:video.analysis?.provenance,payloadHash:run.video_evidence[video.id],workflowId:run.id,planHash:run.confirmation!.planHash,rights:{confirmed:true,attestedBy:run.actor_id}}))];
     const calendar={localDate:day.date,localTime:run.local_time,timeZone:run.time_zone};
     const reading=day.references.map(reference=>resolveKjv(reference)).find(Boolean);
     demand(!!reading,422,'kjv_reference_required','Choose a valid KJV passage of up to 30 verses before saving this study');
-    const content={...proposal.content,scriptureReading:{...reading,featuredVerse:reading.verses[0]!.number}};
+    const generated=grounding?preserveScriptureDraftFields(proposal.content,day.references):proposal.content;
+    const content={...generated,title:grounding?day.title:proposal.content.title,audience:run.plan.direction.audience,scriptureReading:{...reading,featuredVerse:reading.verses[0]!.number}};
     let slotId:string,planId:string,saved:Awaited<ReturnType<typeof saveRevision>>;
     if(run.selected_content_id){
       const selected=await loadAggregate(client,run.church_id,run.selected_content_id,'content',true);await requireEditor(client,selected,member);
@@ -489,9 +501,10 @@ async function commitDrafts(client:PoolClient,member:Membership,run:WorkflowRow)
       const enhanced=await applyVideoSelections(client,member,run.church_id,created.id,content,videos,dayResult.videoSelections??[],priorUse);
       saved=await saveRevision(client,await loadAggregate(client,run.church_id,created.id),member,{baseRevisionId:created.headRevisionId,payload:enhanced,sourceSnapshot:snapshot});
     }
+    if(run.confirmation.groupId) await assignGroupStudy(client,member,run.church_id,run.confirmation.groupId,saved.id,false);
     const reviewId=randomUUID();
     const addedVideo=priorUse.size>videosUsedBeforeDay;
-    const checks=[{code:'references_in_reviewed_source',passed:true},{code:'verified_kjv_reading',passed:true},{code:'required_study_fields',passed:true},{code:'source_snapshot_bound',passed:true},...(addedVideo?[{code:'video_ranges_bound_to_reviewed_source_evidence',passed:true}]:[]),...(proposal.content.quiz?[{code:'quiz_structure_and_reference_valid',passed:true}]:[]),...(proposal.content.matching?[{code:'matching_structure_and_reference_valid',passed:true}]:[])];
+    const checks=[{code:grounding?'references_in_verified_scripture':'references_in_reviewed_source',passed:true},{code:'verified_kjv_reading',passed:true},{code:'required_study_fields',passed:true},{code:'source_snapshot_bound',passed:true},...(addedVideo?[{code:'video_ranges_bound_to_reviewed_source_evidence',passed:true}]:[]),...(proposal.content.quiz?[{code:'quiz_structure_and_reference_valid',passed:true}]:[]),...(proposal.content.matching?[{code:'matching_structure_and_reference_valid',passed:true}]:[])];
     await client.query('INSERT INTO study_workflow_reviews(church_id,id,run_id,actor_id,content_id,revision_id,local_date,checks,warning_count) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9)',[run.church_id,reviewId,run.id,run.actor_id,saved.id,saved.headRevisionId,day.date,JSON.stringify(checks),proposal.warnings.length]);
     mapping.push({date:day.date,slotId,planId,contentId:saved.id,revisionId:saved.headRevisionId});
     run.orchestration=updateTask(run.orchestration??[],`draft:${day.date}`,'completed',saved.headRevisionId);

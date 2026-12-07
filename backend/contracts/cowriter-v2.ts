@@ -25,11 +25,13 @@ export const sourceInput = z.strictObject({
   partial: z.boolean(),
 });
 
+const discussion = z.union([z.string().trim().min(1).max(350), z.array(z.string().trim().min(1).max(160)).min(1).max(4)
+  .transform(items => items.join('\n')).pipe(z.string().max(350))]);
 export const planDay = z.strictObject({
   date: z.iso.date(),
   title: z.string().trim().min(1).max(120),
   objective: z.string().trim().min(1).max(500),
-  discussion: z.string().trim().min(1).max(350),
+  discussion,
   references: z.array(z.string().trim().min(1).max(100)).max(5).default([]),
 });
 export const plan = z.strictObject({
@@ -39,9 +41,11 @@ export const plan = z.strictObject({
 });
 export const planDayRevision = z.strictObject({
   date: z.iso.date().optional(),
-  position: z.number().int().min(1).max(7).optional(),
+  position: z.union([z.number(), z.string().regex(/^[1-7]$/).transform(Number)]).pipe(z.number().int().min(1).max(7)).optional(),
+  title: z.string().trim().min(1).max(120).optional(),
+  planId: z.uuid().optional(),
   day: planDay.omit({ references: true }).partial().extend({ references: z.array(z.string().trim().min(1).max(100)).max(5).optional() }),
-}).refine(({ date, position }) => Boolean(date) !== Boolean(position), 'Identify one day by date or position.');
+}).refine(({ date, position, title }) => Boolean(date || position || title), 'Identify one day by date, position or its exact title.');
 export const decision = z.discriminatedUnion('kind', [
   z.strictObject({ kind: z.literal('respond'), text: z.string().trim().min(1).max(4000) }),
   z.strictObject({ kind: z.literal('clarify'), text: z.string().trim().min(1).max(500) }),
@@ -62,14 +66,15 @@ export const visualAnchor = z.discriminatedUnion('kind', [
 ]);
 export type VisualAnchor = z.infer<typeof visualAnchor>;
 export type Plan = z.infer<typeof plan>;
-export type Citation = { kind: 'scripture' | 'source' | 'study'; label: string; locator: string; quote?: string };
+export type Citation = { kind: 'scripture' | 'source' | 'study'; label: string; locator: string; quote?: string; slotId?: string };
 export type DraftBatch = {
   kind: 'draft.batch.v1'; digest: string; plan: Plan; sourceNames: string[];
   localTime: string; timeZone: string; expiresAt: string;
-  receipt?: { workflowId: string; sourceUseConfirmedAt: string };
-  progress?: { state: string; canRetry: boolean; days: { date: string; state: string; contentId?: string; revisionId?: string }[] };
+  grounding?: 'verified_scripture'; planId?: string;
+  receipt?: { workflowId: string; sourceUseConfirmedAt?: string };
+  progress?: { state: string; canRetry: boolean; days: { date: string; state: string; slotId?: string; contentId?: string; revisionId?: string }[] };
 };
-export type Artifact = DraftBatch | { kind: 'plan.v1'; plan: Plan; basedOn?: string } |
+export type Artifact = DraftBatch | { kind: 'plan.v1'; plan: Plan; basedOn?: string; groupId?: string } |
   { kind: 'video.clip.v1'; videoId: string; title: string; startSeconds: number; endSeconds: number; placement: 'after Scripture' | 'before discussion' | 'at the conclusion'; rationale: string } |
   { kind: 'publication.proposal.v1'; digest: string; mode: 'now' | 'schedule'; studyTitle: string; revisionId: string; audience: string; localDate: string; localTime: string; timeZone: string; expiresAt: string; receipt?: { publicationId?: string; scheduleId?: string; dueAt?: string } } |
   { kind: 'group.assignment.v1'; digest: string; studyTitle: string; groupName: string; revisionId: string; expiresAt: string; receipt?: { groupId: string; contentId: string } } |

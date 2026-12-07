@@ -13,7 +13,7 @@ import { validateVideoRevision } from './study-video-segments.js';
 import { getVideoSource, listVideoSources, studyVideoSource } from './video-sources.js';
 import { studyImageQueueEnabled } from '../integrations/study-images.js';
 import { studyImageStorageConfig } from '../integrations/study-image-storage.js';
-import { stageBatch, type BatchAction, type BatchSource } from './cowriter-v2-batch.js';
+import { checkScriptureBatchDates, stageBatch, type BatchAction, type BatchSource } from './cowriter-v2-batch.js';
 import { workflowPermission, profileSnapshot } from './study-workflows.js';
 import { manageableGroups } from './study-group-assignment.js';
 import { resolveCivilTime } from '../integrations/time.js';
@@ -30,7 +30,7 @@ type ReviewAction = { kind: 'review'; contentId: string; baseRevisionId: string;
 type GroupAction = { kind: 'group'; contentId: string; baseRevisionId: string; groupId: string; groupVersion: number; groupName: string };
 type PublicationAction = {
   kind: 'publication'; contentId: string; baseRevisionId: string; approvalId: string; etag: string;
-  mode: 'now' | 'schedule'; localDate: string; localTime: string; timeZone: string;
+  mode: 'now' | 'schedule'; localDate: string; localTime: string; timeZone: string; audienceGroups?: string[];
 };
 type ImageAction = { kind: 'image_generation'; contentId: string; baseRevisionId: string; prompt: string };
 export type StoredArtifact = { visible: Artifact; action?: MoveAction | RevisionAction | ReviewAction | GroupAction | PublicationAction | BatchAction | ImageAction | BlankAction };
@@ -43,8 +43,8 @@ type Scope = {
   blockId?: string;
   batchSources?: BatchSource[];
   timeZone?: string;
-  previousPlan?: { id: string; plan: Plan };
-  earlierPlans?: { id: string; plan: Plan }[];
+  previousPlan?: { id: string; plan: Plan; groupId?: string };
+  earlierPlans?: { id: string; plan: Plan; groupId?: string }[];
   videoClips?: ConversationClip[];
 };
 type Observation = { facts: unknown; citations?: Citation[]; studyIds?: string[]; groupIds?: string[]; nativeVersions?: NativeVersion[]; artifact?: StoredArtifact; studyFocus?: string; acceptRevision?: { id: string; digest: string } };
@@ -56,8 +56,11 @@ function verifiedReferences(references: string[]) {
   });
 }
 export function revisePlanDay(previousPlan: Scope['previousPlan'], input: z.infer<typeof planDayRevision>) {
-  const { date, position, day } = input;
-  const target = position ? previousPlan?.plan.days[position - 1] : previousPlan?.plan.days.find(item => item.date === date);
+  const { date, position, day, title, planId } = input;
+  demand(!planId || previousPlan?.id === planId, 409, 'plan_unavailable', 'The plan changed. Use the current proposal or explicitly restore the earlier version.');
+  const matches = previousPlan?.plan.days.filter((item,index) => (!date || date === item.date)
+    && (!position || index === position - 1) && (!title || item.title.toLowerCase() === title.toLowerCase()));
+  const target = matches?.length === 1 ? matches[0] : undefined;
   demand(previousPlan && target && (!day.date || day.date === target.date) && Object.keys(day).some(key => key !== 'date'),
     409, 'plan_day_unavailable', 'Which day in the plan would you like to change, and what should be different?');
   const revised = planDay.parse({ ...target, ...day, date: target.date });
@@ -127,7 +130,9 @@ export async function scopedStudies(scope: Scope, filters: { text?: string; titl
 function studyObservation(studies: ScopedStudy[]): Observation {
   return {
     facts: { scope: 'assigned study revisions', matches: studies.map(({ slotId: _slot, etag: _etag, ...study }) => study) },
-    citations: studies.map(study => ({ kind: 'study', label: study.title, locator: `Revision ${study.revisionId}` })),
+    citations: studies.map(study => ({ kind: 'study', label: study.title.trim() || 'Untitled study',
+      locator: [study.localDate, ...study.references.slice(0, 3)].filter(Boolean).join(' · '),
+      slotId: study.slotId, quote: study.excerpt.trim().slice(0, 220) || undefined })),
     studyIds: studies.map(study => study.id),
   };
 }
@@ -217,6 +222,30 @@ const entries = {
         revisionId: study.revisionId, expiresAt: new Date(Date.now() + 15 * 60_000).toISOString() },
     } };
   }),
+  'group.distribution_propose': propose('Change the private draft’s intended publication audience to managed groups. Input {studyId?,groupIds:[verified group IDs]}. This prepares a revision for independent approval; it does not publish or send anything.', z.strictObject({
+    studyId: z.uuid().optional(), groupIds: z.array(z.uuid()).min(1).max(10).refine(ids => new Set(ids).size === ids.length),
+  }), async (scope, input) => {
+    const id = input.studyId ?? scope.studyId;
+    const [study] = id ? await scopedStudies(scope, { id }) : [];
+    demand(study, 404, 'study_unavailable', 'Which assigned draft should have this audience?');
+    const aggregate = await loadAggregate(scope.client, scope.churchId, study.id, 'content');
+    await requireEditor(scope.client, aggregate, scope.member);
+    demand(['draft','changes_requested'].includes(aggregate.status) && !aggregate.live_publication_id, 409, 'study_not_editable', 'Choose an unpublished editable draft.');
+    const groups = [];
+    for (const groupId of input.groupIds) {
+      const [group] = await manageableGroups(scope.client, scope.member, scope.churchId, groupId);
+      demand(group, 404, 'group_unavailable', 'Choose a group you can manage.');
+      groups.push(group.name);
+    }
+    const current = (await scope.client.query('SELECT payload FROM revisions WHERE church_id=$1 AND id=$2', [scope.churchId,study.revisionId])).rows[0]?.payload as StudyContent;
+    const payload: StudyContent = { ...current, distribution: { mode: 'groups', groupIds: input.groupIds } };
+    return { facts: null, studyIds: [study.id], groupIds: input.groupIds, studyFocus: study.id, artifact: {
+      action: { kind: 'structural_revision', contentId: study.id, baseRevisionId: study.revisionId, payload },
+      visible: { kind: 'revision.diff.v1', digest: '', studyTitle: study.title, baseRevisionId: study.revisionId, section: 'Intended audience',
+        before: current.distribution?.mode === 'groups' ? 'Current group audience' : 'Church congregation',
+        after: groups.join(', '), expiresAt: new Date(Date.now()+15*60_000).toISOString() },
+    } };
+  }),
   'scripture.resolve': read('Exact KJV verse or range. Input {reference,translation:"KJV"}.', z.strictObject({
     reference: z.string().max(100), translation: z.literal('KJV'),
   }), async (_scope, { reference }) => {
@@ -288,8 +317,8 @@ const entries = {
       facts: { revision: study.revisionId, status: study.status, ...state, publishingInConversation: process.env.STUDY_COWRITER_V2_PUBLICATION_ENABLED === 'true' },
     };
   }),
-  'publication.propose': propose('Preview publishing an approved congregation study now or scheduling its approved calendar time. Input {studyId?,mode:"now"|"schedule"}. Ask if the timing is ambiguous.', z.strictObject({
-    studyId: z.uuid().optional(), mode: z.enum(['now','schedule']),
+  'publication.propose': propose('Preview publishing an approved study to its approved audience or scheduling its approved calendar time. Input {studyId?,mode:"now"|"schedule",groupId?}. Use a verified groupId when the contributor requests a specific group; it must match the entire approved audience.', z.strictObject({
+    studyId: z.uuid().optional(), mode: z.enum(['now','schedule']), groupId: z.uuid().optional(),
   }), async (scope, input) => {
     const id = input.studyId ?? scope.studyId;
     const [study] = id ? await scopedStudies(scope, { id }) : [];
@@ -303,18 +332,28 @@ const entries = {
       WHERE a.church_id=$1 AND a.id=$2 AND a.aggregate_id=$3 AND a.revision_id=$4 AND a.hash=r.hash
         AND m.active AND 'content:approve'=ANY(m.capabilities)`, [scope.churchId, aggregate.approval_id, study.id, aggregate.head_revision_id])).rows[0];
     demand(approval, 409, 'approval_required', 'This revision needs current human approval. We can prepare a review request.');
-    demand(!approval.payload.distribution || approval.payload.distribution.mode === 'congregation', 409,
-      'audience_requires_studio', 'Use Study Studio to review and publish a group-specific audience.');
+    const groupIds: string[] = approval.payload.distribution?.mode === 'groups' ? approval.payload.distribution.groupIds : [];
+    demand(process.env.STUDY_COWRITER_V2_PUBLICATION_ENABLED === 'true'
+      || groupIds.length > 0 && process.env.STUDY_COWRITER_V2_GROUPS_ENABLED === 'true',
+    409, 'publication_disabled', 'Use Study Studio for congregation-wide publication.');
+    demand(!input.groupId || groupIds.length === 1 && groupIds[0] === input.groupId, 409,
+      'audience_requires_studio', 'That group is not the exact approved audience. Update distribution and obtain a new approval first.');
+    const groups = [];
+    for (const id of groupIds) {
+      const [group] = await manageableGroups(scope.client, scope.member, scope.churchId, id);
+      demand(group, 403, 'capability_restricted', 'You no longer have authority over the full approved audience.');
+      groups.push(group);
+    }
     const calendar = approval.calendar as { localDate: string; localTime: string; timeZone: string };
     if (input.mode === 'schedule') {
       const due = resolveCivilTime({ localDate: calendar.localDate, localTime: calendar.localTime, zone: calendar.timeZone }).utc;
       demand(Date.parse(due) > Date.now(), 409, 'future_schedule_required', 'Set a future date in Study Studio and obtain approval for that date before scheduling.');
     }
     const action = { kind: 'publication' as const, contentId: study.id, baseRevisionId: aggregate.head_revision_id,
-      approvalId: aggregate.approval_id, etag: etagFor(aggregate), mode: input.mode, ...calendar };
-    return { facts: null, studyIds: [study.id], artifact: { action, visible: {
+      approvalId: aggregate.approval_id, etag: etagFor(aggregate), mode: input.mode, audienceGroups: groupIds, ...calendar };
+    return { facts: null, studyIds: [study.id], groupIds, artifact: { action, visible: {
       kind: 'publication.proposal.v1', digest: '', mode: input.mode, studyTitle: study.title, revisionId: action.baseRevisionId,
-      audience: 'Church congregation', ...calendar, expiresAt: new Date(Date.now() + 15 * 60_000).toISOString(),
+      audience: groups.length ? groups.map(group => group.name).join(', ') : 'Church congregation', ...calendar, expiresAt: new Date(Date.now() + 15 * 60_000).toISOString(),
     } } };
   }),
   'review.approvers': read('List eligible independent approvers for the selected assigned draft. Input {studyId?}.', z.strictObject({
@@ -342,27 +381,32 @@ const entries = {
   'plan.propose': propose('Stage a private plan. Input {title,audience,groupId?,days:[{date,title,objective,discussion,references}]}. For an existing ministry group, first use group.lookup and supply its observed groupId. The server resolves that authorized group and verifies references.', plan.extend({ groupId: z.uuid().optional() }), async (scope, { groupId, ...value }) => {
     const [group] = groupId ? await manageableGroups(scope.client, scope.member, scope.churchId, groupId) : [];
     demand(!groupId || group, 403, 'capability_restricted', 'I couldn’t verify that group in your current church.');
-    return { facts: null, groupIds: group ? [group.id] : undefined, artifact: { visible: { kind: 'plan.v1', plan: {
+    return { facts: null, groupIds: group ? [group.id] : undefined, artifact: { visible: { kind: 'plan.v1', groupId: group?.id, plan: {
       ...value, audience: group?.name ?? value.audience,
       days: value.days.map(day => ({ ...day, references: verifiedReferences(day.references) })),
     } } } };
   }),
-  'plan.revise_day': propose('Revise one current plan day. Input {date OR position (1-based),day:{title?,objective?,discussion?,references?}}. Include only fields to change.',
+  'plan.revise_day': propose('Revise one item in the current proposed plan before draft creation. Input {planId?,date?,position?,title?,day:{title?,objective?,discussion?,references?}}. Use the item ID (its ISO date), 1-based position or exact title; include only the changes.',
     planDayRevision, async ({ previousPlan }, input) => ({
-      facts: null, artifact: { visible: { kind: 'plan.v1', basedOn: previousPlan?.id, plan: revisePlanDay(previousPlan, input) } },
+      facts: null, artifact: { visible: { kind: 'plan.v1', basedOn: previousPlan?.id, groupId: previousPlan?.groupId, plan: revisePlanDay(previousPlan, input) } },
     })),
   'plan.restore': propose('Reopen an exact earlier private plan as a new proposal. Input {id} from earlierPlans. Clarify which version when ambiguous.',
     z.strictObject({ id: z.uuid() }), async ({ earlierPlans }, { id }) => {
       const earlier = earlierPlans?.find(item => item.id === id);
       demand(earlier, 409, 'plan_unavailable', 'Which earlier plan would you like to return to?');
-      return { facts: null, artifact: { visible: { kind: 'plan.v1', basedOn: earlier.id, plan: earlier.plan } } };
+      return { facts: null, artifact: { visible: { kind: 'plan.v1', basedOn: earlier.id, groupId: earlier.groupId, plan: earlier.plan } } };
     }),
-  'study.generate_batch_propose': propose('Prepare private draft creation from the current plan and attached reviewed notes. Use this only upon a request to create drafts. Input {localTime} as HH:mm. Ask for the time if the contributor has not picked it.', z.strictObject({
-    localTime: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/),
-  }), async (scope, { localTime }) => {
+  'study.generate_batch_propose': propose('Prepare complete private drafts from the active plan. Input {localTime?,grounding?}. localTime is HH:mm; omit it to preview a 09:00 calendar placeholder. Use grounding:"reviewed" only when the contributor requests a sermon or attached evidence; grounding:"scripture" uses verified passages without an attachment. Do not schedule publication.', z.strictObject({
+    localTime: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/).default('09:00'),
+    grounding: z.enum(['reviewed','scripture']).optional(),
+  }), async (scope, { localTime, grounding }) => {
     workflowPermission(scope.member);
     demand(scope.previousPlan && scope.timeZone, 422, 'batch_plan_required', 'Prepare and review a dated study plan before creating drafts.');
-    return { facts: null, artifact: stageBatch(scope.previousPlan.plan, scope.batchSources ?? [], localTime, scope.timeZone) };
+    const mode = grounding ?? (scope.batchSources?.length ? 'reviewed' : 'scripture');
+    const artifact = stageBatch(scope.previousPlan.plan, scope.batchSources ?? [], localTime, scope.timeZone,
+      { planId: scope.previousPlan.id, groupId: scope.previousPlan.groupId, mode });
+    if (mode === 'scripture') await checkScriptureBatchDates(scope.client, scope.churchId, artifact.action.plan.days);
+    return { facts: null, artifact };
   }),
   'study.revision_propose': propose('Stage one existing section edit. Read the study first. Input {studyId?,revisionId,section,text}. Use the returned integer section index or exact section title. Preserve the rest.', z.strictObject({
     studyId: z.uuid().optional(), revisionId: z.uuid(), section: z.union([z.number().int().min(0).max(studyTitleSection.index), z.string().trim().min(1).max(200)]),
@@ -542,9 +586,11 @@ const gates: Partial<Record<keyof typeof entries, { permissions?: string[]; enab
   'study.generate_batch_propose': { permissions: ['plans:edit', 'content:edit', 'series:manage'], enabled: () => process.env.STUDY_COWRITER_V2_BATCH_ENABLED === 'true' },
   'calendar.move_propose': { permissions: ['series:manage'] },
   'group.assignment_propose': { permissions: ['content:edit'], enabled: () => process.env.STUDY_COWRITER_V2_GROUPS_ENABLED === 'true' },
+  'group.distribution_propose': { permissions: ['content:edit'], enabled: () => process.env.STUDY_COWRITER_V2_GROUPS_ENABLED === 'true' },
   'review.approvers': { permissions: ['content:edit'], enabled: () => process.env.STUDY_COWRITER_V2_REVIEW_ENABLED === 'true' },
   'review.request_propose': { permissions: ['content:edit'], enabled: () => process.env.STUDY_COWRITER_V2_REVIEW_ENABLED === 'true' },
-  'publication.propose': { permissions: ['publication:schedule'], enabled: () => process.env.STUDY_COWRITER_V2_PUBLICATION_ENABLED === 'true' },
+  'publication.propose': { permissions: ['publication:schedule'], enabled: () => process.env.STUDY_COWRITER_V2_PUBLICATION_ENABLED === 'true'
+    || process.env.STUDY_COWRITER_V2_GROUPS_ENABLED === 'true' },
 };
 const domains = {
   study: 'study', plan: 'study', scripture: 'scripture', guidance: 'church-guidance',
