@@ -1,3 +1,5 @@
+import Fastify from 'fastify';
+import { cowriterV2Routes } from '../api/cowriter-v2-routes.js';
 import { setTimeout } from 'node:timers/promises';
 import { Database } from '../infrastructure/database.js';
 import { config } from '../infrastructure/config.js';
@@ -10,9 +12,17 @@ import {runVideoSourceWork} from './video-source-worker.js';
 const settings=config();
 const database=new Database(settings.databaseUrl);
 await database.assertRuntime();
+const routes = Fastify();
+const intelligence = cowriterV2Routes(routes, database, settings);
 let stopping=false;
 let nextConversationCleanup=0;
 for(const signal of ['SIGINT','SIGTERM']) process.on(signal,()=>{stopping=true;});
+const intelligenceWork = (async () => {
+  while (!stopping) {
+    try { await intelligence.run(); } catch (error) { console.error('Intelligence worker iteration failed', error instanceof Error ? error.name : 'unknown'); }
+    if (!stopping) await setTimeout(1500);
+  }
+})();
 const videoWork=(async()=>{
   while(!stopping){
     try{await runVideoSourceWork(database);}catch(error){console.error('Video worker iteration failed',error instanceof Error?error.name:'unknown');}
@@ -34,5 +44,6 @@ while(!stopping) {
   }catch(error){console.error('Worker iteration failed',error instanceof Error?error.name:'unknown');}
   await setTimeout(1000);
 }
-await videoWork;
+await Promise.all([videoWork, intelligenceWork]);
+await routes.close();
 await database.close();

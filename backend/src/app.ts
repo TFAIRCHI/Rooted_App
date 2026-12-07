@@ -30,6 +30,10 @@ import { videoSourceRoutes, type VideoSourceRuntime } from './api/video-source-r
 import { videoUsePolicyRoutes } from './api/video-use-policy-routes.js';
 import type { WorkflowRuntime } from './modules/study-workflows.js';
 
+declare module 'fastify' {
+  interface FastifyInstance { runIntelligenceTasks: () => Promise<void> }
+}
+
 export interface AppOptions { database?: Database; settings?: ReturnType<typeof config>; clock?: () => Date; videoSourcesRuntime?: VideoSourceRuntime; workflowRuntime?: WorkflowRuntime; cowriterV2Model?: DecisionModel; cowriterV2Audio?: () => ConversationTranscriber | undefined }
 
 export async function buildApp(options: AppOptions = {}) {
@@ -59,7 +63,7 @@ export async function buildApp(options: AppOptions = {}) {
   await registerProviderRoutes(app,database,settings);
   await cowriterRoutes(app,database,settings);
   designPreviewRoutes(app,database);
-  cowriterV2Routes(app,database,settings,options.cowriterV2Model,options.workflowRuntime,options.cowriterV2Audio);
+  const intelligenceTasks = cowriterV2Routes(app,database,settings,options.cowriterV2Model,options.workflowRuntime,options.cowriterV2Audio);
   await studyWorkflowRoutes(app,database,settings,options.clock ?? (()=>new Date()),options.workflowRuntime);
   await studyImageRoutes(app,database,settings);
   await studyAudioRoutes(app,database);
@@ -77,5 +81,6 @@ export async function buildApp(options: AppOptions = {}) {
   await studyAdaptationRoutes(app,database,settings);
   await memberV2HomepageRoutes(app,database,settings);
   app.addHook('onClose',async()=>{if(!options.database) await database.close();});
+  app.decorate('runIntelligenceTasks', intelligenceTasks.run);
   return app;
 }

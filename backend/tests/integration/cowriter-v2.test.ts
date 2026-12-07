@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import { createHash, randomUUID } from 'node:crypto';
 import pg from 'pg';
 import sharp from 'sharp';
+import { z } from 'zod';
+import { intelligenceTaskWorker, queueIntelligenceTask } from '../../src/modules/intelligence-tasks.js';
 import { buildApp } from '../../src/app.js';
 import { config } from '../../src/infrastructure/config.js';
 import { Database } from '../../src/infrastructure/database.js';
@@ -689,11 +691,35 @@ test('canonical Co-Writer on restricted PostgreSQL', async t => {
   assert.equal((await admin.query('SELECT study_id FROM study_video_sources WHERE church_id=$1 AND id=$2', [graceId, placedClip.video.sourceId])).rows[0].study_id, study.id);
 
   const exhausted = await scenario(continuationPrompt);
-  assert.equal(exhausted.json().state, 'failed', exhausted.body);
-  const priorInput = (await call('GET', structureThread + '/turns/' + exhausted.json().id + '/retry-input')).json();
-  const continued = await scenario(continuationPrompt, { ...priorInput, id: randomUUID(), retryOf: exhausted.json().id });
-  assert.equal(continued.json().result?.status, 'succeeded', continued.body);
+  assert.equal(exhausted.json().state, 'running', exhausted.body);
+  assert.match(exhausted.json().result.text, /background/);
+  await Promise.all([app.runIntelligenceTasks(), app.runIntelligenceTasks()]);
+  const continued = (await call('GET', structureThread)).json().turns.find((turn: { id: string }) => turn.id === exhausted.json().id);
+  assert.equal(continued.result?.status, 'succeeded', JSON.stringify(continued));
+  assert.equal(continued.state, 'completed');
   assert.equal(continuationCalls, 4);
+  const extension = intelligenceTaskWorker(database, false);
+  let extensionRuns = 0;
+  extension.register('test-media', 'inspect', 1, ['workspace:read'], z.object({ label: z.literal('synthetic') }),
+    async (_key, result) => { assert.equal(result.label, 'synthetic'); extensionRuns++; });
+  const submitted = randomUUID();
+  const rejected = randomUUID();
+  const isolatedThread = structureThread.split('/').at(-1)!;
+  await database.transaction(graceId, actor, async client => {
+    for (const [id, session] of [[submitted, actor], [rejected, 'second']]) {
+      await queueIntelligenceTask(client, [graceId, actor, isolatedThread, id],
+        { domain: 'test-media', capability: 'inspect', version: 1, payload: { label: 'synthetic' } },
+        createHash('sha256').update(tokens[session!]!).digest('hex'));
+    }
+  });
+  await database.transaction(graceId, 'second', async client => {
+    assert.equal((await client.query('SELECT id FROM intelligence_tasks WHERE id=$1', [submitted])).rowCount, 0);
+  });
+  await extension.run();
+  assert.equal(extensionRuns, 1);
+  assert.equal((await admin.query('SELECT state,failure FROM intelligence_tasks WHERE id=$1', [rejected])).rows[0].failure, 'session_expired');
+
+  assert.equal((await admin.query('SELECT state FROM intelligence_tasks WHERE id=$1', [exhausted.json().id])).rows[0].state, 'completed');
   if (live) {
     const observed = (await admin.query('SELECT usage FROM cowriter_v2_turns WHERE thread_id=$1 AND usage->>\'model\' IS NOT NULL ORDER BY ordinal',
       [structureThread.split('/').at(-1)])).rows;

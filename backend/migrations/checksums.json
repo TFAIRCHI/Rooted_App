@@ -277,6 +277,7 @@
       "name": "055_cowriter_v2.sql",
       "sha256": "bbeca440a1baaedfd21f6d9b8ada369a31451b22815cc1955abe9b2a4256ab57",
       "status": "pending-candidate"
-    }
+    },
+    { "name": "056_intelligence_tasks.sql", "sha256": "802acbaf06b7985cfea11cf7e2ad1a7063727229428b09c00e5a2d5e2873bd94", "status": "pending-candidate" }
   ]
 }
