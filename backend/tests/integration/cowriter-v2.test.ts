@@ -77,7 +77,7 @@ test('canonical Co-Writer on restricted PostgreSQL', async t => {
   const videoPrompt = 'Incorporate the strongest segment from the attached recording into this draft before the discussion questions.';
   const simplePrompt = 'What does it mean to trust God in prayer?';
   const mixedPrompt = 'Use both attached sources to create a two-day reading plan for December 21 and 23, 2026 about honest prayer.';
-  const continuationPrompt = 'Check my group and continue with the plan.';
+  const continuationPrompt = 'Look up Synthetic group and propose two studies for March 9 and 11, 2027 using John 6:68.';
   const journey = [
     "I'd like to develop a series on what it means to trust God during difficult seasons. Help me explore some directions.",
     "Look at our previous studies and help me avoid repeating material we've already covered.",
@@ -91,7 +91,8 @@ test('canonical Co-Writer on restricted PostgreSQL', async t => {
   let liveCalls = 0;
   const model: DecisionModel = async (input, prompt, options) => {
     calls++;
-    const liveTasks = process.env.COWRITER_SYNTHETIC_LIVE_CASE === 'authoring-final' ? [journey[3]]
+    const liveDurable = process.env.COWRITER_SYNTHETIC_LIVE_CASE === 'durable-continuation';
+    const liveTasks = liveDurable ? [] : process.env.COWRITER_SYNTHETIC_LIVE_CASE === 'authoring-final' ? [journey[3]]
       : process.env.COWRITER_SYNTHETIC_LIVE_CASE === 'authoring-journey' ? journey
       : process.env.COWRITER_SYNTHETIC_LIVE_CASE === 'cross-domain' ? [crossDomainPrompt]
       : process.env.COWRITER_SYNTHETIC_LIVE_CASE === 'adaptive-final' ? [crossDomainPrompt, videoPrompt]
@@ -185,6 +186,12 @@ test('canonical Co-Writer on restricted PostgreSQL', async t => {
       if (continuationCalls <= 3) reply = { kind: 'capability', name: 'group.lookup', input: { text: 'Synthetic group' } };
       else {
         assert.match(JSON.stringify(context.observations[0]!.facts), /Synthetic group/);
+        if (live && liveDurable) {
+          assert.ok(++liveCalls <= 3);
+          const response = await live.chat(input, prompt, options);
+          t.diagnostic('Durable continuation model ' + JSON.stringify({ call: liveCalls, model: response.model, usage: response.usage, text: response.text.slice(0, 650) }));
+          return response;
+        }
         reply = { kind: 'respond', text: 'I verified the group and can continue with its plan.' };
       }
     }
@@ -230,6 +237,13 @@ test('canonical Co-Writer on restricted PostgreSQL', async t => {
       assert.equal(input.images?.length, 1);
       assert.match(JSON.stringify(context.base.untrustedSources), /fixture video summary/);
       assert.match(JSON.stringify(context.base.untrustedSources), /synthetic PDF excerpt/);
+    }
+    if (input.task === 'Return to the long-running plan') {
+      assert.match(JSON.stringify(context.currentPlan), /Honest prayer/);
+      const memory = (context.base as { conversationMemory?: { olderObjectives: string[] } }).conversationMemory;
+      assert.ok(memory);
+      assert.ok(memory.olderObjectives.some(text => text.startsWith('Earlier discussion ')));
+      assert.ok(memory.olderObjectives.length <= 7);
     }
     if (input.task === 'Use my notes') assert.match(JSON.stringify(context.base.untrustedSources), /synthetic notes/);
     return { text: JSON.stringify(reply), usage: { inputTokens: 64, outputTokens: 32 } };
@@ -720,7 +734,10 @@ test('canonical Co-Writer on restricted PostgreSQL', async t => {
   const continued = (await call('GET', structureThread)).json().turns.find((turn: { id: string }) => turn.id === exhausted.json().id);
   assert.equal(continued.result?.status, 'succeeded', JSON.stringify(continued));
   assert.equal(continued.state, 'completed');
-  assert.equal(continuationCalls, 4);
+  if (live && process.env.COWRITER_SYNTHETIC_LIVE_CASE === 'durable-continuation') {
+    assert.equal(continued.result.artifact?.kind, 'plan.v1', JSON.stringify(continued));
+    assert.equal(continued.result.artifact.plan.days.length, 2);
+  } else assert.equal(continuationCalls, 4);
   const extension = intelligenceTaskWorker(database, false);
   let extensionRuns = 0;
   extension.register('test-media', 'inspect', 1, ['workspace:read'], z.object({ label: z.literal('synthetic') }),
@@ -903,6 +920,22 @@ test('canonical Co-Writer on restricted PostgreSQL', async t => {
   assert.equal(overConfigured.statusCode, 429, overConfigured.body);
   assert.match(overConfigured.body, /monthly allowance/);
   assert.equal(calls, callsBeforeLimit);
+
+  await admin.query("UPDATE cowriter_daily_allowance SET requests=0, church_requests='{}'::jsonb WHERE day=(now() AT TIME ZONE 'UTC')::date");
+  await admin.query('UPDATE provider_budgets SET charged_tokens=0 WHERE church_id=$1', [graceId]);
+  const memoryThread = prefix + '/threads/' + (await call('POST', prefix + '/threads', {})).json().id;
+  const memoryTurn = (text: string) => call('POST', memoryThread + '/turns', { id: randomUUID(), text });
+  const oldestPlan = await memoryTurn('Plan three days');
+  assert.equal(oldestPlan.json().result?.artifact?.kind, 'plan.v1', oldestPlan.body);
+  for (let index = 0; index < 20; index++) {
+    const aside = await memoryTurn('Earlier discussion ' + index);
+    assert.equal(aside.statusCode, 200, aside.body);
+  }
+  const remembered = await memoryTurn('Return to the long-running plan');
+  assert.equal(remembered.json().result?.status, 'succeeded', remembered.body);
+  const memory = (await admin.query("SELECT result->'memory' AS memory FROM cowriter_v2_turns WHERE id=$1", [remembered.json().id])).rows[0]?.memory;
+  assert.equal(memory?.version, 1);
+  assert.ok(memory.turnIds.length && memory.throughOrdinal < remembered.json().ordinal);
 
   await admin.query("UPDATE auth_sessions SET mfa_verified_until=now()+interval '1 hour' WHERE user_id=$1", [actor]);
   const productionApp = await buildApp({ database, settings: { ...config(), production: true }, cowriterV2Model: model });

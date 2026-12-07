@@ -18,10 +18,11 @@ async function scannedPdf() {
   const canvas = "q 60 0 0 60 0 0 cm /Scan Do Q";
   const objects = [
     Buffer.from("<< /Type /Catalog /Pages 2 0 R >>"),
-    Buffer.from("<< /Type /Pages /Kids [3 0 R] /Count 1 >>"),
+    Buffer.from("<< /Type /Pages /Kids [3 0 R 6 0 R] /Count 2 >>"),
     Buffer.from("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 60 60] /Resources << /XObject << /Scan 5 0 R >> >> /Contents 4 0 R >>"),
     Buffer.from(`<< /Length ${canvas.length} >>\nstream\n${canvas}\nendstream`),
     Buffer.concat([Buffer.from(`<< /Type /XObject /Subtype /Image /Width 60 /Height 60 /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpeg.length} >>\nstream\n`), jpeg, Buffer.from("\nendstream")]),
+    Buffer.from("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 60 60] /Resources << /XObject << /Scan 5 0 R >> >> /Contents 4 0 R >>"),
   ];
   let result = Buffer.from("%PDF-1.4\n");
   const entries = objects.map((object, index) => {
@@ -29,7 +30,7 @@ async function scannedPdf() {
     result = Buffer.concat([result, Buffer.from(`${index + 1} 0 obj\n`), object, Buffer.from("\nendobj\n")]);
     return `${offset} 00000 n \n`;
   });
-  return Buffer.concat([result, Buffer.from(`xref\n0 6\n0000000000 65535 f \n${entries.join("")}trailer\n<< /Root 1 0 R /Size 6 >>\nstartxref\n${result.length}\n%%EOF\n`)]);
+  return Buffer.concat([result, Buffer.from(`xref\n0 ${objects.length + 1}\n0000000000 65535 f \n${entries.join("")}trailer\n<< /Root 1 0 R /Size ${objects.length + 1} >>\nstartxref\n${result.length}\n%%EOF\n`)]);
 }
 
 test("conversation persists across compact, expanded and mobile Studio views", async ({ page }, info) => {
@@ -91,10 +92,12 @@ test("conversation persists across compact, expanded and mobile Studio views", a
   await expect(page.getByText("Slides.pptx · Partial text")).toBeVisible();
   if (process.env.STUDY_COWRITER_V2_VISUAL_DERIVATIVES === "true") {
     await page.getByRole("button", { name: "Remove Slides.pptx from message" }).click();
+    await page.getByRole("button", { name: "Remove Teal.png from message" }).click();
     await page.locator("input[type=file]").setInputFiles({ name: "Scan.pdf", mimeType: "application/pdf", buffer: await scannedPdf() });
     await expect(page.getByRole("button", { name: "Remove Scan.pdf · page 1 from message" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Remove Scan.pdf · page 2 from message" })).toBeVisible();
+    await page.getByRole("button", { name: "Remove Scan.pdf · page 2 from message" }).click();
     await page.getByRole("button", { name: "Remove Scan.pdf · page 1 from message" }).click();
-    await page.getByRole("button", { name: "Remove Teal.png from message" }).click();
     const clip = await readFile("research/Product Experience Initiative 20261031/mockups/media/studio-workflow.webm");
     await page.locator("input[type=file]").setInputFiles({ name: "Clip.webm", mimeType: "video/webm", buffer: clip });
     await expect(page.getByRole("button", { name: /Remove Clip\.webm · \d+\.\ds from message/ })).toHaveCount(2);

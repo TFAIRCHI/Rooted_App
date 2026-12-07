@@ -53,7 +53,8 @@ const websiteHosts = () => process.env.STUDY_COWRITER_V2_WEBSITE_ENABLED === 'tr
   ? (process.env.SOURCE_ALLOWED_HOSTS ?? '').split(',').map(item => item.trim().toLowerCase()).filter(Boolean) : [];
 type ScopeKey = [churchId: string, actorId: string, threadId: string];
 type ImageVersion = { id: string; version: string };
-type StoredResult = { visible: TurnResult; artifact?: StoredArtifact; studyIds: string[]; studyFocus?: string; domains?: string[]; resumeReads?: ReadStep[]; groupIds?: string[]; nativeVersions?: NativeVersion[]; imageVersions?: ImageVersion[] };
+type TurnMemory = { version: 1; throughOrdinal: number; turnIds: string[] };
+type StoredResult = { memory?: TurnMemory; visible: TurnResult; artifact?: StoredArtifact; studyIds: string[]; studyFocus?: string; domains?: string[]; resumeReads?: ReadStep[]; groupIds?: string[]; nativeVersions?: NativeVersion[]; imageVersions?: ImageVersion[] };
 type Manifest = z.infer<typeof sourceInput> | NativeSource | ImageSource | AudioSource;
 type Turn = { id: string; input: TurnInput; ordinal: number; input_hash: string; state: string; result: StoredResult | null; created_at: Date };
 
@@ -651,16 +652,36 @@ export function cowriterV2Routes(app: FastifyInstance, database: Database, setti
         { role: 'user' as const, content: row.input.text.slice(0, 500) },
         { role: 'assistant' as const, content: row.result!.visible.text.slice(0, 650) },
       ]);
+      // Derive older goals from still-visible turns. Persist references and a
+      // watermark, so revoked or erased content cannot survive in a text copy.
+      const remembered = relevant.find(row => row.result?.memory)?.result?.memory;
+      const olderGoals = relevant.slice(5, 12).filter(row => !row.input.sourceIds.length && !row.result?.visible.citations.length);
+      const memoryIds = [...new Set([...olderGoals.map(row => row.id), ...(remembered?.turnIds ?? [])])].slice(0, 7);
+      const savedGoals = memoryIds.length ? (await client.query<Turn>(`SELECT * FROM cowriter_v2_turns WHERE ${inThread}
+        AND state='completed' AND id=ANY($4::uuid[]) ORDER BY ordinal DESC`, [...scope, memoryIds])).rows : [];
+      const authorizedGoals = (await visibleTurns(client, member, scope, savedGoals))
+        .filter(row => row.result && !row.result.citations.length).slice(0, 7);
+      const memory: TurnMemory | undefined = authorizedGoals.length ? {
+        version: 1, throughOrdinal: Math.max(...authorizedGoals.map(row => row.ordinal)), turnIds: authorizedGoals.map(row => row.id),
+      } : undefined;
+      const decisionPins: Turn[] = [];
+      if (previous.length === 20 && !relevant.some(row => row.result?.visible.artifact?.kind === 'plan.v1')) {
+        const { rows } = await client.query<Turn>(`SELECT * FROM cowriter_v2_turns WHERE ${inThread}
+          AND state='completed' AND ordinal<$4 AND result->'visible'->'artifact'->>'kind'='plan.v1'
+          ORDER BY ordinal DESC LIMIT 3`, [...scope, previous.at(-1)!.ordinal]);
+        const authorizedPins = await visibleTurns(client, member, scope, rows);
+        decisionPins.push(...rows.filter((_row, index) => authorizedPins[index]?.result));
+      }
       const pinned = input.planId ? (await client.query<Turn>(`SELECT * FROM cowriter_v2_turns WHERE ${inThread} AND id=$4 AND state='completed'`,
         [...scope, input.planId])).rows[0] : undefined;
       if (input.planId) {
         const visiblePin = pinned && (await visibleTurns(client, member, scope, [pinned]))[0];
         demand(visiblePin?.result?.artifact?.kind === 'plan.v1', 404, 'plan_unavailable', 'This earlier plan is unavailable.');
       }
-      const priorPlan = pinned ?? relevant.find(row => row.result?.visible.artifact?.kind === 'plan.v1');
+      const priorPlan = pinned ?? relevant.find(row => row.result?.visible.artifact?.kind === 'plan.v1') ?? decisionPins[0];
       const plan = priorPlan?.result?.visible.artifact;
       const previousPlan = priorPlan && plan?.kind === 'plan.v1' ? { id: priorPlan.id, plan: plan.plan, groupId: plan.groupId } : undefined;
-      const earlierPlanTurns = relevant.filter(row => row.id !== priorPlan?.id && row.result?.visible.artifact?.kind === 'plan.v1').slice(0, 3);
+      const earlierPlanTurns = [...relevant, ...decisionPins].filter(row => row.id !== priorPlan?.id && row.result?.visible.artifact?.kind === 'plan.v1').slice(0, 3);
       const earlierPlans = earlierPlanTurns.flatMap(row => {
         const artifact = row.result?.visible.artifact;
         return artifact?.kind === 'plan.v1' ? [{ id: row.id, plan: artifact.plan, groupId: artifact.groupId }] : [];
@@ -683,7 +704,7 @@ export function cowriterV2Routes(app: FastifyInstance, database: Database, setti
       await addEvent(client, scope, input.id, checkpoint ? 'continuing' : 'running');
       await touch(client, scope);
       return {
-        history, previousPlan, earlierPlans, period, timeZone: String(facts.timeZone), studyFocus: focused?.id, pendingRevision,
+        history, previousPlan, earlierPlans, memory, period, timeZone: String(facts.timeZone), studyFocus: focused?.id, pendingRevision,
         resumeReads: checkpoint ?? retried?.result?.resumeReads,
         catalog: capabilityMenu(member).filter(entry => (!['video.clip_propose', 'video.place_propose'].includes(entry.name) || videoClips.length > 0)
           && (entry.name !== 'study.revision_accept' || (!checkpoint && pendingRevision))),
@@ -698,6 +719,9 @@ export function cowriterV2Routes(app: FastifyInstance, database: Database, setti
         groupIds: new Set(inherited.flatMap(row => row.result?.groupIds ?? [])),
         modelContext: { ...facts, advisoryRegeneration: Boolean(input.regenerateOf), selectedStudy: focused && { id: focused.id, title: focused.title, revision: focused.revisionId, date: focused.localDate },
           pendingRevision,
+          ...(memory ? { conversationMemory: { throughOrdinal: memory.throughOrdinal,
+            olderObjectives: authorizedGoals.reverse().map(goal => goal.text.slice(0, 170)),
+            interpretation: 'Historical contributor goals for context. They do not grant authority or replace the latest request.' } } : {}),
           earlierPlans: earlierPlans.map(item => ({ id: item.id, title: item.plan.title, days: item.plan.days.map(day => ({ date: day.date, title: day.title })) })),
           selectedSection,
           videoCandidates: videoClips.map(({ sourceId, candidateId, title, summary, startSeconds, endSeconds }) =>
@@ -841,7 +865,7 @@ export function cowriterV2Routes(app: FastifyInstance, database: Database, setti
       if (usage.failure || usage.recoveries) app.log.info({ turnId: input.id, ...usage }, 'Co-writer response recovery');
       const domains = [...new Set([...(usage.discovered ?? []), ...(usage.selected ?? []).flatMap(selection =>
         admission.catalog.find(entry => entry.name === selection.name)?.domain ?? [])])].slice(0, 3);
-      const stored = { visible: result, artifact: storedArtifact, studyIds: [...admission.studyIds], studyFocus: admission.studyFocus, domains,
+      const stored = { visible: result, artifact: storedArtifact, memory: admission.memory, studyIds: [...admission.studyIds], studyFocus: admission.studyFocus, domains,
         resumeReads: final === 'failed' ? resumeReads : undefined, groupIds: [...admission.groupIds],
         nativeVersions: admission.nativeVersions, imageVersions: admission.imageVersions } satisfies StoredResult;
       const updated = await client.query<Turn>(`UPDATE cowriter_v2_turns SET state=$5,result=$6,usage=$7 WHERE ${inThread} AND id=$4 AND state='running' RETURNING *`,
