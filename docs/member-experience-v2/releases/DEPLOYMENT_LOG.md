@@ -31,3 +31,5 @@ G03 VERIFIED PRODUCTION BUILDER RELEASE, pilot publication pending — source61e
 G03 acceptance closed after the owner confirmed the actual R3 retry succeeded. Existing homepage v2 and R3 deployment evidence credited. G04 begins, with no new deployment attributed to this acceptance.
 
 2026-12-01 UTC G04 v2-g04-study-1201 deployed and verified on Azure. Final source b6b007d, exact stage frontend v3 and original G04 backend. Both revisions Healthy/latestReady at 100 percent. Public homepage v2 and canonical legacy reader verified before activation. G04 pending real pilot administrator publication and activation verification. See gates/G04/PRODUCTION-ROLLOUT.md.
+
+2026-12-01 G04 closed after real owner pilot v3 publication and exact production reader correction. v2-g04-reader-fix-1201 API/frontend Healthy/latestReady/100 percent. Verified KJV Psalm 23 and John 15:11 and desktop/mobile layout on the actual pilot. No production media requests, schema or settings changes. See gates/G04/reader-repair/RELEASE.md.

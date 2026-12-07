@@ -21,6 +21,10 @@ if not g03_complete and next(g for g in ledger['gates'] if g['id']=='G03').get('
     dependency_summary='G03 pilot homepage publication v2 is live and independently verified. Co-Writer R3 deployment is verified. G03.U01 and G04 implementation await the owner retry outcome. Use gates/G04/RESUME-r4.md as the downstream handoff.'
 if current['id']=='G04':
     source_summary="Current G04 worktree: C:/Users/tyler/Documents/Rooted_App_member_v2_g04 / initiative/member-v2-g04, based on acceptance commit ab4e5b2. R3 maintenance evidence remains in the isolated incident worktree."
+if current['id']=='G05':
+    production_summary=ledger.get('productionTransition', production_summary)
+    dependency_summary="G04 is complete. Follow gates/G05/RESUME-r1.md and the G05 policy dependencies. Apply the approved G01.1 mobile baseline and continue only the authorized scope."
+    source_summary="Use C:/Users/tyler/Documents/Rooted_App_member_v2_g04 / initiative/member-v2-g04 as the verified source for the next isolated gate."
 text=f"""# Resume initiative
 
 Current gate: {current['id']} {current['status']}. Progress {ledger['verifiedImplementationPercent']}% verified / {ledger['deployedCompletionPercent']}% deployed, {ledger['deploymentCount']}/18 gates. Fixed18-gate/109-criterion denominator unchanged.

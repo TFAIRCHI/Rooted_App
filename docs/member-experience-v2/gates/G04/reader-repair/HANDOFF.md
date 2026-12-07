@@ -1,0 +1,7 @@
+# G04 pilot reader correction
+
+The owner confirmed the reviewed Victory Baptist activation and supplied a screenshot of the public study reader with the requested layout. Production publication and configuration v3 were independently observed enabled. The named study's stored reference fields contained teaching prose and a memory-verse label. The prior reader matched the prose as a label and passed both strings verbatim to a verse-only resolver.
+
+The correction extracts known citations from publication-bound Scripture blocks and legacy sources, resolves chapter and verse text from the checked-in KJV 1769 corpus, bounds expansion, and places references and share tools in the right rail under the audio on desktop. Mobile retains the single column and preserves keyboard focus. The Co-Writer resolver retains its existing input and response contract. No church configuration or authored study edit is needed.
+
+Focused tests passed for Psalm 23, the John 15:11 label, alias deduplication, primary ordering, the original Co-Writer resolver, and publication-bound PostgreSQL access. Existing audio handler tests exercised the range and isolation behavior in the isolated fixture. The actual published study input independently produced six Psalm 23 verses and one John 15:11 verse using the final parser. Production deployment uses the approved exact-image process and preserves the active pilot v3 fingerprint.

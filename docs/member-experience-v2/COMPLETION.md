@@ -1,16 +1,16 @@
 # Completion report
 
-Updated UTC: 2026-12-01T13:04:31.497893+00:00
-Current gate: G04 / DEPLOYED_PENDING_VERIFICATION
-Branch: initiative/member-v2-g04; candidate source b6b007dd34fcf0607e6d6e586e7cc3948a2216ad; preserved snapshot 5a4a33f.
+Updated UTC: 2026-12-01T17:01:47.133143+00:00
+Current gate: G05 / NOT_STARTED
+Branch: initiative/member-v2-g04; candidate source 72ba57fa23947e96ef7112627778eb093539dca3; preserved snapshot 5a4a33f.
 
-**Verified implementation: 29.6%; deployed completion: 26.0%; completed gates: 4/18.**
+**Verified implementation: 32.0%; deployed completion: 32.0%; completed gates: 5/18.**
 
 Design: G01.1 with mobile repair / APPROVED. G01.2 remains rejected and archived. See design/APPROVAL-G01.1-MOBILE.md.
 
 [Open Development Preview Center](https://rooted-together.com/admin/design-preview).
 
-Next exact action: Victory Baptist administrator enables Enhanced study reading and listening in Homepage settings, saves, loads the saved preview, confirms review and publishes. Verify activated pilot once, close G04, then begin eligible G05 work.
+Next exact action: Resume G05 from the verified G04 source using gates/G05/RESUME-r1.md. Resolve the D004 and D006 owner policies before dependent ranked activation.
 
 | Gate | Weight | Status | Verified criteria | Owner |
 |---|---:|---|---|---|
@@ -18,7 +18,7 @@ Next exact action: Victory Baptist administrator enables Enhanced study reading 
 | G01 | 10 | COMPLETE | 7/7 | HOME-UX / DESIGN-SYSTEM / ADMIN-UX / GAME-DIRECTOR, specialists + VISUAL-QA. |
 | G02 | 6 | COMPLETE | 5/5 | DATA / IDENTITY / SECURITY / RELEASE. Depends on G01 and resolved security/architecture decisions. |
 | G03 | 6 | COMPLETE | 5/5 | HOME-UX / ADMIN-UX / DESIGN-SYSTEM. |
-| G04 | 6 | DEPLOYED_PENDING_VERIFICATION | 3/5 | STUDY-UX / CONTENT. |
+| G04 | 6 | COMPLETE | 5/5 | STUDY-UX / CONTENT. |
 | G05 | 8 | NOT_STARTED | 0/6 | IDENTITY / SCORING / GAME-DIRECTOR / ADMIN-UX / SECURITY. |
 | G06 | 5 | NOT_STARTED | 0/7 | VERSE |
 | G07 | 4 | NOT_STARTED | 0/7 | KNOWLEDGE |
@@ -85,7 +85,8 @@ Tests and verification:
 - CoWriter R3 actual owner retry: PASS owner confirmed successful retry in the preserved conversation. G03.U01 is verified.
 - G04 staged implementation: PASS 18 targeted front-end checks, focused PostgreSQL experience and audio handler, root contracts/typecheck/lint, exact Linux artifacts and final mobile/accessibility focused browser corrections. Offline PCM fixture replay verified. No live synthesis, migrations or provider config changes.
 - G04 production deployment: PASS exact Azure API and frontend revisions Healthy/latestReady with 100 percent traffic. Worker, migration job and configuration preserved. Homepage v2 and auth/protected preview unchanged, canonical reader 200, enhanced reader 404 before activation. Zero production media requests.
+- G04 final pilot activation and correction: PASS live v3, desktop right rail below audio, single-column mobile, Psalm 23 (six verses) and John 15:11 (one verse). Narrow KJV and Co-Writer unit regressions, real PostgreSQL authorization and focused Chrome keyboard review passed. Both app revisions Healthy/100 percent. Published study and homepage unchanged during repair.
 
 Release evidence: gates/G00/RELEASE.md, gates/G01/RELEASE.md, gates/G01/rollback/RELEASE.md, gates/G01/mobile-review/RELEASE.md, gates/G02/r3/PRODUCTION-RELEASE.md, gates/G03 and incidents/cowriter-20261129/RELEASE-HANDOFF-r3.md. Historical entries are retained; completion.json and START_HERE.md control restart.
 
-Remaining: G04-G17 acceptance and verified releases; D010 staging equivalent is approved; downstream brand/translation/privacy/permission decisions remain explicit. No scope waived or denominator changed.
+Remaining: G05-G17 acceptance and verified releases; D010 staging equivalent is approved; downstream brand/translation/privacy/permission decisions remain explicit. No scope waived or denominator changed.
