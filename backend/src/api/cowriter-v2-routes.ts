@@ -182,7 +182,7 @@ async function reserve(client: PoolClient, churchId: string) {
   const current = budget.period === budget.current_period;
   demand(current || budget.reserved_tokens === 0, 409, 'budget_rollover', 'The prior Co-Writer allowance is being reconciled.');
   const used = current ? budget.charged_tokens : 0;
-  demand(used + budget.reserved_tokens + reservation <= Math.min(budget.monthly_limit, 200000), 429, 'budget_exceeded', 'The Co-Writer monthly allowance has been reached.');
+  demand(used + budget.reserved_tokens + reservation <= budget.monthly_limit, 429, 'budget_exceeded', 'The Co-Writer monthly allowance has been reached.');
   // Charge conservatively at admission so a lost response, erased thread or process
   // crash cannot release unverified provider usage. A complete receipt settles it.
   await client.query('UPDATE provider_budgets SET period=$2,charged_tokens=$3 WHERE church_id=$1',

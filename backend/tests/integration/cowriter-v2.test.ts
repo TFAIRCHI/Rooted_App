@@ -780,6 +780,21 @@ test('canonical Co-Writer on restricted PostgreSQL', async t => {
   assert.equal(savedEditReceipt.statusCode, 200, savedEditReceipt.body);
   assert.notEqual(savedEditReceipt.json().revisionId, finished.progress.days[1].revisionId);
 
+  // A church above the old 200,000-token ceiling can still use its configured allowance.
+  await admin.query('UPDATE provider_budgets SET charged_tokens=210000, monthly_limit=300000 WHERE church_id=$1', [graceId]);
+  const allowanceThread = await call('POST', prefix + '/threads', {});
+  assert.equal(allowanceThread.statusCode, 201, allowanceThread.body);
+  const allowanceTurn = (text: string) => call('POST', prefix + '/threads/' + allowanceThread.json().id + '/turns', { id: randomUUID(), text });
+  const aboveDefault = await allowanceTurn('Explain trust in prayer');
+  assert.equal(aboveDefault.statusCode, 200, aboveDefault.body);
+
+  await admin.query('UPDATE provider_budgets SET monthly_limit=250000 WHERE church_id=$1', [graceId]);
+  const callsBeforeLimit = calls;
+  const overConfigured = await allowanceTurn('Explain another aspect of trust in prayer');
+  assert.equal(overConfigured.statusCode, 429, overConfigured.body);
+  assert.match(overConfigured.body, /monthly allowance/);
+  assert.equal(calls, callsBeforeLimit);
+
   await admin.query("UPDATE auth_sessions SET mfa_verified_until=now()+interval '1 hour' WHERE user_id=$1", [actor]);
   const productionApp = await buildApp({ database, settings: { ...config(), production: true }, cowriterV2Model: model });
   try {

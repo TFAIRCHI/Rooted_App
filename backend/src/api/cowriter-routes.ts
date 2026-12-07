@@ -249,7 +249,7 @@ export async function cowriterRoutes(app: FastifyInstance, database: Database, s
       const period = (await client.query("SELECT to_char(now() AT TIME ZONE 'UTC','YYYY-MM') AS period")).rows[0].period;
       demand(budget.period === period || budget.reserved_tokens === 0, 409, 'budget_rollover', 'Prior reservations must be reconciled before budget rollover');
       if (budget.period !== period) budget.charged_tokens = 0;
-      demand(budget.charged_tokens + budget.reserved_tokens + reservation <= Math.min(budget.monthly_limit, 200000), 422, 'budget_exceeded', 'Monthly co-writer token allowance exhausted');
+      demand(budget.charged_tokens + budget.reserved_tokens + reservation <= budget.monthly_limit, 422, 'budget_exceeded', 'Monthly co-writer token allowance exhausted');
       await client.query('UPDATE provider_budgets SET period=$2,charged_tokens=$3,reserved_tokens=reserved_tokens+$4 WHERE church_id=$1', [ctx.churchId, period, budget.charged_tokens,reservation]);
       const id = randomUUID();
       await client.query("INSERT INTO cowriter_requests(church_id,id,conversation_id,actor_id,request_key,request_hash,kind,status,base_revision_id,source_id,source_hash,profile_version,budget_period,reservation) VALUES($1,$2,$3,$4,$5,$6,$7,'running',$8,$9,$10,$11,$12,$13)", [ctx.churchId, id, conv.id, ctx.userId, requestKey, requestHash, input.kind, input.baseRevisionId, reviewed?.id ?? null, reviewed?.sha256 ?? null, profileVersion, period,reservation]);
