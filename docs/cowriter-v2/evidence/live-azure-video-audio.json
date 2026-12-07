@@ -1,0 +1,20 @@
+{
+  "apiVersion": "2025-10-15",
+  "model": "Azure AI Speech fast transcription (model ID not returned)",
+  "requests": 1,
+  "durationSeconds": 2.645,
+  "elapsedMs": 536,
+  "result": {
+    "status": "success",
+    "transcript": {
+      "normalizedText": "Quiet prayer helps us listen.",
+      "cues": [
+        {
+          "startMs": 270,
+          "endMs": 1950,
+          "text": "Quiet prayer helps us listen."
+        }
+      ]
+    }
+  }
+}

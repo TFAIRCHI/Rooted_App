@@ -1,0 +1,25 @@
+{
+  "apiVersion": "2025-10-15",
+  "model": "Azure AI Speech fast transcription (model ID not returned)",
+  "requests": 1,
+  "durationSeconds": 6.545,
+  "elapsedMs": 769,
+  "result": {
+    "status": "success",
+    "transcript": {
+      "normalizedText": "Please open to Luke chapter 5, verse 16.\nQuiet prayer helps us listen.",
+      "cues": [
+        {
+          "startMs": 190,
+          "endMs": 3390,
+          "text": "Please open to Luke chapter 5, verse 16."
+        },
+        {
+          "startMs": 4190,
+          "endMs": 5870,
+          "text": "Quiet prayer helps us listen."
+        }
+      ]
+    }
+  }
+}

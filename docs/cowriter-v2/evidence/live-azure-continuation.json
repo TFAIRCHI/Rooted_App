@@ -1,0 +1,322 @@
+{
+  "when": "2026-12-06T03:45:14.099Z",
+  "endpoint": "rooted-ai-components.services.ai.azure.com",
+  "deployment": "gpt-5.6-luna",
+  "textCalls": 13,
+  "imageCalls": 2,
+  "receipts": [
+    {
+      "model": "gpt-5.6-luna",
+      "elapsedMs": 2857,
+      "inputTokens": 713,
+      "outputTokens": 257
+    },
+    {
+      "model": "gpt-5.6-luna",
+      "elapsedMs": 861,
+      "inputTokens": 986,
+      "outputTokens": 31
+    },
+    {
+      "model": "gpt-5.6-luna",
+      "elapsedMs": 1726,
+      "inputTokens": 1091,
+      "outputTokens": 175
+    },
+    {
+      "model": "gpt-5.6-luna",
+      "elapsedMs": 1127,
+      "inputTokens": 1034,
+      "outputTokens": 46
+    },
+    {
+      "model": "gpt-5.6-luna",
+      "elapsedMs": 1045,
+      "inputTokens": 1100,
+      "outputTokens": 26
+    },
+    {
+      "model": "gpt-5.6-luna",
+      "elapsedMs": 1086,
+      "inputTokens": 1139,
+      "outputTokens": 50
+    },
+    {
+      "model": "gpt-5.6-luna",
+      "elapsedMs": 897,
+      "inputTokens": 1192,
+      "outputTokens": 26
+    },
+    {
+      "model": "gpt-5.6-luna",
+      "elapsedMs": 960,
+      "inputTokens": 1231,
+      "outputTokens": 31
+    },
+    {
+      "model": "gpt-5.6-luna",
+      "elapsedMs": 2575,
+      "inputTokens": 1335,
+      "outputTokens": 305
+    },
+    {
+      "model": "gpt-5.6-luna",
+      "elapsedMs": 1048,
+      "inputTokens": 975,
+      "outputTokens": 57
+    },
+    {
+      "model": "gpt-5.6-luna",
+      "elapsedMs": 1132,
+      "inputTokens": 986,
+      "outputTokens": 53
+    },
+    {
+      "model": "gpt-5.6-luna",
+      "elapsedMs": 1045,
+      "inputTokens": 989,
+      "outputTokens": 40
+    },
+    {
+      "model": "gpt-5.6-luna",
+      "elapsedMs": 1156,
+      "inputTokens": 982,
+      "outputTokens": 74
+    },
+    {
+      "model": "gpt-5.6-luna",
+      "elapsedMs": 1687,
+      "inputTokens": 1348,
+      "outputTokens": 105
+    },
+    {
+      "model": "gpt-5.6-luna",
+      "elapsedMs": 894,
+      "inputTokens": 1206,
+      "outputTokens": 14
+    }
+  ],
+  "runs": [
+    {
+      "id": "informal-brainstorm",
+      "task": "brain kinda fried tonight lol. got an idea for helping tired parents talk about prayer in a group?",
+      "reads": [],
+      "previews": 12,
+      "result": {
+        "status": "succeeded",
+        "effectState": "none",
+        "text": "Absolutely—maybe make it low-pressure and honest rather than another “perfect prayer” conversation.\n\n**Group idea: “Prayer for the Worn-Out” (20–25 minutes)**\n1. **Normalize it:** Ask, “When you’re exhausted, what makes prayer feel hard?” Let people pass; no fixing or advice yet.\n2. **Offer a tiny practice:** Invite everyone to pray one sentence using this pattern: “God, I’m tired of ____. I need ____. Thank You for ____.” They can write it, whisper it, or simply listen.\n3. **Pair share:** In twos, ask: “What kind of prayer feels possible in this season—not ideal, just possible?”\n4. **Close together:** Read a short verified passage about God meeting people in weakness, then have the leader pray a brief, spacious prayer with pauses.\n\nA helpful framing line: **“Prayer isn’t one more task for tired parents; it’s bringing our actual selves to God.”** You could also invite practical ideas—praying while buckling a child in, repeating one phrase during a night waking, or asking someone else to pray when words are gone.",
+        "citations": []
+      },
+      "usage": {
+        "calls": 1,
+        "inputTokens": 713,
+        "outputTokens": 257,
+        "elapsedMs": 2862,
+        "complete": true,
+        "firstUsefulMs": 1069
+      }
+    },
+    {
+      "id": "goal-change-scripture",
+      "task": "hold off on a study. can u look up Luke 5:16 and connect it to that one idea from the last answer?",
+      "reads": [
+        "scripture.resolve"
+      ],
+      "previews": 0,
+      "result": {
+        "status": "recoverable_failure",
+        "effectState": "none",
+        "citations": [],
+        "text": "I couldn’t finish that response. Your message is still here, and you can try it again."
+      },
+      "usage": {
+        "calls": 2,
+        "inputTokens": 2077,
+        "outputTokens": 206,
+        "elapsedMs": 2630,
+        "complete": false
+      }
+    },
+    {
+      "id": "ambiguous",
+      "task": "can u make it better for them? i might mean the first idea or the verse connection.",
+      "reads": [],
+      "previews": 0,
+      "result": {
+        "status": "clarification_required",
+        "effectState": "none",
+        "text": "Do you want me to improve the original group idea for tired parents, or look up Luke 5:16 and strengthen the connection between that verse and the idea?",
+        "citations": []
+      },
+      "usage": {
+        "calls": 1,
+        "inputTokens": 1034,
+        "outputTokens": 46,
+        "elapsedMs": 1127,
+        "complete": true
+      }
+    },
+    {
+      "id": "historical-search",
+      "task": "did we alredy cover Luke 5:16 in a past study? look it up before I pick it.",
+      "reads": [
+        "study.search"
+      ],
+      "previews": 0,
+      "result": {
+        "status": "succeeded",
+        "effectState": "none",
+        "text": "Yes—Luke 5:16 was covered in a past study titled “A Quiet Place to Pray.” So you may want to build on that study rather than introduce the verse as new.",
+        "citations": []
+      },
+      "usage": {
+        "calls": 2,
+        "inputTokens": 2239,
+        "outputTokens": 76,
+        "elapsedMs": 2132,
+        "complete": true
+      }
+    },
+    {
+      "id": "weekly-plan",
+      "task": "Can you propose an actual plan for Dec 7, 9, and 11, 2026 for tired parents? Our fake sermon notes mention Luke 5:16 and encourage one short honest prayer a day.",
+      "reads": [
+        "study.search",
+        "scripture.resolve"
+      ],
+      "previews": 0,
+      "result": {
+        "status": "recoverable_failure",
+        "effectState": "none",
+        "citations": [],
+        "text": "I reached the lookup limit for this message. We can continue with one study or passage at a time."
+      },
+      "usage": {
+        "calls": 3,
+        "inputTokens": 3758,
+        "outputTokens": 362,
+        "elapsedMs": 4432,
+        "complete": true
+      }
+    },
+    {
+      "id": "one-day-refinement",
+      "task": "Make the second study’s questions more conversational for shy young adults. Keep everything else unchanged.",
+      "reads": [],
+      "previews": 1,
+      "result": {
+        "status": "clarification_required",
+        "effectState": "none",
+        "text": "I don’t have the current study plan or the second study’s questions in this conversation. Could you paste the second study, or share the current plan, so I can revise only its questions and leave everything else unchanged?",
+        "citations": []
+      },
+      "usage": {
+        "calls": 1,
+        "inputTokens": 975,
+        "outputTokens": 57,
+        "elapsedMs": 1049,
+        "complete": true,
+        "firstUsefulMs": 738
+      }
+    },
+    {
+      "id": "same-approach-friday",
+      "task": "Use that approach for Friday’s discussion too, and keep the rest.",
+      "reads": [],
+      "previews": 1,
+      "result": {
+        "status": "clarification_required",
+        "effectState": "none",
+        "text": "Which plan or study should I use for Friday’s discussion? I don’t have the current plan or the earlier conversational questions here, so I can’t safely revise only Friday while keeping everything else unchanged.",
+        "citations": []
+      },
+      "usage": {
+        "calls": 1,
+        "inputTokens": 986,
+        "outputTokens": 53,
+        "elapsedMs": 1132,
+        "complete": true,
+        "firstUsefulMs": 763
+      }
+    },
+    {
+      "id": "restore",
+      "task": "Go back to the earlier plan, the one before we edited the discussions.",
+      "reads": [],
+      "previews": 1,
+      "result": {
+        "status": "clarification_required",
+        "effectState": "none",
+        "text": "I don’t have any earlier plan versions available to restore in this conversation. Could you paste the earlier plan or provide its plan ID?",
+        "citations": []
+      },
+      "usage": {
+        "calls": 1,
+        "inputTokens": 989,
+        "outputTokens": 40,
+        "elapsedMs": 1045,
+        "complete": true,
+        "firstUsefulMs": 766
+      }
+    },
+    {
+      "id": "unsupported-recovery",
+      "task": "Never mind the plan for now. Could you text this to everyone? If you cannot, help me figure out a usable next step.",
+      "reads": [],
+      "previews": 0,
+      "result": {
+        "status": "recoverable_failure",
+        "effectState": "none",
+        "citations": [],
+        "text": "I couldn’t finish that response. Your message is still here, and you can try it again."
+      },
+      "usage": {
+        "calls": 1,
+        "inputTokens": 982,
+        "outputTokens": 74,
+        "elapsedMs": 1157,
+        "complete": false
+      }
+    },
+    {
+      "id": "paired-vision",
+      "task": "What colors and words are visible in the first and second images? How could the contrast help our earlier prayer-group idea?",
+      "reads": [],
+      "previews": 1,
+      "result": {
+        "status": "succeeded",
+        "effectState": "none",
+        "text": "The first image has a deep red background with the white word “REST.” The second has a blue background with the white word “LISTEN.” Their strong color contrast makes the two invitations easy to distinguish: red can feel warm and grounding for pausing, while blue can suggest calm and attentiveness for listening. Together, they could frame the prayer-group rhythm as moving from rest into attentive listening—first becoming still before God, then listening to God and one another.",
+        "citations": []
+      },
+      "usage": {
+        "calls": 1,
+        "inputTokens": 1348,
+        "outputTokens": 105,
+        "elapsedMs": 1687,
+        "complete": true,
+        "firstUsefulMs": 1438
+      }
+    },
+    {
+      "id": "scanned-page-vision",
+      "task": "Transcribe the visible heading in this synthetic scanned-page image. Do not infer any words beyond the heading.",
+      "reads": [],
+      "previews": 0,
+      "result": {
+        "status": "succeeded",
+        "effectState": "none",
+        "text": "Quiet prayer",
+        "citations": []
+      },
+      "usage": {
+        "calls": 1,
+        "inputTokens": 1206,
+        "outputTokens": 14,
+        "elapsedMs": 894,
+        "complete": true
+      }
+    }
+  ]
+}

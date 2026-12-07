@@ -1,0 +1,78 @@
+{
+  "through": "2026-12-06T14:14:05.5747950Z",
+  "windowMinutes": 25,
+  "metrics": [
+    {
+      "component": "postgres",
+      "metric": "cpu_percent",
+      "peak": 14.29530201342282,
+      "intervals": 5
+    },
+    {
+      "component": "postgres",
+      "metric": "memory_percent",
+      "peak": 55.59236716766207,
+      "intervals": 5
+    },
+    {
+      "component": "postgres",
+      "metric": "active_connections",
+      "peak": 12.0,
+      "intervals": 5
+    },
+    {
+      "component": "api",
+      "metric": "UsageNanoCores",
+      "peak": 8893656.0,
+      "intervals": 5
+    },
+    {
+      "component": "api",
+      "metric": "WorkingSetBytes",
+      "peak": 235700224.0,
+      "intervals": 5
+    },
+    {
+      "component": "api",
+      "metric": "RestartCount",
+      "peak": 0.0,
+      "intervals": 5
+    },
+    {
+      "component": "worker",
+      "metric": "UsageNanoCores",
+      "peak": 13233541.0,
+      "intervals": 5
+    },
+    {
+      "component": "worker",
+      "metric": "WorkingSetBytes",
+      "peak": 220971008.0,
+      "intervals": 5
+    },
+    {
+      "component": "worker",
+      "metric": "RestartCount",
+      "peak": 0.0,
+      "intervals": 5
+    },
+    {
+      "component": "frontend",
+      "metric": "UsageNanoCores",
+      "peak": 13244779.0,
+      "intervals": 5
+    },
+    {
+      "component": "frontend",
+      "metric": "WorkingSetBytes",
+      "peak": 106942464.0,
+      "intervals": 5
+    },
+    {
+      "component": "frontend",
+      "metric": "RestartCount",
+      "peak": 0.0,
+      "intervals": 5
+    }
+  ]
+}

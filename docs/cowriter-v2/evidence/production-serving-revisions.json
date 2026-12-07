@@ -1,0 +1,45 @@
+[
+  {
+    "app": "rooted-frontend-centralus",
+    "active": [
+      {
+        "health": "Healthy",
+        "image": "rootedtogethercr-dudpd0aebzeqewa2.azurecr.io/rooted-frontend@sha256:1f12e95aa8f2a6152d8cdd3a3e79d3b952ec68ee222c9be8ad23fc04915feb65",
+        "replicas": 1,
+        "revision": "rooted-frontend-centralus--reader-sticky-mobile-1203",
+        "traffic": 0
+      },
+      {
+        "health": "Healthy",
+        "image": "rootedtogethercr-dudpd0aebzeqewa2.azurecr.io/rooted-frontend@sha256:1232c7d44823432f741112bfeda289d65fdb2c58d6fd18321a50a2186e4b4361",
+        "replicas": 1,
+        "revision": "rooted-frontend-centralus--cowriter-v2-d8a2f6a",
+        "traffic": 100
+      }
+    ]
+  },
+  {
+    "app": "rooted-api",
+    "active": [
+      {
+        "health": "Healthy",
+        "image": "rootedtogethercr-dudpd0aebzeqewa2.azurecr.io/rooted-backend@sha256:90073ca8c9f66d95d44b9476ff175c2ed28606aa0f00024243e85ef7b12f2a10",
+        "replicas": 1,
+        "revision": "rooted-api--cowriter-v2-d8a2f6a",
+        "traffic": 100
+      }
+    ]
+  },
+  {
+    "app": "rooted-worker",
+    "active": [
+      {
+        "health": "Healthy",
+        "image": "rootedtogethercr-dudpd0aebzeqewa2.azurecr.io/rooted-backend@sha256:90073ca8c9f66d95d44b9476ff175c2ed28606aa0f00024243e85ef7b12f2a10",
+        "replicas": 1,
+        "revision": "rooted-worker--cowriter-v2-d8a2f6a",
+        "traffic": 0
+      }
+    ]
+  }
+]

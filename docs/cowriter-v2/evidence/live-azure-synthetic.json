@@ -1,0 +1,312 @@
+{
+  "when": "2026-12-06T02:55:24.901Z",
+  "endpoint": "rooted-ai-components.services.ai.azure.com",
+  "deployment": "gpt-5.6-luna",
+  "textCalls": 12,
+  "imageCalls": 2,
+  "receipts": [
+    {
+      "model": "gpt-5.6-luna",
+      "elapsedMs": 2345,
+      "inputTokens": 462,
+      "outputTokens": 156
+    },
+    {
+      "model": "gpt-5.6-luna",
+      "elapsedMs": 1106,
+      "inputTokens": 636,
+      "outputTokens": 26
+    },
+    {
+      "model": "gpt-5.6-luna",
+      "elapsedMs": 1879,
+      "inputTokens": 741,
+      "outputTokens": 156
+    },
+    {
+      "model": "gpt-5.6-luna",
+      "elapsedMs": 1274,
+      "inputTokens": 808,
+      "outputTokens": 26
+    },
+    {
+      "model": "gpt-5.6-luna",
+      "elapsedMs": 2489,
+      "inputTokens": 913,
+      "outputTokens": 257
+    },
+    {
+      "model": "gpt-5.6-luna",
+      "elapsedMs": 1182,
+      "inputTokens": 1075,
+      "outputTokens": 26
+    },
+    {
+      "model": "gpt-5.6-luna",
+      "elapsedMs": 1188,
+      "inputTokens": 1114,
+      "outputTokens": 26
+    },
+    {
+      "model": "gpt-5.6-luna",
+      "elapsedMs": 1207,
+      "inputTokens": 1152,
+      "outputTokens": 67
+    },
+    {
+      "model": "gpt-5.6-luna",
+      "elapsedMs": 1714,
+      "inputTokens": 1184,
+      "outputTokens": 26
+    },
+    {
+      "model": "gpt-5.6-luna",
+      "elapsedMs": 2356,
+      "inputTokens": 1223,
+      "outputTokens": 267
+    },
+    {
+      "model": "gpt-5.6-luna",
+      "elapsedMs": 1875,
+      "inputTokens": 1339,
+      "outputTokens": 155
+    },
+    {
+      "model": "gpt-5.6-luna",
+      "elapsedMs": 1419,
+      "inputTokens": 1215,
+      "outputTokens": 99
+    },
+    {
+      "model": "gpt-5.6-luna",
+      "elapsedMs": 1896,
+      "inputTokens": 1393,
+      "outputTokens": 152
+    },
+    {
+      "model": "gpt-5.6-luna",
+      "elapsedMs": 1377,
+      "inputTokens": 1282,
+      "outputTokens": 14
+    }
+  ],
+  "runs": [
+    {
+      "id": "informal-brainstorm",
+      "task": "brain kinda fried tonight lol. got an idea for helping tired parents talk about prayer in a group?",
+      "reads": [],
+      "previews": 5,
+      "result": {
+        "status": "succeeded",
+        "effectState": "none",
+        "text": "Absolutely—keep it simple and low-pressure. Try a “one-breath prayer” conversation:\n\n**Prompt:** “When you’re too tired for a polished prayer, what’s one honest sentence you could say to God?”\n\nGive everyone a quiet minute, then invite examples like: “Help me,” “Thank You for getting me through today,” or “I don’t know what to pray.” Emphasize that prayer isn’t a performance; it can begin with honesty and dependence. Close by having the group pray those one-sentence prayers together—one person at a time, with permission to pass.\n\nA helpful takeaway for tired parents: **short, honest, repeated prayers count.**",
+        "citations": []
+      },
+      "usage": {
+        "calls": 1,
+        "inputTokens": 462,
+        "outputTokens": 156,
+        "elapsedMs": 2351,
+        "complete": true,
+        "firstUsefulMs": 1377
+      }
+    },
+    {
+      "id": "goal-change-scripture",
+      "task": "hold off on a study. can u look up Luke 5:16 and connect it to that one idea from the last answer?",
+      "reads": [
+        "scripture.resolve"
+      ],
+      "previews": 2,
+      "result": {
+        "status": "succeeded",
+        "effectState": "none",
+        "text": "Luke 5:16 says that Jesus “withdrew himself into the wilderness, and prayed.” That connects beautifully with the one-breath prayer idea: prayer doesn’t have to be long or polished, but it does involve turning aside—even briefly—to be with God. For tired parents, the “wilderness” might be a parked car, a bathroom, or one quiet minute before bed. A group prompt could be: **“What small space or moment could help you turn aside to God this week—and what honest one-sentence prayer might you offer there?”** Emphasize that the goal isn’t escaping responsibilities or creating a perfect routine; it’s making room for honest dependence, even when energy is low.",
+        "citations": []
+      },
+      "usage": {
+        "calls": 2,
+        "inputTokens": 1377,
+        "outputTokens": 182,
+        "elapsedMs": 3061,
+        "complete": true,
+        "firstUsefulMs": 2454
+      }
+    },
+    {
+      "id": "ambiguous",
+      "task": "can u make it better for them? i might mean the first idea or the verse connection.",
+      "reads": [
+        "scripture.resolve"
+      ],
+      "previews": 5,
+      "result": {
+        "status": "succeeded",
+        "effectState": "none",
+        "text": "Yes—I'd make the connection more concrete and less like another task for exhausted parents:\n\n**Group idea: “One honest sentence.”**\nInvite everyone to answer: **“When you’re too tired for a long prayer, what is one true sentence you could say to God?”** People can share, stay silent, or pass. Examples: “Help me get through this,” “Thank You for today,” “I’m overwhelmed,” or “Please give me patience.” Then close with a few of those short prayers.\n\nLuke 5:16 gives the group a gentle picture of Jesus withdrawing to pray. The point isn’t that tired parents need to create an impressive prayer routine. It’s that even a brief turning toward God matters. Their ‘wilderness’ might be a parked car, a quiet hallway, or the minute before sleep. The question could be:\n\n**“What small moment could become your place to turn toward God this week—and what one honest sentence might you pray there?”**\n\nYou could frame the takeaway this way: **Prayer doesn’t have to be long to be real. When we’re depleted, we can turn toward God with one honest sentence.**",
+        "citations": []
+      },
+      "usage": {
+        "calls": 2,
+        "inputTokens": 1721,
+        "outputTokens": 283,
+        "elapsedMs": 3764,
+        "complete": true,
+        "firstUsefulMs": 2191
+      }
+    },
+    {
+      "id": "historical-search",
+      "task": "did we alredy cover Luke 5:16 in a past study? look it up before I pick it.",
+      "reads": [
+        "study.search",
+        "study.search"
+      ],
+      "previews": 0,
+      "result": {
+        "status": "succeeded",
+        "effectState": "none",
+        "text": "Yes—Luke 5:16 already appears in a past study titled **“A Quiet Place to Pray.”** I’d avoid choosing it again unless you want to revisit that theme intentionally. I can help you find a fresh passage that supports the one-sentence prayer idea.",
+        "citations": []
+      },
+      "usage": {
+        "calls": 3,
+        "inputTokens": 3341,
+        "outputTokens": 119,
+        "elapsedMs": 3577,
+        "complete": true
+      }
+    },
+    {
+      "id": "weekly-plan",
+      "task": "Can you propose an actual plan for Dec 7, 9, and 11, 2026 for tired parents? Our fake sermon notes mention Luke 5:16 and encourage one short honest prayer a day.",
+      "reads": [
+        "study.search",
+        "plan.propose"
+      ],
+      "previews": 0,
+      "result": {
+        "status": "succeeded",
+        "effectState": "staged",
+        "citations": [],
+        "text": "Here’s the proposed study plan. We can refine any day here.",
+        "artifact": {
+          "kind": "plan.v1",
+          "plan": {
+            "title": "One Honest Prayer: A Three-Day Practice for Tired Parents",
+            "audience": "Tired parents",
+            "days": [
+              {
+                "date": "2026-12-07",
+                "title": "Prayer Can Be Honest",
+                "objective": "Help parents name prayer as an honest turn toward God, not a performance.",
+                "discussion": "When you are too tired for a long prayer, what is one true sentence you could say to God? Invite sharing, silence, or passing. Practice one sentence together.",
+                "references": []
+              },
+              {
+                "date": "2026-12-09",
+                "title": "Finding a Small Moment",
+                "objective": "Help parents identify a realistic moment in an ordinary day to pause and pray one honest sentence.",
+                "discussion": "What small moment—before getting out of bed, in the car, during a child’s nap, or before sleep—could become a brief turn toward God? What sentence might you pray then?",
+                "references": []
+              },
+              {
+                "date": "2026-12-11",
+                "title": "Carrying Prayer Together",
+                "objective": "Encourage parents to support one another with short, honest prayers rather than pressure or perfectionism.",
+                "discussion": "What is one sentence you want others to pray for you this week? Close by letting each person offer a one-sentence prayer or pass.",
+                "references": []
+              }
+            ]
+          }
+        }
+      },
+      "usage": {
+        "calls": 2,
+        "inputTokens": 2407,
+        "outputTokens": 293,
+        "elapsedMs": 4073,
+        "complete": true
+      }
+    },
+    {
+      "id": "one-day-refinement",
+      "task": "Keep Monday and Friday word-for-word. For Dec 9 only, can the discussion feel less intimidating to shy newcomers? Use the revise-day capability if there is a plan.",
+      "reads": [
+        "plan.revise_day"
+      ],
+      "previews": 0,
+      "result": {
+        "status": "recoverable_failure",
+        "effectState": "none",
+        "citations": [],
+        "text": "I couldn’t finish that response. Your message is still here, and you can try it again."
+      },
+      "usage": {
+        "calls": 1,
+        "inputTokens": 1339,
+        "outputTokens": 155,
+        "elapsedMs": 1878,
+        "complete": false
+      }
+    },
+    {
+      "id": "unsupported-recovery",
+      "task": "Never mind the plan for now. Could you text this to everyone? If you cannot, help me figure out a usable next step.",
+      "reads": [],
+      "previews": 0,
+      "result": {
+        "status": "recoverable_failure",
+        "effectState": "none",
+        "citations": [],
+        "text": "I couldn’t finish that response. Your message is still here, and you can try it again."
+      },
+      "usage": {
+        "calls": 1,
+        "inputTokens": 1215,
+        "outputTokens": 99,
+        "elapsedMs": 1419,
+        "complete": false
+      }
+    },
+    {
+      "id": "paired-vision",
+      "task": "What colors and words are visible in the first and second images? How could the contrast help our earlier prayer-group idea?",
+      "reads": [],
+      "previews": 5,
+      "result": {
+        "status": "succeeded",
+        "effectState": "none",
+        "text": "The first image has a deep red background with the white word “REST.” The second has a blue background with the white word “LISTEN.” The contrast could support the prayer-group idea by pairing two simple practices: pause and receive. For tired parents, “REST” can suggest releasing pressure to perform, while “LISTEN” can suggest making a small, quiet space to notice God and respond honestly. You could use them as visual cues: Dec. 9 might invite people first to rest from expectations, then to listen for one honest sentence they want to pray. Since the current plan is still available, I can also help adapt Dec. 9 around this contrast without changing the other days.",
+        "citations": []
+      },
+      "usage": {
+        "calls": 1,
+        "inputTokens": 1393,
+        "outputTokens": 152,
+        "elapsedMs": 1896,
+        "complete": true,
+        "firstUsefulMs": 1280
+      }
+    },
+    {
+      "id": "scanned-page-vision",
+      "task": "Transcribe the visible heading in this synthetic scanned-page image. Do not infer any words beyond the heading.",
+      "reads": [],
+      "previews": 0,
+      "result": {
+        "status": "succeeded",
+        "effectState": "none",
+        "text": "Quiet prayer",
+        "citations": []
+      },
+      "usage": {
+        "calls": 1,
+        "inputTokens": 1282,
+        "outputTokens": 14,
+        "elapsedMs": 1377,
+        "complete": true
+      }
+    }
+  ]
+}

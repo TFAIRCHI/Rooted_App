@@ -1,0 +1,57 @@
+{
+  "when": "2026-12-06T03:46:36.827Z",
+  "endpoint": "rooted-ai-components.services.ai.azure.com",
+  "deployment": "gpt-5.6-luna",
+  "textCalls": 2,
+  "imageCalls": 0,
+  "receipts": [
+    {
+      "elapsedMs": 645,
+      "error": "AI_STREAM_UNAVAILABLE"
+    },
+    {
+      "elapsedMs": 326,
+      "error": "AI_STREAM_UNAVAILABLE"
+    }
+  ],
+  "runs": [
+    {
+      "id": "seeded-one-day-refinement",
+      "task": "Make the second study’s question sound like a real conversation with a young adult. Keep the rest.",
+      "reads": [],
+      "previews": 0,
+      "result": {
+        "status": "recoverable_failure",
+        "effectState": "none",
+        "citations": [],
+        "text": "I couldn’t finish that response. Your message is still here, and you can try it again."
+      },
+      "usage": {
+        "calls": 1,
+        "inputTokens": 0,
+        "outputTokens": 0,
+        "elapsedMs": 645,
+        "complete": false
+      }
+    },
+    {
+      "id": "unsupported-with-active-plan",
+      "task": "Can you send the whole church a text about this?",
+      "reads": [],
+      "previews": 0,
+      "result": {
+        "status": "recoverable_failure",
+        "effectState": "none",
+        "citations": [],
+        "text": "I couldn’t finish that response. Your message is still here, and you can try it again."
+      },
+      "usage": {
+        "calls": 1,
+        "inputTokens": 0,
+        "outputTokens": 0,
+        "elapsedMs": 326,
+        "complete": false
+      }
+    }
+  ]
+}
